@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>WashWise - Login</title>
+        <link
+            rel="stylesheet"
+            href="{{ url_for('static', filename='style.css') }}"
+        />
+    </head>
+
+    <body class="login-page">
+        <div class="login-bg"></div>
+
+        <div class="login-box">
+            <div class="login-logo">
+                <img src="images/logo.png" alt="Ma-PaLABA Logo" />
+            </div>
+
+            <h1>Welcome!</h1>
+            <p>Sign in to your Ma-PaLABA account</p>
+
+            <form>
+                <label for="loginUser">Username</label>
+                <input
+                    type="text"
+                    id="loginUser"
+                    placeholder="Enter username"
+                />
+
+                <label for="loginPass">Password</label>
+                <input
+                    type="password"
+                    id="loginPass"
+                    placeholder="Enter password"
+                />
+
+                <button type="button" id="loginBtn">Login</button>
+            </form>
+
+            <p id="loginMessage"></p>
+        </div>
+
+        <script src="{{ url_for('static', filename='script.js') }}"></script>
+    </body>
+</html>
