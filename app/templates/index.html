@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Dashboard</title>
+        <!-- In-update papuntang Flask Static Route -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
@@ -25,6 +26,7 @@
                 </button>
 
                 <div class="logo">
+                    <!-- In-update ang Image Route -->
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
                         alt="Ma-PaLABA"
@@ -36,6 +38,7 @@
 
             <div class="header-right">
                 <nav>
+                    <!-- In-update ang mga HTML links papuntang Flask Routes -->
                     <a
                         href="{{ url_for('index') }}"
                         class="active"
@@ -95,6 +98,7 @@
                         >
                     </button>
 
+                    <!-- NOTIFICATION DROPDOWN -->
                     <div class="notif-dropdown" id="notifDropdown">
                         <div class="notif-header">
                             <h3>Notifications</h3>
@@ -344,7 +348,7 @@
             <div class="drawer-bottom">
                 <a href="{{ url_for('login') }}" id="logoutBtn">
                     <img
-                        src="{{ url_for('static', filename='images/logout logo.jpg') }}"
+                        src="{{ url_for('static', filename='images/logout logo.png') }}"
                         alt=""
                         class="logout-icon"
                     />Logout

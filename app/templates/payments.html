@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Payments</title>
+        <!-- Na-convert sa Flask Static Link -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
@@ -36,6 +37,7 @@
 
             <div class="header-right">
                 <nav>
+                    <!-- Na-convert ang mga Links papuntang Flask Routes -->
                     <a href="{{ url_for('index') }}" title="Dashboard">
                         <img
                             src="{{ url_for('static', filename='images/dashboard.png') }}"
@@ -77,6 +79,7 @@
                     </a>
                 </nav>
 
+                <!-- Notification Bell (Mula sa Groupmate mo) -->
                 <div class="notif-icon">
                     <button
                         class="notif-btn"
@@ -115,7 +118,7 @@
                 <p>Record payments for pending laundry orders.</p>
             </div>
 
-            <!-- PAYMENT FORM -->
+            <!-- PAYMENT FORM (Mula sa Backend MySQL Code mo) -->
             <div class="content-box">
                 <h2>Record Payment</h2>
 
@@ -178,7 +181,7 @@
                 </form>
             </div>
 
-            <!-- PAYMENT HISTORY TABLE -->
+            <!-- PAYMENT HISTORY TABLE (Mula sa Backend MySQL Code mo) -->
             <div class="content-box" style="margin-top: 20px">
                 <h2>Payment History</h2>
 
@@ -268,7 +271,7 @@
             <p>© 2026 WashWise Laundry Management System</p>
         </footer>
 
-        <!-- Quick Actions drawer -->
+        <!-- Quick Actions drawer (Mula sa Groupmate mo) -->
         <div class="overlay" id="overlay"></div>
 
         <aside class="drawer" id="drawer" aria-hidden="true">
@@ -313,7 +316,7 @@
             <div class="drawer-bottom">
                 <a href="{{ url_for('login') }}" id="logoutBtn">
                     <img
-                        src="{{ url_for('static', filename='images/logout logo.jpg') }}"
+                        src="{{ url_for('static', filename='images/logout logo.png') }}"
                         alt=""
                         class="logout-icon"
                     />Logout
