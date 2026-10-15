@@ -36,35 +36,35 @@
 
             <div class="header-right">
                 <nav>
-                    <a href="index.html" class="active" title="Dashboard">
+                    <a href="{{ url_for('index') }}" class="active" title="Dashboard">
                         <img
                             src="{{ url_for('static', filename='images/dashboard.png') }}"
                             alt="Dashboard"
                             class="nav-icon"
                         />
                     </a>
-                    <a href="customer.html" title="Customer">
+                    <a href="{{ url_for('customer') }}" title="Customer">
                         <img
                             src="{{ url_for('static', filename='images/customer-service.png') }}"
                             alt="Customer"
                             class="nav-icon"
                         />
                     </a>
-                    <a href="services.html" title="Services">
+                    <a href="{{ url_for('services') }}" title="Services">
                         <img
                             src="{{ url_for('static', filename='images/services.png') }}"
                             alt="Services"
                             class="nav-icon"
                         />
                     </a>
-                    <a href="orders.html" title="Orders">
+                    <a href="{{ url_for('orders') }}" title="Orders">
                         <img
                             src="{{ url_for('static', filename='images/order.png') }}"
                             alt="Orders"
                             class="nav-icon"
                         />
                     </a>
-                    <a href="payments.html" title="Payments">
+                    <a href="{{ url_for('payments') }}" title="Payments">
                         <img
                             src="{{ url_for('static', filename='images/payment.png') }}"
                             alt="Payments"
@@ -338,7 +338,7 @@
             </div>
 
             <div class="drawer-bottom">
-                <a href="login.html" id="logoutBtn">
+                <a href="{{ url_for('login') }}" id="logoutBtn">
                     <img
                         src="{{ url_for('static', filename='images/logout logo.jpg') }}"
                         alt=""
