@@ -8,40 +8,111 @@
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
         />
+        <!-- Custom layout para nakasentro ang Login Box sa gitna ng screen -->
+        <style>
+            body {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                background-color: #f0f4f8; /* Light blue-gray background */
+                margin: 0;
+            }
+            .login-card {
+                background: white;
+                padding: 40px;
+                border-radius: 12px;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+                text-align: center;
+                width: 100%;
+                max-width: 350px;
+            }
+            .login-card img {
+                width: 90px;
+                margin-bottom: 15px;
+            }
+            .login-card h2 {
+                margin: 0;
+                color: #333;
+            }
+            .login-card p {
+                color: #666;
+                margin-bottom: 25px;
+                font-size: 14px;
+            }
+            .form-group {
+                margin-bottom: 15px;
+                text-align: left;
+            }
+            .form-group label {
+                display: block;
+                margin-bottom: 5px;
+                font-size: 14px;
+                font-weight: 600;
+                color: #444;
+            }
+            .form-group input {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid #ccc;
+                border-radius: 6px;
+                box-sizing: border-box; /* Ensures padding doesn't break width */
+            }
+            .btn-login-submit {
+                width: 100%;
+                padding: 12px;
+                background: #007bff;
+                color: white;
+                border: none;
+                border-radius: 6px;
+                font-weight: bold;
+                cursor: pointer;
+                margin-top: 10px;
+                transition: background 0.3s;
+            }
+            .btn-login-submit:hover {
+                background: #0056b3;
+            }
+        </style>
     </head>
 
-    <body class="login-page">
-        <div class="login-bg"></div>
+    <body>
+        <div class="login-card">
+            <!-- Tinawag ang logo ninyo gamit ang Flask url_for -->
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt="WashWise Logo"
+            />
 
-        <div class="login-box">
-            <div class="login-logo">
-                <img src="images/logo.png" alt="Ma-PaLABA Logo" />
-            </div>
+            <h2>WashWise</h2>
+            <p>Ma-Palaba Laundry Shop</p>
 
-            <h1>Welcome!</h1>
-            <p>Sign in to your Ma-PaLABA account</p>
+            <!-- Kapag na-click ang submit, papunta ito sa 'index' (Dashboard) -->
+            <form action="{{ url_for('index') }}" method="GET">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter your username"
+                        required
+                    />
+                </div>
 
-            <form>
-                <label for="loginUser">Username</label>
-                <input
-                    type="text"
-                    id="loginUser"
-                    placeholder="Enter username"
-                />
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        required
+                    />
+                </div>
 
-                <label for="loginPass">Password</label>
-                <input
-                    type="password"
-                    id="loginPass"
-                    placeholder="Enter password"
-                />
-
-                <button type="button" id="loginBtn">Login</button>
+                <button type="submit" class="btn-login-submit">Sign In</button>
             </form>
-
-            <p id="loginMessage"></p>
         </div>
-
-        <script src="{{ url_for('static', filename='script.js') }}"></script>
     </body>
 </html>
