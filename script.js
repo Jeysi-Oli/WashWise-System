@@ -694,3 +694,82 @@ if (hamburger && drawer && overlay) {
         }
     );
 }
+
+//show/hide password
+
+const togglePass = $("togglePass");
+const loginPass = $("loginPass");
+
+if (togglePass && loginPass) {
+    togglePass.addEventListener("click", () => {
+        const isPassword = loginPass.type === "password";
+        loginPass.type = isPassword ? "text" : "password";
+    });
+}
+
+//profile dropdown
+
+const profileBtn = $("profileBtn");
+const profileDropdown = $("profileDropdown");
+
+function toggleProfileDropdown(open) {
+    if (!profileDropdown || !profileBtn) return;
+    profileDropdown.hidden = !open;
+    profileBtn.setAttribute("aria-expanded", open);
+}
+
+if (profileBtn && profileDropdown) {
+
+    profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleProfileDropdown(profileDropdown.hidden);
+    });
+
+    document.addEventListener("click", (e) => {
+        if (!profileDropdown.contains(e.target) && e.target !== profileBtn) {
+            toggleProfileDropdown(false);
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") toggleProfileDropdown(false);
+    });
+}
+
+//profile info (name + role)
+
+function updateProfileInfo() {
+    const profileName = $("profileName");
+    const profileRole = $("profileRole");
+
+    if (!profileName) return;
+
+    // Get logged in user from localStorage
+    const loggedIn = JSON.parse(localStorage.getItem("maPalabaUser")) || null;
+
+    if (loggedIn && loggedIn.name) {
+        profileName.textContent = loggedIn.name;
+        profileRole.textContent = loggedIn.role || "Staff";
+    } else {
+        profileName.textContent = "Guest User";
+        profileRole.textContent = "Not Logged In";
+    }
+}
+
+updateProfileInfo();
+
+//hide login/register buttons on hero if logged in
+
+function updateHeroButtons() {
+    const loginBtnHero = $("loginBtnHero");
+    const registerBtnHero = $("registerBtnHero");
+
+    const loggedIn = JSON.parse(localStorage.getItem("maPalabaUser")) || null;
+
+    if (loggedIn) {
+        if (loginBtnHero) loginBtnHero.style.display = "none";
+        if (registerBtnHero) registerBtnHero.style.display = "none";
+    }
+}
+
+updateHeroButtons();t
