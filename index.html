@@ -88,6 +88,7 @@
                         >
                     </button>
 
+<!-- NOTIFICATION DROPDOWN (Mula sa Frontend Branch) -->
                     <div class="notif-dropdown" id="notifDropdown">
                         <div class="notif-header">
                             <h3>Notifications</h3>
@@ -99,6 +100,81 @@
                             <p class="notif-empty">No notifications yet.</p>
                         </div>
                     </div>
+
+    <!-- TOP STAT CARDS (Mula sa Main Branch) -->
+    <div class="analytics-row">
+
+        <div class="analytics-card">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                </svg>
+            </div>
+            <div class="card-label">Customers</div>
+            <div class="card-value" id="customerCount">0</div>
+            <div class="card-trend positive">+ Active</div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                </svg>
+            </div>
+            <div class="card-label">Total Orders</div>
+            <div class="card-value" id="orderCount">0</div>
+            <div class="card-trend positive">All time</div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+            </div>
+            <div class="card-label">Services</div>
+            <div class="card-value">4</div>
+            <div class="card-trend positive">Available</div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>
+                </svg>
+            </div>
+            <div class="card-label">Paid Orders</div>
+            <div class="card-value" id="paidCount">0</div>
+            <div class="card-trend positive">Completed</div>
+        </div>
+
+    </div>
+
+     <!--MIDDLE ANALYTICS -->
+    <div class="analytics-grid">
+
+        <!-- Chart: Orders per Service -->
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Orders per Service</h3>
+                <span class="panel-tag">Live</span>
+            </div>
+            <div class="bar-chart" id="serviceChart">
+                <div class="bar-item">
+                    <div class="bar" style="height: 20%;" data-value="0"></div>
+                    <span class="bar-label">Wash</span>
+                </div>
+                <div class="bar-item">
+                    <div class="bar" style="height: 40%;" data-value="0"></div>
+                    <span class="bar-label">Wash&amp;Dry</span>
+                </div>
+                <div class="bar-item">
+                    <div class="bar" style="height: 60%;" data-value="0"></div>
+                    <span class="bar-label">Dry Clean</span>
+                </div>
+                <div class="bar-item">
+                    <div class="bar" style="height: 30%;" data-value="0"></div>
+                    <span class="bar-label">Ironing</span>
                 </div>
             </div>
         </header>
