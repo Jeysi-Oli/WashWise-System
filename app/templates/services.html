@@ -1,194 +1,319 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WashWise - Services</title>
-    <link rel="stylesheet" href="style.css">
-</head>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>WashWise - Services</title>
+        <link
+            rel="stylesheet"
+            href="{{ url_for('static', filename='style.css') }}"
+        />
+    </head>
 
-<body class="services-page">
+    <body class="services-page">
+        <header>
+            <div class="header-left">
+                <button
+                    class="hamburger"
+                    id="hamburgerBtn"
+                    aria-label="Open quick actions"
+                    aria-expanded="false"
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
 
-<header>
-    <div class="header-left">
-        <button class="hamburger" id="hamburgerBtn" aria-label="Open quick actions" aria-expanded="false">
-            <span></span>
-            <span></span>
-            <span></span>
-        </button>
-
-        <div class="logo">
-            <img src="images/logo.png" alt="Ma-PaLABA" class="logo-img">
-            <span>Ma-PaLABA</span>
-        </div>
-    </div>
-
-    <div class="header-right">
-        <nav>
-            <a href="index.html" title="Dashboard">
-                <img src="images/dashboard.png" alt="Dashboard" class="nav-icon">
-            </a>
-            <a href="customer.html" title="Customer">
-                <img src="images/customer-service.png" alt="Customer" class="nav-icon">
-            </a>
-            <a href="services.html" class="active" title="Services">
-                <img src="images/services.png" alt="Services" class="nav-icon">
-            </a>
-            <a href="orders.html" title="Orders">
-                <img src="images/order.png" alt="Orders" class="nav-icon">
-            </a>
-            <a href="payments.html" title="Payments">
-                <img src="images/payment.png" alt="Payments" class="nav-icon">
-            </a>
-        </nav>
-
-        <!-- Notification Bell -->
-        <div class="notif-icon">
-             <button class="notif-btn" id="notifBtn" aria-label="View notifications" aria-expanded="false">
-                <img src="images/notification.png" alt="Notifications" class="notif-icon">
-                <span class="notif-badge" id="notifBadge" hidden>0</span>
-            </button>
-
-            <div class="notif-dropdown" id="notifDropdown" hidden>
-                <div class="notif-header">
-                    <h3>Notifications</h3>
-                    <button class="notif-clear" id="notifClear">Clear</button>
+                <div class="logo">
+                    <img
+                        src="{{ url_for('static', filename='images/logo.png') }}"
+                        alt="Ma-PaLABA"
+                        class="logo-img"
+                    />
+                    <span>Ma-PaLABA</span>
                 </div>
-                <div class="notif-list" id="notifList">
-                    <p class="notif-empty">No notifications yet.</p>
+            </div>
+
+            <div class="header-right">
+                <nav>
+                    <a href="{{ url_for('index') }}" title="Dashboard">
+                        <img
+                            src="{{ url_for('static', filename='images/dashboard.png') }}"
+                            alt="Dashboard"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a href="{{ url_for('customer') }}" title="Customer">
+                        <img
+                            src="{{ url_for('static', filename='images/customer-service.png') }}"
+                            alt="Customer"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a
+                        href="{{ url_for('services') }}"
+                        class="active"
+                        title="Services"
+                    >
+                        <img
+                            src="{{ url_for('static', filename='images/services.png') }}"
+                            alt="Services"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a href="{{ url_for('orders') }}" title="Orders">
+                        <img
+                            src="{{ url_for('static', filename='images/order.png') }}"
+                            alt="Orders"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a href="{{ url_for('payments') }}" title="Payments">
+                        <img
+                            src="{{ url_for('static', filename='images/payment.png') }}"
+                            alt="Payments"
+                            class="nav-icon"
+                        />
+                    </a>
+                </nav>
+
+                <!-- Notification Bell -->
+                <div class="notif-icon">
+                    <button
+                        class="notif-btn"
+                        id="notifBtn"
+                        aria-label="View notifications"
+                        aria-expanded="false"
+                    >
+                        <img
+                            src="{{ url_for('static', filename='images/notification.png') }}"
+                            alt="Notifications"
+                            class="notif-icon"
+                        />
+                        <span class="notif-badge" id="notifBadge" hidden
+                            >0</span
+                        >
+                    </button>
+
+                    <div class="notif-dropdown" id="notifDropdown" hidden>
+                        <div class="notif-header">
+                            <h3>Notifications</h3>
+                            <button class="notif-clear" id="notifClear">
+                                Clear
+                            </button>
+                        </div>
+                        <div class="notif-list" id="notifList">
+                            <p class="notif-empty">No notifications yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="page">
+            <div class="page-header">
+                <h1>Services</h1>
+                <p>Choose a laundry service for your order.</p>
+            </div>
+
+            <div class="service-grid">
+                <!-- Magsisimula ang Jinja2 For Loop dito -->
+                {% for service in services_data %}
+                <div class="service-card">
+                    <!-- Logic para sa tamang picture depende sa service_name -->
+                    {% if service.service_name == 'Wash' %}
+                    <img
+                        src="{{ url_for('static', filename='images/wash_service.jpg') }}"
+                        alt="Wash"
+                        class="service-img"
+                    />
+                    {% elif service.service_name == 'Wash and Dry' %}
+                    <img
+                        src="{{ url_for('static', filename='images/wash_and_dry_service.jpg') }}"
+                        alt="Wash and Dry"
+                        class="service-img"
+                    />
+                    {% elif service.service_name == 'Dry Clean' %}
+                    <img
+                        src="{{ url_for('static', filename='images/dry_clean_services.jpg') }}"
+                        alt="Dry Clean"
+                        class="service-img"
+                    />
+                    {% else %}
+                    <!-- Default picture kung sakaling may idagdag kang bagong service sa database -->
+                    <img
+                        src="{{ url_for('static', filename='images/logo.png') }}"
+                        alt="Laundry Service"
+                        class="service-img"
+                    />
+                    {% endif %}
+
+                    <!-- Dito tinatawag ang data mula sa MySQL Database -->
+                    <h2>{{ service.service_name }}</h2>
+                    <p class="price">
+                        ₱{{ "%.2f" | format(service.price_per_kg) }} / kg
+                    </p>
+                    <p>Available Service</p>
+
+                    <button
+                        type="button"
+                        class="select-service"
+                        data-service="{{ service.service_name }}"
+                        data-price="{{ service.price_per_kg }}"
+                    >
+                        Select
+                    </button>
+                </div>
+                {% endfor %}
+                <!-- Dito nagtatapos ang loop -->
+            </div>
+
+            <div class="selected-service" id="selectedBox" hidden>
+                <h2>Selected Service</h2>
+                <p>
+                    <strong id="selectedName"></strong> -
+                    <span id="selectedPrice"></span>
+                </p>
+                <p style="margin-top: 10px">
+                    Next:
+                    <a href="{{ url_for('orders') }}">create an order</a> with
+                    this service.
+                </p>
+            </div>
+        </main>
+
+        <footer>
+            <p>© 2026 WashWise Laundry Management System</p>
+        </footer>
+
+        <!-- SERVICE CONFIRMATION MODAL -->
+        <div class="confirm-overlay" id="confirmOverlay" hidden>
+            <div class="confirm-box">
+                <div class="confirm-icon">?</div>
+                <h3>Confirm Service</h3>
+                <p>Are you sure you want to select this service?</p>
+                <p class="confirm-detail" id="confirmDetail"></p>
+
+                <div class="confirm-buttons">
+                    <button type="button" class="btn-cancel" id="confirmNo">
+                        No
+                    </button>
+                    <button type="button" class="btn-confirm" id="confirmYes">
+                        Yes, Continue
+                    </button>
                 </div>
             </div>
         </div>
-    </div>
-</header>
 
-<main class="page">
+        <!-- SERVICE MODAL -->
+        <div class="modal-overlay" id="serviceModalOverlay">
+            <div
+                class="modal-box"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modalTitle"
+            >
+                <div class="modal-header">
+                    <h2 id="modalTitle">Enter Weight</h2>
+                    <button
+                        class="modal-close"
+                        id="modalClose"
+                        aria-label="Close"
+                    >
+                        &times;
+                    </button>
+                </div>
 
-    <div class="page-header">
-        <h1>Services</h1>
-        <p>Choose a laundry service for your order.</p>
-    </div>
+                <div class="modal-body">
+                    <p class="modal-service">
+                        <strong>Service:</strong>
+                        <span id="modalServiceName"></span>
+                    </p>
+                    <p class="modal-service">
+                        <strong>Rate:</strong>
+                        <span id="modalServiceRate"></span>
+                    </p>
 
-    <div class="service-grid">
+                    <label for="modalWeight">Weight (kg)</label>
+                    <input
+                        type="number"
+                        id="modalWeight"
+                        min="1"
+                        step="0.5"
+                        placeholder="Enter weight in kg"
+                    />
 
-        <div class="service-card">
-            <img src="images/wash_service.jpg" alt="Wash" class="service-img">
-            <h2>Wash</h2>
-            <p class="price">₱40 / kg</p>
-            <p>Washing only.</p>
-            <button type="button" class="select-service" data-service="Wash" data-price="40">Select</button>
+                    <p class="modal-total">
+                        <strong>Total:</strong> <span id="modalTotal">₱0</span>
+                    </p>
+
+                    <p class="modal-message" id="modalMessage"></p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="modalCancel">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn-confirm" id="modalConfirm">
+                        Confirm Order
+                    </button>
+                </div>
+            </div>
         </div>
 
-        <div class="service-card">
-            <img src="images/wash_and_dry_service.jpg" alt="Wash and Dry" class="service-img">
-            <h2>Wash and Dry</h2>
-            <p class="price">₱60 / kg</p>
-            <p>Washing and drying.</p>
-            <button type="button" class="select-service" data-service="Wash and Dry" data-price="60">Select</button>
-        </div>
+        <!-- Quick Actions drawer -->
+        <div class="overlay" id="overlay"></div>
 
-        <div class="service-card">
-            <img src="images/dry_clean_services.jpg" alt="Dry Clean" class="service-img">
-            <h2>Dry Clean</h2>
-            <p class="price">₱80 / kg</p>
-            <p>For delicate clothes.</p>
-            <button type="button" class="select-service" data-service="Dry Clean" data-price="80">Select</button>
-        </div>
+        <aside class="drawer" id="drawer" aria-expanded="true">
+            <div class="drawer-header">
+                <h2>Quick Actions</h2>
+                <button class="close-btn" id="closeBtn" aria-label="Close menu">
+                    &times;
+                </button>
+            </div>
 
-    </div>
+            <div class="quick-actions">
+                <a href="{{ url_for('customer') }}">
+                    <img
+                        src="{{ url_for('static', filename='images/customer-service.png') }}"
+                        alt=""
+                        class="drawer-icon"
+                    />Customer Information
+                </a>
+                <a href="{{ url_for('services') }}">
+                    <img
+                        src="{{ url_for('static', filename='images/services.png') }}"
+                        alt=""
+                        class="drawer-icon"
+                    />View Services
+                </a>
+                <a href="{{ url_for('orders') }}">
+                    <img
+                        src="{{ url_for('static', filename='images/order.png') }}"
+                        alt=""
+                        class="drawer-icon"
+                    />Manage Orders
+                </a>
+                <a href="{{ url_for('payments') }}">
+                    <img
+                        src="{{ url_for('static', filename='images/payment.png') }}"
+                        alt=""
+                        class="drawer-icon"
+                    />Manage Payments
+                </a>
+            </div>
 
-    <div class="selected-service" id="selectedBox" hidden>
-        <h2>Selected Service</h2>
-        <p><strong id="selectedName"></strong> - <span id="selectedPrice"></span></p>
-        <p style="margin-top:10px;">Next: <a href="orders.html">create an order</a> with this service.</p>
-    </div>
+            <div class="drawer-bottom">
+                <a href="{{ url_for('login') }}" id="logoutBtn">
+                    <img
+                        src="{{ url_for('static', filename='images/logout logo.jpg') }}"
+                        alt=""
+                        class="logout-icon"
+                    />Logout
+                </a>
+            </div>
+        </aside>
 
-</main>
-
-<footer>
-    <p>© 2026 WashWise Laundry Management System</p>
-</footer>
-
-<!-- SERVICE CONFIRMATION MODAL -->
-<div class="confirm-overlay" id="confirmOverlay" hidden>
-    <div class="confirm-box">
-        <div class="confirm-icon">?</div>
-        <h3>Confirm Service</h3>
-        <p>Are you sure you want to select this service?</p>
-        <p class="confirm-detail" id="confirmDetail"></p>
-
-        <div class="confirm-buttons">
-            <button type="button" class="btn-cancel" id="confirmNo">No</button>
-            <button type="button" class="btn-confirm" id="confirmYes">Yes, Continue</button>
-        </div>
-    </div>
-</div>
-
-<!-- SERVICE MODAL -->
-<div class="modal-overlay" id="serviceModalOverlay">
-    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <div class="modal-header">
-            <h2 id="modalTitle">Enter Weight</h2>
-            <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
-        </div>
-
-        <div class="modal-body">
-            <p class="modal-service">
-                <strong>Service:</strong> <span id="modalServiceName"></span>
-            </p>
-            <p class="modal-service">
-                <strong>Rate:</strong> <span id="modalServiceRate"></span>
-            </p>
-
-            <label for="modalWeight">Weight (kg)</label>
-            <input type="number" id="modalWeight" min="1" step="0.5" placeholder="Enter weight in kg">
-
-            <p class="modal-total">
-                <strong>Total:</strong> <span id="modalTotal">₱0</span>
-            </p>
-
-            <p class="modal-message" id="modalMessage"></p>
-        </div>
-
-        <div class="modal-footer">
-            <button type="button" class="btn-cancel" id="modalCancel">Cancel</button>
-            <button type="button" class="btn-confirm" id="modalConfirm">Confirm Order</button>
-        </div>
-    </div>
-</div>
-
-<!-- Quick Actions drawer -->
-<div class="overlay" id="overlay"></div>
-
-<aside class="drawer" id="drawer" aria-expanded="true">
-    <div class="drawer-header">
-        <h2>Quick Actions</h2>
-        <button class="close-btn" id="closeBtn" aria-label="Close menu">&times;</button>
-    </div>
-
-    <div class="quick-actions">
-        <a href="customer.html">
-            <img src="images/customer-service.png" alt="" class="drawer-icon">Customer Information
-        </a>
-        <a href="services.html">
-            <img src="images/services.png" alt="" class="drawer-icon">View Services
-        </a>
-        <a href="orders.html">
-            <img src="images/order.png" alt="" class="drawer-icon">Manage Orders
-        </a>
-        <a href="payments.html">
-            <img src="images/payment.png" alt="" class="drawer-icon">Manage Payments
-        </a>
-    </div>
-
-    <div class="drawer-bottom">
-        <a href="login.html" id="logoutBtn">
-            <img src="images/logout logo.jpg" alt="" class="logout-icon">Logout
-        </a>
-    </div>
-</aside>
-
-<script src="script.js"></script>
-
-</body>
+        <script src="{{ url_for('static', filename='script.js') }}"></script>
+    </body>
 </html>
