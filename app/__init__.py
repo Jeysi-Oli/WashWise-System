@@ -3,6 +3,8 @@ import mysql.connector
 
 app = Flask(__name__)
 
+app.secret_key = 'washwise_super_secret_key_2026'
+
 app.config['DB_HOST'] = 'localhost'
 app.config['DB_USER'] = 'root'
 app.config['DB_PASSWORD'] = 'Admin@Database' 

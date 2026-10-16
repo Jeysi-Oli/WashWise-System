@@ -1313,14 +1313,17 @@ footer p {
 
 /* LOGIN PAGE */
 
+/* LOGIN PAGE */
+
 .login-page {
     min-height: 100vh;
+    height: auto;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 40px 20px;
     position: relative;
-    overflow: hidden;
+    overflow-y: auto;
     font-family: 'Segoe UI', Arial, sans-serif;
     background: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 50%, #cffafe 100%) !important;
 }
@@ -1343,7 +1346,7 @@ footer p {
 }
 
 .login-page::after {
-    width: 60px;
+   .login width: 60px;
     height: 60px;
     bottom: 20%;
     right: 12%;

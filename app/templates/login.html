@@ -4,18 +4,14 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Ma-PaLABA - Login</title>
-        <!-- Na-convert sa Flask Static Link -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
         />
     </head>
-
     <body class="login-page">
         <div class="login-box">
-            <!-- Top avatar circle with logo -->
             <div class="login-avatar">
-                <!-- Na-convert sa Flask Static Link -->
                 <img
                     src="{{ url_for('static', filename='images/logo.png') }}"
                     alt="Ma-PaLABA Logo"
@@ -25,7 +21,18 @@
             <h1>Login</h1>
             <p>Welcome Back! Please login to continue.</p>
 
-            <form>
+            {% with messages = get_flashed_messages(with_categories=true) %} {%
+            if messages %} {% for category, message in messages %}
+            <div
+                style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold; 
+                            {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
+                            {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}"
+            >
+                {{ message }}
+            </div>
+            {% endfor %} {% endif %} {% endwith %}
+
+            <form action="{{ url_for('login') }}" method="POST">
                 <div class="input-group">
                     <span class="input-icon">
                         <svg
@@ -39,7 +46,13 @@
                             />
                         </svg>
                     </span>
-                    <input type="text" id="loginUser" placeholder="User ID" />
+                    <input
+                        type="text"
+                        name="username"
+                        id="loginUser"
+                        placeholder="User ID"
+                        required
+                    />
                 </div>
 
                 <div class="input-group">
@@ -57,29 +70,14 @@
                     </span>
                     <input
                         type="password"
+                        name="password"
                         id="loginPass"
                         placeholder="Password"
+                        required
                     />
-                    <button
-                        type="button"
-                        class="toggle-pass"
-                        id="togglePass"
-                        aria-label="Show password"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            width="18"
-                            height="18"
-                        >
-                            <path
-                                d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
-                            />
-                        </svg>
-                    </button>
                 </div>
 
-                <button type="button" class="login-submit" id="loginBtn">
+                <button type="submit" class="login-submit" id="loginBtn">
                     <svg
                         viewBox="0 0 24 24"
                         fill="currentColor"
@@ -96,6 +94,85 @@
 
             <div class="or-divider">
                 <span>Or Login With</span>
+            </div>
+
+            <!-- E-KYC FACE LOGIN SECTION -->
+            <div
+                class="face-login-section"
+                style="text-align: center; margin-bottom: 20px"
+            >
+                <!-- Hiwalay na form para sa Face ID -->
+                <form
+                    action="{{ url_for('login') }}"
+                    method="POST"
+                    id="faceLoginForm"
+                >
+                    <!-- Live Video Feed -->
+                    <video
+                        id="loginVideo"
+                        width="100%"
+                        height="240"
+                        autoplay
+                        playsinline
+                        style="
+                            border-radius: 8px;
+                            border: 2px solid #2563eb;
+                            background-color: #0f172a;
+                            display: none;
+                            margin-bottom: 10px;
+                        "
+                    ></video>
+                    <canvas
+                        id="loginCanvas"
+                        width="320"
+                        height="240"
+                        style="display: none"
+                    ></canvas>
+
+                    <!-- Hidden input para sa picture data -->
+                    <input
+                        type="hidden"
+                        name="face_image_login"
+                        id="faceLoginInput"
+                    />
+
+                    <!-- Buttons -->
+                    <button
+                        type="button"
+                        id="startLoginCameraBtn"
+                        style="
+                            width: 100%;
+                            padding: 12px;
+                            background-color: #f8fafc;
+                            color: #1e293b;
+                            border: 2px dashed #cbd5e1;
+                            border-radius: 8px;
+                            font-weight: bold;
+                            cursor: pointer;
+                            transition: 0.3s;
+                        "
+                    >
+                        📷 Login using Face ID
+                    </button>
+                    <button
+                        type="button"
+                        id="captureLoginBtn"
+                        style="
+                            width: 100%;
+                            padding: 12px;
+                            background-color: #10b981;
+                            color: white;
+                            border: none;
+                            border-radius: 8px;
+                            font-weight: bold;
+                            cursor: pointer;
+                            display: none;
+                            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);
+                        "
+                    >
+                        🔍 Scan Face & Login
+                    </button>
+                </form>
             </div>
 
             <div class="social-login">
@@ -125,10 +202,81 @@
                 </button>
             </div>
 
-            <p id="loginMessage"></p>
+            <p
+                id="loginMessage"
+                style="
+                    text-align: center;
+                    margin-top: 20px;
+                    font-size: 14px;
+                    color: #64748b;
+                "
+            >
+                Don't have an account?
+                <a
+                    href="{{ url_for('register') }}"
+                    style="color: #2563eb; font-weight: bold"
+                    >Register here</a
+                >
+            </p>
         </div>
 
-        <!-- Na-convert sa Flask Static Link -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
+        <script>
+            const loginVideo = document.getElementById('loginVideo');
+            const loginCanvas = document.getElementById('loginCanvas');
+            const faceLoginInput = document.getElementById('faceLoginInput');
+            const startLoginCameraBtn = document.getElementById(
+                'startLoginCameraBtn',
+            );
+            const captureLoginBtn = document.getElementById('captureLoginBtn');
+            const faceLoginForm = document.getElementById('faceLoginForm');
+
+            if (startLoginCameraBtn) {
+                // Kapag pinindot ang 'Login using Face ID'
+                startLoginCameraBtn.addEventListener('click', async () => {
+                    try {
+                        const stream =
+                            await navigator.mediaDevices.getUserMedia({
+                                video: true,
+                            });
+                        loginVideo.srcObject = stream;
+                        loginVideo.style.display = 'block';
+                        startLoginCameraBtn.style.display = 'none';
+                        captureLoginBtn.style.display = 'block';
+                    } catch (err) {
+                        console.error('Camera error:', err);
+                        alert(
+                            'Hindi ma-access ang camera. Please allow camera permissions.',
+                        );
+                    }
+                });
+
+                // Kapag pinindot ang 'Scan Face & Login'
+                captureLoginBtn.addEventListener('click', () => {
+                    const context = loginCanvas.getContext('2d');
+                    context.drawImage(
+                        loginVideo,
+                        0,
+                        0,
+                        loginCanvas.width,
+                        loginCanvas.height,
+                    );
+
+                    // I-convert ang picture at ilagay sa hidden input
+                    faceLoginInput.value = loginCanvas.toDataURL('image/jpeg');
+
+                    // Patayin ang camera hardware
+                    const tracks = loginVideo.srcObject.getTracks();
+                    tracks.forEach((track) => track.stop());
+
+                    // Baguhin ang text ng button para alam ng user na naglo-load
+                    captureLoginBtn.textContent = 'Verifying Face...';
+                    captureLoginBtn.style.backgroundColor = '#2563eb';
+
+                    // I-submit ang form sa Python
+                    faceLoginForm.submit();
+                });
+            }
+        </script>
     </body>
 </html>

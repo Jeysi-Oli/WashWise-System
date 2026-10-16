@@ -1,114 +1,429 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ma-PaLABA - Register</title>
-    <link rel="stylesheet" href="style.css">
-</head>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Ma-PaLABA - Register</title>
+        <link
+            rel="stylesheet"
+            href="{{ url_for('static', filename='style.css') }}"
+        />
+    </head>
 
-<body class="login-page">
-
-    <div class="login-box">
-
-        <div class="login-avatar">
-            <img src="images/logo.png" alt="Ma-PaLABA Logo">
-        </div>
-
-        <h1>Register</h1>
-        <p>Create your Ma-PaLABA account</p>
-
-        <form>
-
-            <!-- Full Name -->
-            <div class="input-group">
-                <span class="input-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                    </svg>
-                </span>
-                <input type="text" id="regName" placeholder="Full Name">
+    <body class="login-page">
+        <div class="login-box">
+            <div class="login-avatar">
+                <img
+                    src="{{ url_for('static', filename='images/logo.png') }}"
+                    alt="Ma-PaLABA Logo"
+                />
             </div>
 
-            <!-- Username -->
-            <div class="input-group">
-                <span class="input-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+            <h1>Register</h1>
+            <p>Create your Ma-PaLABA account</p>
+
+            <!-- DISPLAY FLASH MESSAGES DITO -->
+            {% with messages = get_flashed_messages(with_categories=true) %} {%
+            if messages %} {% for category, message in messages %}
+            <div
+                style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold; 
+                        {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
+                        {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}"
+            >
+                {{ message }}
+            </div>
+            {% endfor %} {% endif %} {% endwith %}
+
+            <form action="{{ url_for('register') }}" method="POST">
+                <!-- First Name -->
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                            />
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        name="first_name"
+                        id="regFirstName"
+                        placeholder="First Name"
+                        required
+                    />
+                </div>
+
+                <!-- Middle Name -->
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                            />
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        name="middle_name"
+                        id="regMiddleName"
+                        placeholder="Middle Name (Optional)"
+                    />
+                </div>
+
+                <!-- Last Name -->
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                            />
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        name="last_name"
+                        id="regLastName"
+                        placeholder="Last Name"
+                        required
+                    />
+                </div>
+
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"
+                            />
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        name="username"
+                        id="regUsername"
+                        placeholder="Username"
+                        required
+                    />
+                </div>
+
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"
+                            />
+                        </svg>
+                    </span>
+                    <input
+                        type="password"
+                        name="password"
+                        id="regPassword"
+                        placeholder="Password"
+                        required
+                    />
+                </div>
+
+                <!-- E-KYC FACIAL RECOGNITION SECTION -->
+                <div
+                    class="face-capture-section"
+                    style="
+                        text-align: center;
+                        margin-top: 20px;
+                        margin-bottom: 20px;
+                        padding: 15px;
+                        background: #f8fafc;
+                        border-radius: 8px;
+                        border: 1px dashed #cbd5e1;
+                    "
+                >
+                    <p
+                        style="
+                            font-weight: bold;
+                            color: #1e293b;
+                            margin-bottom: 10px;
+                        "
+                    >
+                        📸 Step 2: Face Scan for e-KYC
+                    </p>
+
+                    <!-- Dito lalabas ang live video mula sa webcam -->
+                    <video
+                        id="videoFeed"
+                        width="100%"
+                        height="240"
+                        autoplay
+                        playsinline
+                        style="
+                            border-radius: 8px;
+                            border: 2px solid #2563eb;
+                            background-color: #0f172a;
+                            display: none;
+                            margin-bottom: 10px;
+                        "
+                    ></video>
+
+                    <!-- Dito lalabas ang captured photo -->
+                    <canvas
+                        id="canvas"
+                        width="320"
+                        height="240"
+                        style="display: none"
+                    ></canvas>
+                    <img
+                        id="capturedPhoto"
+                        src=""
+                        style="
+                            display: none;
+                            width: 100%;
+                            border-radius: 8px;
+                            border: 2px solid #10b981;
+                            margin-bottom: 10px;
+                        "
+                    />
+
+                    <input
+                        type="hidden"
+                        name="face_image_data"
+                        id="faceImageInput"
+                        required
+                    />
+
+                    <div style="display: flex; gap: 10px">
+                        <button
+                            type="button"
+                            id="startCameraBtn"
+                            class="btn-main"
+                            style="
+                                flex: 1;
+                                background-color: #2563eb;
+                                color: white;
+                                padding: 10px;
+                                border: none;
+                                border-radius: 5px;
+                                cursor: pointer;
+                                font-weight: bold;
+                            "
+                        >
+                            Open Camera
+                        </button>
+                        <button
+                            type="button"
+                            id="captureBtn"
+                            class="btn-main"
+                            style="
+                                flex: 1;
+                                background-color: #10b981;
+                                color: white;
+                                padding: 10px;
+                                border: none;
+                                border-radius: 5px;
+                                cursor: pointer;
+                                font-weight: bold;
+                                display: none;
+                            "
+                        >
+                            Take Photo
+                        </button>
+                    </div>
+                    <p
+                        id="cameraMessage"
+                        style="
+                            font-size: 13px;
+                            color: #d93025;
+                            margin-top: 10px;
+                        "
+                    ></p>
+                </div>
+
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                            />
+                        </svg>
+                    </span>
+                    <select name="role" id="regRole" required>
+                        <option value="">Select Role</option>
+                        <option value="Owner">Owner</option>
+                        <option value="Staff">Staff</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="login-submit" id="registerBtn">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        width="18"
+                        height="18"
+                    >
+                        <path
+                            d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                        />
                     </svg>
-                </span>
-                <input type="text" id="regUsername" placeholder="Username">
+                    Register
+                </button>
+            </form>
+
+            <div class="or-divider">
+                <span>Or Register With</span>
             </div>
 
-            <!-- Password -->
-            <div class="input-group">
-                <span class="input-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/>
+            <div class="social-login">
+                <button
+                    type="button"
+                    class="social-btn"
+                    id="googleRegister"
+                    aria-label="Register with Google"
+                >
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path
+                            fill="#4285F4"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                            fill="#34A853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                            fill="#FBBC05"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        />
+                        <path
+                            fill="#EA4335"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        />
                     </svg>
-                </span>
-                <input type="password" id="regPassword" placeholder="Password">
-                <button type="button" class="toggle-pass" id="toggleRegPass" aria-label="Show password">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                </button>
+
+                <button
+                    type="button"
+                    class="social-btn"
+                    id="facebookRegister"
+                    aria-label="Register with Facebook"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="#1877F2"
+                    >
+                        <path
+                            d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
+                        />
                     </svg>
                 </button>
             </div>
 
-            <!-- Role -->
-            <div class="input-group">
-                <span class="input-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                    </svg>
-                </span>
-                <select id="regRole">
-                    <option value="">Select Role</option>
-                    <option value="Owner">Owner</option>
-                    <option value="Staff">Staff</option>
-                </select>
-            </div>
-
-            <!-- Register Button -->
-            <button type="button" class="login-submit" id="registerBtn">
-                <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                    <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                </svg>
-                Register
-            </button>
-
-        </form>
-
-        <div class="or-divider">
-            <span>Or Register With</span>
+            <p
+                id="registerMessage"
+                style="
+                    text-align: center;
+                    margin-top: 20px;
+                    font-size: 14px;
+                    color: #64748b;
+                "
+            >
+                Already have an account?
+                <!-- In-update papuntang Flask Link -->
+                <a
+                    href="{{ url_for('login') }}"
+                    style="color: #2563eb; font-weight: bold"
+                    >Login here</a
+                >
+            </p>
         </div>
 
-        <div class="social-login">
+        <!-- In-update papuntang Flask Static Link -->
+        <script src="{{ url_for('static', filename='script.js') }}"></script>
+        <!-- CAMERA JAVASCRIPT LOGIC -->
+        <script>
+            const video = document.getElementById('videoFeed');
+            const canvas = document.getElementById('canvas');
+            const capturedPhoto = document.getElementById('capturedPhoto');
+            const faceImageInput = document.getElementById('faceImageInput');
+            const startCameraBtn = document.getElementById('startCameraBtn');
+            const captureBtn = document.getElementById('captureBtn');
+            const cameraMessage = document.getElementById('cameraMessage');
 
-            <button type="button" class="social-btn" id="googleRegister" aria-label="Register with Google">
-                <svg viewBox="0 0 24 24" width="20" height="20">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                </svg>
-            </button>
+            // Kapag pinindot ang 'Open Camera'
+            startCameraBtn.addEventListener('click', async () => {
+                try {
+                    // Hihingi ng permission sa browser na gamitin ang webcam
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                    });
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+                    capturedPhoto.style.display = 'none';
+                    startCameraBtn.style.display = 'none';
+                    captureBtn.style.display = 'block';
+                    cameraMessage.textContent = '';
+                } catch (err) {
+                    cameraMessage.textContent =
+                        'Error: Hindi ma-access ang camera. Please allow camera permissions sa browser mo.';
+                    console.error(err);
+                }
+            });
 
-            <button type="button" class="social-btn" id="facebookRegister" aria-label="Register with Facebook">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="#1877F2">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                </svg>
-            </button>
+            // Kapag pinindot ang 'Take Photo'
+            captureBtn.addEventListener('click', () => {
+                const context = canvas.getContext('2d');
+                // Ipi-print ang nakikita sa video papunta sa hidden canvas
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-        </div>
+                // Ico-convert ang picture sa Base64 String format
+                const imageData = canvas.toDataURL('image/jpeg');
 
-        <p id="registerMessage" style="text-align:center; margin-top:20px; font-size:14px; color:#64748b;">
-            Already have an account?
-            <a href="login.html" style="color:#2563eb; font-weight:bold;">Login here</a>
-        </p>
+                // Ise-save ang text sa hidden form input
+                faceImageInput.value = imageData;
 
-    </div>
+                // I-display ang picture na nakuha at patayin ang live feed
+                capturedPhoto.src = imageData;
+                capturedPhoto.style.display = 'block';
+                video.style.display = 'none';
 
-<script src="script.js"></script>
-</body>
+                // Patayin ang camera hardware
+                const tracks = video.srcObject.getTracks();
+                tracks.forEach((track) => track.stop());
+
+                captureBtn.style.display = 'none';
+                startCameraBtn.style.display = 'block';
+                startCameraBtn.textContent = 'Retake Photo';
+                startCameraBtn.style.backgroundColor = '#64748b';
+                cameraMessage.style.color = '#10b981';
+                cameraMessage.textContent =
+                    'Face scanned successfully! Handa nang i-submit.';
+            });
+        </script>
+    </body>
 </html>
