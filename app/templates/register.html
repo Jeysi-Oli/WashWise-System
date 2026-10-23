@@ -54,6 +54,7 @@
                         name="first_name"
                         id="regFirstName"
                         placeholder="First Name"
+                        value="{{ session.get('google_fname', '') }}"
                         required
                     />
                 </div>
@@ -99,6 +100,28 @@
                         name="last_name"
                         id="regLastName"
                         placeholder="Last Name"
+                        value="{{ session.get('google_lname', '') }}"
+                        required
+                    />
+                </div>
+
+                <!-- Email Address -->
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                        </svg>
+                    </span>
+                    <input
+                        type="email"
+                        name="email"
+                        id="regEmail"
+                        placeholder="Email Address"
+                        value="{{ session.get('google_email', '') }}"
+                        {% if session.get('google_email') %}
+                            readonly 
+                            style="background-color: #f1f5f9; color: #64748b; cursor: not-allowed;"
+                        {% endif %}
                         required
                     />
                 </div>

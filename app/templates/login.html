@@ -77,6 +77,10 @@
                     />
                 </div>
 
+                <div style="text-align: right; margin-bottom: 15px;">
+                    <a href="{{ url_for('forgot_password') }}" style="color: #64748b; font-size: 13px; text-decoration: none; font-weight: 500; transition: color 0.2s;">Forgot Password?</a>
+                </div>
+
                 <button type="submit" class="login-submit" id="loginBtn">
                     <svg
                         viewBox="0 0 24 24"
@@ -180,6 +184,7 @@
                     type="button"
                     class="social-btn"
                     aria-label="Login with Google"
+                    onclick="window.location.href='{{ url_for('google_login') }}'"
                 >
                     <svg viewBox="0 0 24 24" width="20" height="20">
                         <path
