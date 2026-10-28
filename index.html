@@ -1,74 +1,94 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WashWise - Dashboard</title>
-    <link rel="stylesheet" href="style.css">
-</head>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>WashWise - Dashboard</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
 
-<body>
+    <body>
+        <header>
+            <div class="header-left">
+                <button
+                    class="hamburger"
+                    id="hamburgerBtn"
+                    aria-label="Open quick actions"
+                    aria-expanded="false"
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
 
-<header>
-    <div class="header-left">
-        <button class="hamburger" id="hamburgerBtn" aria-label="Open quick actions" aria-expanded="false">
-            <span></span>
-            <span></span>
-            <span></span>
-        </button>
-
-        <div class="logo">
-            <img src="images/logo.png" alt="Ma-PaLABA" class="logo-img">
-            <span>Ma-PaLABA</span>
-        </div>
-    </div>
-
-    <div class="header-right">
-        <nav>
-            <a href="index.html" class="active" title="Dashboard">
-                <img src="images/dashboard.png" alt="Dashboard" class="nav-icon">
-            </a>
-            <a href="customer.html" title="Customer">
-                <img src="images/customer-service.png" alt="Customer" class="nav-icon">
-            </a>
-            <a href="services.html" title="Services">
-                <img src="images/services.png" alt="Services" class="nav-icon">
-            </a>
-            <a href="orders.html" title="Orders">
-                <img src="images/order.png" alt="Orders" class="nav-icon">
-            </a>
-            <a href="payments.html" title="Payments">
-                <img src="images/payment.png" alt="Payments" class="nav-icon">
-            </a>
-        </nav>
-
-        <!-- Notification Bell -->
-        <div class="notif-icon">
-            <button class="notif-btn" id="notifBtn" aria-label="View notifications" aria-expanded="false">
-                <img src="images/notification.png" alt="Notifications" class="notif-icon">
-                <span class="notif-badge" id="notifBadge" hidden>0</span>
-            </button>
-            
-            <div class="notif-dropdown" id="notifDropdown">
-                <div class="notif-header">
-                    <h3>Notifications</h3>
-                    <button class="notif-clear" id="notifClear">Clear</button>
-                </div>
-                <div class="notif-list" id="notifList">
-                    <p class="notif-empty">No notifications yet.</p>
+                <div class="logo">
+                    <img
+                        src="images/logo.png"
+                        alt="Ma-PaLABA"
+                        class="logo-img"
+                    />
+                    <span>Ma-PaLABA</span>
                 </div>
             </div>
-        </div>
-    </div>
-</header>
 
-<main class="page">
+            <div class="header-right">
+                <nav>
+                    <a href="index.html" class="active" title="Dashboard">
+                        <img
+                            src="images/dashboard.png"
+                            alt="Dashboard"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a href="customer.html" title="Customer">
+                        <img
+                            src="images/customer-service.png"
+                            alt="Customer"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a href="services.html" title="Services">
+                        <img
+                            src="images/services.png"
+                            alt="Services"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a href="orders.html" title="Orders">
+                        <img
+                            src="images/order.png"
+                            alt="Orders"
+                            class="nav-icon"
+                        />
+                    </a>
+                    <a href="payments.html" title="Payments">
+                        <img
+                            src="images/payment.png"
+                            alt="Payments"
+                            class="nav-icon"
+                        />
+                    </a>
+                </nav>
 
-    <div class="page-header">
-        <h1>Dashboard</h1>
-        <p>Welcome to Ma-Palaba Laundry Shop!</p>
-    </div>
+                <!-- Notification Bell -->
+                <div class="notif-icon">
+                    <button
+                        class="notif-btn"
+                        id="notifBtn"
+                        aria-label="View notifications"
+                        aria-expanded="false"
+                    >
+                        <img
+                            src="images/notification.png"
+                            alt="Notifications"
+                            class="notif-icon"
+                        />
+                        <span class="notif-badge" id="notifBadge" hidden
+                            >0</span
+                        >
+                    </button>
 
+<<<<<<< HEAD
     <!-- TOP STAT CARDS -->
     <div class="analytics-row">
 
@@ -143,60 +163,266 @@
                 <div class="bar-item">
                     <div class="bar" style="height: 30%;" data-value="0"></div>
                     <span class="bar-label">Ironing</span>
+=======
+                    <div class="notif-dropdown" id="notifDropdown">
+                        <div class="notif-header">
+                            <h3>Notifications</h3>
+                            <button class="notif-clear" id="notifClear">
+                                Clear
+                            </button>
+                        </div>
+                        <div class="notif-list" id="notifList">
+                            <p class="notif-empty">No notifications yet.</p>
+                        </div>
+                    </div>
+>>>>>>> origin/backend
                 </div>
             </div>
-        </div>
+        </header>
 
-        <!-- Circular Progress: Revenue -->
-        <div class="analytics-panel progress-panel">
-            <div class="panel-header">
-                <h3>Total Revenue</h3>
+        <main class="page">
+            <div class="page-header">
+                <h1>Dashboard</h1>
+                <p>Welcome to Ma-Palaba Laundry Shop!</p>
             </div>
-            <div class="circular-progress">
-                <svg viewBox="0 0 120 120">
-                    <circle class="circle-bg" cx="60" cy="60" r="50"/>
-                    <circle class="circle-fill" cx="60" cy="60" r="50" id="revenueCircle"/>
-                </svg>
-                <div class="progress-text">
-                    <span class="progress-value" id="totalRevenue">₱0</span>
-                    <span class="progress-label">Total</span>
+
+            <!-- TOP STAT CARDS -->
+            <div class="analytics-row">
+                <div class="analytics-card">
+                    <div class="card-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="22"
+                            height="22"
+                        >
+                            <path
+                                d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
+                            />
+                        </svg>
+                    </div>
+                    <div class="card-label">Customers</div>
+                    <div class="card-value" id="customerCount">0</div>
+                    <div class="card-trend positive">+ Active</div>
+                </div>
+
+                <div class="analytics-card">
+                    <div class="card-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="22"
+                            height="22"
+                        >
+                            <path
+                                d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"
+                            />
+                        </svg>
+                    </div>
+                    <div class="card-label">Total Orders</div>
+                    <div class="card-value" id="orderCount">0</div>
+                    <div class="card-trend positive">All time</div>
+                </div>
+
+                <div class="analytics-card">
+                    <div class="card-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="22"
+                            height="22"
+                        >
+                            <path
+                                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                            />
+                        </svg>
+                    </div>
+                    <div class="card-label">Services</div>
+                    <div class="card-value">4</div>
+                    <div class="card-trend positive">Available</div>
+                </div>
+
+                <div class="analytics-card">
+                    <div class="card-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="22"
+                            height="22"
+                        >
+                            <path
+                                d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"
+                            />
+                        </svg>
+                    </div>
+                    <div class="card-label">Paid Orders</div>
+                    <div class="card-value" id="paidCount">0</div>
+                    <div class="card-trend positive">Completed</div>
                 </div>
             </div>
-        </div>
 
-    </div>
+            <!--MIDDLE ANALYTICS -->
+            <div class="analytics-grid">
+                <!-- Chart: Orders per Service -->
+                <div class="analytics-panel">
+                    <div class="panel-header">
+                        <h3>Orders per Service</h3>
+                        <span class="panel-tag">Live</span>
+                    </div>
+                    <div class="bar-chart" id="serviceChart">
+                        <div class="bar-item">
+                            <div
+                                class="bar"
+                                style="height: 20%"
+                                data-value="0"
+                            ></div>
+                            <span class="bar-label">Wash</span>
+                        </div>
+                        <div class="bar-item">
+                            <div
+                                class="bar"
+                                style="height: 40%"
+                                data-value="0"
+                            ></div>
+                            <span class="bar-label">Wash&amp;Dry</span>
+                        </div>
+                        <div class="bar-item">
+                            <div
+                                class="bar"
+                                style="height: 60%"
+                                data-value="0"
+                            ></div>
+                            <span class="bar-label">Dry Clean</span>
+                        </div>
+                        <div class="bar-item">
+                            <div
+                                class="bar"
+                                style="height: 30%"
+                                data-value="0"
+                            ></div>
+                            <span class="bar-label">Ironing</span>
+                        </div>
+                    </div>
+                </div>
 
-
-    <!-- BOTTOM ANALYTICS -->
-    <div class="analytics-grid-3">
-
-        <div class="analytics-panel">
-            <div class="panel-header">
-                <h3>Recent Orders</h3>
+                <!-- Circular Progress: Revenue -->
+                <div class="analytics-panel progress-panel">
+                    <div class="panel-header">
+                        <h3>Total Revenue</h3>
+                    </div>
+                    <div class="circular-progress">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="circle-bg" cx="60" cy="60" r="50" />
+                            <circle
+                                class="circle-fill"
+                                cx="60"
+                                cy="60"
+                                r="50"
+                                id="revenueCircle"
+                            />
+                        </svg>
+                        <div class="progress-text">
+                            <span class="progress-value" id="totalRevenue"
+                                >₱0</span
+                            >
+                            <span class="progress-label">Total</span>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="recent-list" id="recentOrdersList">
-                <p class="empty-text">No orders yet.</p>
-            </div>
-        </div>
 
-        <div class="analytics-panel">
-            <div class="panel-header">
-                <h3>Top Customers</h3>
-            </div>
-            <div class="recent-list" id="topCustomersList">
-                <p class="empty-text">No customers yet.</p>
-            </div>
-        </div>
+            <!-- BOTTOM ANALYTICS -->
+            <div class="analytics-grid-3">
+                <div class="analytics-panel">
+                    <div class="panel-header">
+                        <h3>Recent Orders</h3>
+                    </div>
+                    <div class="recent-list" id="recentOrdersList">
+                        <p class="empty-text">No orders yet.</p>
+                    </div>
+                </div>
 
-        <div class="analytics-panel">
-            <div class="panel-header">
-                <h3>Notifications</h3>
-            </div>
-            <div id="notificationBox" class="recent-list">
-                <p class="empty-text">No notifications yet.</p>
-            </div>
-        </div>
+                <div class="analytics-panel">
+                    <div class="panel-header">
+                        <h3>Top Customers</h3>
+                    </div>
+                    <div class="recent-list" id="topCustomersList">
+                        <p class="empty-text">No customers yet.</p>
+                    </div>
+                </div>
 
+                <div class="analytics-panel">
+                    <div class="panel-header">
+                        <h3>Notifications</h3>
+                    </div>
+                    <div id="notificationBox" class="recent-list">
+                        <p class="empty-text">No notifications yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ORDER TRACKING -->
+            <div id="orderTrackingContainer"></div>
+        </main>
+
+        <footer>
+            <p>© 2026 WashWise Laundry Management System</p>
+        </footer>
+
+        <!-- Menu -->
+        <div class="overlay" id="overlay"></div>
+
+        <aside class="drawer" id="drawer" aria-hidden="true">
+            <div class="drawer-header">
+                <h2>Quick Actions</h2>
+                <button class="close-btn" id="closeBtn" aria-label="Close menu">
+                    &times;
+                </button>
+            </div>
+
+            <div class="quick-actions">
+                <a href="customer.html">
+                    <img
+                        src="images/customer-service.png"
+                        alt=""
+                        class="drawer-icon"
+                    />Customer Information
+                </a>
+                <a href="services.html">
+                    <img
+                        src="images/services.png"
+                        alt=""
+                        class="drawer-icon"
+                    />View Services
+                </a>
+                <a href="orders.html">
+                    <img
+                        src="images/order.png"
+                        alt=""
+                        class="drawer-icon"
+                    />Manage Orders
+                </a>
+                <a href="payments.html">
+                    <img
+                        src="images/payment.png"
+                        alt=""
+                        class="drawer-icon"
+                    />Manage Payments
+                </a>
+            </div>
+
+            <div class="drawer-bottom">
+                <a href="login.html" id="logoutBtn">
+                    <img
+                        src="images/logout logo.jpg"
+                        alt=""
+                        class="logout-icon"
+                    />Logout
+                </a>
+            </div>
+        </aside>
+
+<<<<<<< HEAD
     </div>
 
     <!-- ORDER TRACKING -->
@@ -243,3 +469,8 @@
 
 </body>
 </html>
+=======
+        <script src="script.js"></script>
+    </body>
+</html>
+>>>>>>> origin/backend
