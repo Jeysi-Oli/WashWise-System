@@ -1,9 +1,18 @@
+<!-- ======================================================================= -->
+<!-- MODULE: login.html (Authentication Gateway)                             -->
+<!-- DESCRIPTION: The primary authentication interface handling standard     -->
+<!-- credentials (username/password), Biometric e-KYC (Face ID), and         -->
+<!-- Third-Party OAuth (Google Sign-In) validation.                          -->
+<!-- ======================================================================= -->
+
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Ma-PaLABA - Login</title>
+        
+        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
@@ -11,6 +20,7 @@
     </head>
     <body class="login-page">
         <div class="login-box">
+            <!-- Application Branding -->
             <div class="login-avatar">
                 <img
                     src="{{ url_for('static', filename='images/logo.png') }}"
@@ -21,17 +31,22 @@
             <h1>Login</h1>
             <p>Welcome Back! Please login to continue.</p>
 
-            {% with messages = get_flashed_messages(with_categories=true) %} {%
-            if messages %} {% for category, message in messages %}
-            <div
-                style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold; 
-                            {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
-                            {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}"
-            >
-                {{ message }}
-            </div>
-            {% endfor %} {% endif %} {% endwith %}
+            <!-- --- SYSTEM NOTIFICATIONS (Flash Messages) --- -->
+            {% with messages = get_flashed_messages(with_categories=true) %} 
+                {% if messages %} 
+                    {% for category, message in messages %}
+                        <div
+                            style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold; 
+                                        {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
+                                        {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}"
+                        >
+                            {{ message }}
+                        </div>
+                    {% endfor %} 
+                {% endif %} 
+            {% endwith %}
 
+            <!-- --- STANDARD CREDENTIAL AUTHENTICATION --- -->
             <form action="{{ url_for('login') }}" method="POST">
                 <div class="input-group">
                     <span class="input-icon">
@@ -77,6 +92,7 @@
                     />
                 </div>
 
+                <!-- Password Recovery Routing -->
                 <div style="text-align: right; margin-bottom: 15px;">
                     <a href="{{ url_for('forgot_password') }}" style="color: #64748b; font-size: 13px; text-decoration: none; font-weight: 500; transition: color 0.2s;">Forgot Password?</a>
                 </div>
@@ -100,18 +116,18 @@
                 <span>Or Login With</span>
             </div>
 
-            <!-- E-KYC FACE LOGIN SECTION -->
+            <!-- --- BIOMETRIC AUTHENTICATION (e-KYC Face ID) --- -->
             <div
                 class="face-login-section"
                 style="text-align: center; margin-bottom: 20px"
             >
-                <!-- Hiwalay na form para sa Face ID -->
+                <!-- Independent form for biometric submission -->
                 <form
                     action="{{ url_for('login') }}"
                     method="POST"
                     id="faceLoginForm"
                 >
-                    <!-- Live Video Feed -->
+                    <!-- Real-time biometric capture feed -->
                     <video
                         id="loginVideo"
                         width="100%"
@@ -133,14 +149,14 @@
                         style="display: none"
                     ></canvas>
 
-                    <!-- Hidden input para sa picture data -->
+                    <!-- Hidden payload container for Base64 image data -->
                     <input
                         type="hidden"
                         name="face_image_login"
                         id="faceLoginInput"
                     />
 
-                    <!-- Buttons -->
+                    <!-- Hardware trigger controls -->
                     <button
                         type="button"
                         id="startLoginCameraBtn"
@@ -179,6 +195,7 @@
                 </form>
             </div>
 
+            <!-- --- THIRD-PARTY OAUTH (Google Sign-In) --- -->
             <div class="social-login">
                 <button
                     type="button"
@@ -207,6 +224,7 @@
                 </button>
             </div>
 
+            <!-- Registration Routing -->
             <p
                 id="loginMessage"
                 style="
@@ -220,43 +238,39 @@
                 <a
                     href="{{ url_for('register') }}"
                     style="color: #2563eb; font-weight: bold"
-                    >Register here</a
-                >
+                >Register here</a>
             </p>
         </div>
 
         <script src="{{ url_for('static', filename='script.js') }}"></script>
+        
+        <!-- --- CLIENT-SIDE BEHAVIOR & BIOMETRIC CAPTURE --- -->
         <script>
             const loginVideo = document.getElementById('loginVideo');
             const loginCanvas = document.getElementById('loginCanvas');
             const faceLoginInput = document.getElementById('faceLoginInput');
-            const startLoginCameraBtn = document.getElementById(
-                'startLoginCameraBtn',
-            );
+            const startLoginCameraBtn = document.getElementById('startLoginCameraBtn');
             const captureLoginBtn = document.getElementById('captureLoginBtn');
             const faceLoginForm = document.getElementById('faceLoginForm');
 
             if (startLoginCameraBtn) {
-                // Kapag pinindot ang 'Login using Face ID'
+                // Handle the 'Login using Face ID' button click
                 startLoginCameraBtn.addEventListener('click', async () => {
                     try {
-                        const stream =
-                            await navigator.mediaDevices.getUserMedia({
-                                video: true,
-                            });
+                        const stream = await navigator.mediaDevices.getUserMedia({
+                            video: true,
+                        });
                         loginVideo.srcObject = stream;
                         loginVideo.style.display = 'block';
                         startLoginCameraBtn.style.display = 'none';
                         captureLoginBtn.style.display = 'block';
                     } catch (err) {
                         console.error('Camera error:', err);
-                        alert(
-                            'Unable to access camera. Please enable camera permissions to continue.',
-                        );
+                        alert('Cannot access the camera. Please allow camera permissions in your browser.');
                     }
                 });
 
-                // Kapag pinindot ang 'Scan Face & Login'
+                // Handle the 'Scan Face & Login' button click
                 captureLoginBtn.addEventListener('click', () => {
                     const context = loginCanvas.getContext('2d');
                     context.drawImage(
@@ -267,18 +281,18 @@
                         loginCanvas.height,
                     );
 
-                    // I-convert ang picture at ilagay sa hidden input
+                    // Convert the captured frame and store it in the hidden input
                     faceLoginInput.value = loginCanvas.toDataURL('image/jpeg');
 
-                    // Patayin ang camera hardware
+                    // Stop the camera hardware tracks
                     const tracks = loginVideo.srcObject.getTracks();
                     tracks.forEach((track) => track.stop());
 
-                    // Baguhin ang text ng button para alam ng user na naglo-load
+                    // Update button UI to indicate processing state
                     captureLoginBtn.textContent = 'Verifying Face...';
                     captureLoginBtn.style.backgroundColor = '#2563eb';
 
-                    // I-submit ang form sa Python
+                    // Submit the form to the backend for AI validation
                     faceLoginForm.submit();
                 });
             }

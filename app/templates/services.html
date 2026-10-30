@@ -1,9 +1,18 @@
+<!-- ======================================================================= -->
+<!-- MODULE: services.html (Service Catalog & Pricing Display)               -->
+<!-- DESCRIPTION: Presents the active list of laundry services fetched from  -->
+<!-- the database. Includes client-side modal interactions for simulated     -->
+<!-- order previews and weight calculations.                                 -->
+<!-- ======================================================================= -->
+
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Services</title>
+        
+        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
@@ -11,8 +20,12 @@
     </head>
 
     <body class="services-page">
+        <!-- ========================================== -->
+        <!-- GLOBAL APPLICATION HEADER                  -->
+        <!-- ========================================== -->
         <header>
             <div class="header-left">
+                <!-- Mobile Navigation Trigger -->
                 <button
                     class="hamburger"
                     id="hamburgerBtn"
@@ -24,6 +37,7 @@
                     <span></span>
                 </button>
 
+                <!-- Application Branding -->
                 <div class="logo">
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
@@ -35,6 +49,7 @@
             </div>
 
             <div class="header-right">
+                <!-- Primary Navigation Routing -->
                 <nav>
                     <a href="{{ url_for('index') }}" title="Dashboard">
                         <img
@@ -77,7 +92,7 @@
                     </a>
                 </nav>
 
-                <!-- Notification Bell -->
+                <!-- --- NOTIFICATION SYSTEM --- -->
                 <div class="notif-icon">
                     <button
                         class="notif-btn"
@@ -90,11 +105,10 @@
                             alt="Notifications"
                             class="notif-icon"
                         />
-                        <span class="notif-badge" id="notifBadge" hidden
-                            >0</span
-                        >
+                        <span class="notif-badge" id="notifBadge" hidden>0</span>
                     </button>
 
+                    <!-- Interactive Notification Dropdown Panel -->
                     <div class="notif-dropdown" id="notifDropdown" hidden>
                         <div class="notif-header">
                             <h3>Notifications</h3>
@@ -110,17 +124,22 @@
             </div>
         </header>
 
+        <!-- ========================================== -->
+        <!-- SERVICE CATALOG WORKSPACE                    -->
+        <!-- ========================================== -->
         <main class="page">
             <div class="page-header">
                 <h1>Services</h1>
                 <p>Choose a laundry service for your order.</p>
             </div>
 
+            <!-- --- DYNAMIC DATA PRESENTATION: Service Grid --- -->
             <div class="service-grid">
-                <!-- Magsisimula ang Jinja2 For Loop dito -->
+                <!-- Jinja2 Loop: Iterates over active services fetched from the database -->
                 {% for service in services_data %}
                 <div class="service-card">
-                    <!-- Logic para sa tamang picture depende sa service_name -->
+                    
+                    <!-- Conditional Asset Routing based on Service Name -->
                     {% if service.service_name == 'Wash' %}
                     <img
                         src="{{ url_for('static', filename='images/wash_service.jpg') }}"
@@ -140,7 +159,7 @@
                         class="service-img"
                     />
                     {% else %}
-                    <!-- Default picture kung sakaling may idagdag kang bagong service sa database -->
+                    <!-- Fallback Asset for dynamically added services -->
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
                         alt="Laundry Service"
@@ -148,13 +167,14 @@
                     />
                     {% endif %}
 
-                    <!-- Dito tinatawag ang data mula sa MySQL Database -->
+                    <!-- Service Data Binding -->
                     <h2>{{ service.service_name }}</h2>
                     <p class="price">
                         ₱{{ "%.2f" | format(service.price_per_kg) }} / kg
                     </p>
                     <p>Available Service</p>
 
+                    <!-- Client-Side Interaction Trigger -->
                     <button
                         type="button"
                         class="select-service"
@@ -165,9 +185,9 @@
                     </button>
                 </div>
                 {% endfor %}
-                <!-- Dito nagtatapos ang loop -->
             </div>
 
+            <!-- --- CLIENT-SIDE STATE: Selected Service Preview --- -->
             <div class="selected-service" id="selectedBox" hidden>
                 <h2>Selected Service</h2>
                 <p>
@@ -182,11 +202,18 @@
             </div>
         </main>
 
+        <!-- ========================================== -->
+        <!-- SYSTEM FOOTER                              -->
+        <!-- ========================================== -->
         <footer>
             <p>© 2026 WashWise Laundry Management System</p>
         </footer>
 
-        <!-- SERVICE CONFIRMATION MODAL -->
+        <!-- ========================================== -->
+        <!-- INTERACTIVE MODAL COMPONENTS               -->
+        <!-- ========================================== -->
+        
+        <!-- --- COMPONENT 1: Service Confirmation Modal --- -->
         <div class="confirm-overlay" id="confirmOverlay" hidden>
             <div class="confirm-box">
                 <div class="confirm-icon">?</div>
@@ -205,7 +232,7 @@
             </div>
         </div>
 
-        <!-- SERVICE MODAL -->
+        <!-- --- COMPONENT 2: Weight Calculation Modal --- -->
         <div class="modal-overlay" id="serviceModalOverlay" hidden>
             <div
                 class="modal-box"
@@ -254,14 +281,18 @@
                     <button type="button" class="btn-cancel" id="modalCancel">
                         Cancel
                     </button>
+                    <!-- Routes user to the Order provisioning module -->
                     <button type="button" class="btn-confirm" id="modalConfirm">
-                        Confirm Order
+                        Proceed to Orders
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Quick Actions drawer -->
+        <!-- ========================================== -->
+        <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
+        <!-- ========================================== -->
+        <!-- Background dimming overlay -->
         <div class="overlay" id="overlay"></div>
 
         <aside class="drawer" id="drawer" aria-expanded="true">
@@ -304,9 +335,10 @@
             </div>
 
             <div class="drawer-bottom">
-                <a href="{{ url_for('login') }}" id="logoutBtn">
+                <!-- Updated to explicitly hit the /logout secure routing endpoint -->
+                <a href="{{ url_for('logout') }}" id="logoutBtn">
                     <img
-                        src="{{ url_for('static', filename='images/logout logo.jpg') }}"
+                        src="{{ url_for('static', filename='images/logout logo.png') }}"
                         alt=""
                         class="logout-icon"
                     />Logout
@@ -314,6 +346,7 @@
             </div>
         </aside>
 
+        <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
     </body>
 </html>

@@ -1,10 +1,18 @@
+<!-- ======================================================================= -->
+<!-- MODULE: index.html (Main System Dashboard)                              -->
+<!-- DESCRIPTION: The primary landing interface for authenticated users.     -->
+<!-- Displays high-level analytics, operational metrics, and provides        -->
+<!-- navigational routing to core system modules.                            -->
+<!-- ======================================================================= -->
+
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Dashboard</title>
-        <!-- In-update papuntang Flask Static Route -->
+        
+        <!-- Core Application Stylesheet (Flask Static Routing) -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
@@ -12,8 +20,12 @@
     </head>
 
     <body>
+        <!-- ========================================== -->
+        <!-- GLOBAL APPLICATION HEADER                  -->
+        <!-- ========================================== -->
         <header>
             <div class="header-left">
+                <!-- Mobile Navigation Trigger -->
                 <button
                     class="hamburger"
                     id="hamburgerBtn"
@@ -25,8 +37,8 @@
                     <span></span>
                 </button>
 
+                <!-- Application Branding -->
                 <div class="logo">
-                    <!-- In-update ang Image Route -->
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
                         alt="Ma-PaLABA"
@@ -37,8 +49,8 @@
             </div>
 
             <div class="header-right">
+                <!-- Primary Navigation Routing -->
                 <nav>
-                    <!-- In-update ang mga HTML links papuntang Flask Routes -->
                     <a
                         href="{{ url_for('index') }}"
                         class="active"
@@ -80,7 +92,7 @@
                     </a>
                 </nav>
 
-                <!-- Notification Bell -->
+                <!-- --- NOTIFICATION SYSTEM --- -->
                 <div class="notif-icon">
                     <button
                         class="notif-btn"
@@ -93,12 +105,10 @@
                             alt="Notifications"
                             class="notif-icon"
                         />
-                        <span class="notif-badge" id="notifBadge" hidden
-                            >0</span
-                        >
+                        <span class="notif-badge" id="notifBadge" hidden>0</span>
                     </button>
 
-                    <!-- NOTIFICATION DROPDOWN -->
+                    <!-- Interactive Notification Dropdown Panel -->
                     <div class="notif-dropdown" id="notifDropdown">
                         <div class="notif-header">
                             <h3>Notifications</h3>
@@ -114,13 +124,16 @@
             </div>
         </header>
 
+        <!-- ========================================== -->
+        <!-- DASHBOARD WORKSPACE (Main Interface)       -->
+        <!-- ========================================== -->
         <main class="page">
             <div class="page-header">
                 <h1>Dashboard</h1>
                 <p>Welcome to Ma-Palaba Laundry Shop!</p>
             </div>
 
-            <!-- TOP STAT CARDS -->
+            <!-- --- METRICS ROW: Top-level Statistical Cards --- -->
             <div class="analytics-row">
                 <div class="analytics-card">
                     <div class="card-icon">
@@ -195,9 +208,9 @@
                 </div>
             </div>
 
-            <!--MIDDLE ANALYTICS -->
+            <!-- --- ANALYTICS GRID: Visual Data Representations --- -->
             <div class="analytics-grid">
-                <!-- Chart: Orders per Service -->
+                <!-- Bar Chart Representation: Orders per Service -->
                 <div class="analytics-panel">
                     <div class="panel-header">
                         <h3>Orders per Service</h3>
@@ -239,7 +252,7 @@
                     </div>
                 </div>
 
-                <!-- Circular Progress: Revenue -->
+                <!-- Circular Progress Indicator: Overall Revenue -->
                 <div class="analytics-panel progress-panel">
                     <div class="panel-header">
                         <h3>Total Revenue</h3>
@@ -256,16 +269,14 @@
                             />
                         </svg>
                         <div class="progress-text">
-                            <span class="progress-value" id="totalRevenue"
-                                >₱0</span
-                            >
+                            <span class="progress-value" id="totalRevenue">₱0</span>
                             <span class="progress-label">Total</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- BOTTOM ANALYTICS -->
+            <!-- --- DATA LISTS: Recent Activities & Rankings --- -->
             <div class="analytics-grid-3">
                 <div class="analytics-panel">
                     <div class="panel-header">
@@ -295,15 +306,21 @@
                 </div>
             </div>
 
-            <!-- ORDER TRACKING -->
+            <!-- --- DYNAMIC COMPONENT: Order Tracking Container --- -->
             <div id="orderTrackingContainer"></div>
         </main>
 
+        <!-- ========================================== -->
+        <!-- SYSTEM FOOTER                              -->
+        <!-- ========================================== -->
         <footer>
             <p>© 2026 WashWise Laundry Management System</p>
         </footer>
 
-        <!-- Menu -->
+        <!-- ========================================== -->
+        <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
+        <!-- ========================================== -->
+        <!-- Background dimming overlay -->
         <div class="overlay" id="overlay"></div>
 
         <aside class="drawer" id="drawer" aria-hidden="true">
@@ -346,7 +363,8 @@
             </div>
 
             <div class="drawer-bottom">
-                <a href="{{ url_for('login') }}" id="logoutBtn">
+                <!-- Updated to point to the secure logout route -->
+                <a href="{{ url_for('logout') }}" id="logoutBtn">
                     <img
                         src="{{ url_for('static', filename='images/logout logo.png') }}"
                         alt=""
@@ -356,6 +374,7 @@
             </div>
         </aside>
 
+        <!-- Main Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
     </body>
 </html>
