@@ -1,37 +1,58 @@
--- CREATE THE DATABASE FIRST
-CREATE DATABASE IF NOT EXISTS washwise_db;
+-- ==============================================================================
+-- MODULE: schema.sql (Database Initialization Script)
+-- DESCRIPTION: Defines the relational database architecture for WashWise.
+-- Implements strict data integrity, foreign key constraints, and schema
+-- updates required for Biometric e-KYC and OAuth 2.0 capabilities.
+-- ==============================================================================
 
--- USE THE DATABASE
+-- 1. DATABASE INITIALIZATION
+CREATE DATABASE IF NOT EXISTS washwise_db;
 USE washwise_db;
 
--- CREATE INDEPENDENT TABLES
-CREATE TABLE Users (
+-- ==========================================
+-- INDEPENDENT ENTITIES (Master Data)
+-- ==========================================
+
+-- Table: Users (System Administrators & Staff)
+-- Updated to support OAuth email dependencies and Biometric Face Encodings.
+CREATE TABLE IF NOT EXISTS Users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    middle_name VARCHAR(50),
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
     username VARCHAR(50) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    role ENUM('owner', 'staff') NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('Owner', 'Staff') NOT NULL,
+    face_encoding LONGTEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE Customers (
+-- Table: Customers (Client Directory)
+CREATE TABLE IF NOT EXISTS Customers (
     customer_id INT AUTO_INCREMENT PRIMARY KEY,
     first_name VARCHAR(50) NOT NULL,
     last_name VARCHAR(50) NOT NULL,
-    middle_name VARCHAR(50) NOT NULL,
+    middle_name VARCHAR(50),
     contact_number VARCHAR(15) NOT NULL,
     address TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE Services (
+-- Table: Services (Laundry Offerings & Pricing)
+CREATE TABLE IF NOT EXISTS Services (
     service_id INT AUTO_INCREMENT PRIMARY KEY,
     service_name VARCHAR(50) NOT NULL,
     price_per_kg DECIMAL(10,2) NOT NULL,
     is_active BOOLEAN DEFAULT TRUE
 );
 
--- CREATE DEPENDENT TABLES
-CREATE TABLE Orders (
+-- ==========================================
+-- DEPENDENT ENTITIES (Transactional Data)
+-- ==========================================
+
+-- Table: Orders (Laundry Service Transactions)
+CREATE TABLE IF NOT EXISTS Orders (
     order_id INT AUTO_INCREMENT PRIMARY KEY,
     customer_id INT NOT NULL,
     user_id INT NOT NULL,
@@ -44,13 +65,14 @@ CREATE TABLE Orders (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     completed_at DATETIME,
     
-    -- FOREIGN KEYS
+    -- Relational Integrity Constraints
     FOREIGN KEY (customer_id) REFERENCES Customers(customer_id) ON UPDATE CASCADE,
     FOREIGN KEY (user_id) REFERENCES Users(user_id) ON UPDATE CASCADE,
     FOREIGN KEY (service_id) REFERENCES Services(service_id) ON UPDATE CASCADE
 );
 
-CREATE TABLE Payments (
+-- Table: Payments (Financial Ledger)
+CREATE TABLE IF NOT EXISTS Payments (
     payment_id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,
     payment_method ENUM('cash', 'online') NOT NULL,
@@ -58,6 +80,6 @@ CREATE TABLE Payments (
     transaction_reference VARCHAR(100),
     paid_at DATETIME,
     
-    -- FOREIGN KEYS
+    -- Relational Integrity Constraints
     FOREIGN KEY (order_id) REFERENCES Orders(order_id) ON UPDATE CASCADE ON DELETE CASCADE
 );
