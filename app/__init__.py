@@ -1,8 +1,11 @@
 from flask import Flask
 <<<<<<< HEAD
+<<<<<<< HEAD
 
 app = Flask(_name_)
 =======
+=======
+>>>>>>> 1d8361e4edbb5e96634fc02cd21a3b49b929b961
 import mysql.connector
 
 app = Flask(__name__)
@@ -19,6 +22,9 @@ def get_db_connection():
         password=app.config['DB_PASSWORD'],
         database=app.config['DB_NAME']
     )
+<<<<<<< HEAD
 >>>>>>> origin/backend
+=======
+>>>>>>> 1d8361e4edbb5e96634fc02cd21a3b49b929b961
 
 from app import routes

@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 from flask import render_template
 from app import app
 =======
@@ -6,16 +7,24 @@ from flask import render_template, request, redirect, url_for
 from app import app
 from app import get_db_connection 
 >>>>>>> origin/backend
+=======
+from flask import render_template, request, redirect, url_for
+from app import app
+from app import get_db_connection 
+>>>>>>> 1d8361e4edbb5e96634fc02cd21a3b49b929b961
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 @app.route('/customer')
 def customer():
     return render_template('customer.html')
 =======
+=======
+>>>>>>> 1d8361e4edbb5e96634fc02cd21a3b49b929b961
 @app.route('/customer', methods=['GET', 'POST'])
 def customer():
     conn = get_db_connection()
@@ -43,12 +52,16 @@ def customer():
     conn.close()
 
     return render_template('customer.html', customers=all_customers)
+<<<<<<< HEAD
 >>>>>>> origin/backend
+=======
+>>>>>>> 1d8361e4edbb5e96634fc02cd21a3b49b929b961
 
 @app.route('/login')
 def login():
     return render_template('login.html')
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 @app.route('/orders')
 def orders():
@@ -62,6 +75,8 @@ def payments():
 def services():
     return render_template('services.html')
 =======
+=======
+>>>>>>> 1d8361e4edbb5e96634fc02cd21a3b49b929b961
 @app.route('/orders', methods=['GET', 'POST'])
 def orders():
     conn = get_db_connection()
@@ -157,4 +172,7 @@ def services():
     conn.close()
     
     return render_template('services.html', services_data=laundry_services)
+<<<<<<< HEAD
 >>>>>>> origin/backend
+=======
+>>>>>>> 1d8361e4edbb5e96634fc02cd21a3b49b929b961
