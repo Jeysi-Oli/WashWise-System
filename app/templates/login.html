@@ -1,118 +1,301 @@
+<!-- ======================================================================= -->
+<!-- MODULE: login.html (Authentication Gateway)                             -->
+<!-- DESCRIPTION: The primary authentication interface handling standard     -->
+<!-- credentials (username/password), Biometric e-KYC (Face ID), and         -->
+<!-- Third-Party OAuth (Google Sign-In) validation.                          -->
+<!-- ======================================================================= -->
+
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>WashWise - Login</title>
+        <title>Ma-PaLABA - Login</title>
+        
+        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
         />
-        <!-- Custom layout para nakasentro ang Login Box sa gitna ng screen -->
-        <style>
-            body {
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                height: 100vh;
-                background-color: #f0f4f8; /* Light blue-gray background */
-                margin: 0;
-            }
-            .login-card {
-                background: white;
-                padding: 40px;
-                border-radius: 12px;
-                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-                text-align: center;
-                width: 100%;
-                max-width: 350px;
-            }
-            .login-card img {
-                width: 90px;
-                margin-bottom: 15px;
-            }
-            .login-card h2 {
-                margin: 0;
-                color: #333;
-            }
-            .login-card p {
-                color: #666;
-                margin-bottom: 25px;
-                font-size: 14px;
-            }
-            .form-group {
-                margin-bottom: 15px;
-                text-align: left;
-            }
-            .form-group label {
-                display: block;
-                margin-bottom: 5px;
-                font-size: 14px;
-                font-weight: 600;
-                color: #444;
-            }
-            .form-group input {
-                width: 100%;
-                padding: 10px;
-                border: 1px solid #ccc;
-                border-radius: 6px;
-                box-sizing: border-box; /* Ensures padding doesn't break width */
-            }
-            .btn-login-submit {
-                width: 100%;
-                padding: 12px;
-                background: #007bff;
-                color: white;
-                border: none;
-                border-radius: 6px;
-                font-weight: bold;
-                cursor: pointer;
-                margin-top: 10px;
-                transition: background 0.3s;
-            }
-            .btn-login-submit:hover {
-                background: #0056b3;
-            }
-        </style>
     </head>
+    <body class="login-page">
+        <div class="login-box">
+            <!-- Application Branding -->
+            <div class="login-avatar">
+                <img
+                    src="{{ url_for('static', filename='images/logo.png') }}"
+                    alt="Ma-PaLABA Logo"
+                />
+            </div>
 
-    <body>
-        <div class="login-card">
-            <!-- Tinawag ang logo ninyo gamit ang Flask url_for -->
-            <img
-                src="{{ url_for('static', filename='images/logo.png') }}"
-                alt="WashWise Logo"
-            />
+            <h1>Login</h1>
+            <p>Welcome Back! Please login to continue.</p>
 
-            <h2>WashWise</h2>
-            <p>Ma-Palaba Laundry Shop</p>
+            <!-- --- SYSTEM NOTIFICATIONS (Flash Messages) --- -->
+            {% with messages = get_flashed_messages(with_categories=true) %} 
+                {% if messages %} 
+                    {% for category, message in messages %}
+                        <div
+                            style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold; 
+                                        {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
+                                        {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}"
+                        >
+                            {{ message }}
+                        </div>
+                    {% endfor %} 
+                {% endif %} 
+            {% endwith %}
 
-            <!-- Kapag na-click ang submit, papunta ito sa 'index' (Dashboard) -->
-            <form action="{{ url_for('index') }}" method="GET">
-                <div class="form-group">
-                    <label for="username">Username</label>
+            <!-- --- STANDARD CREDENTIAL AUTHENTICATION --- -->
+            <form action="{{ url_for('login') }}" method="POST">
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                            />
+                        </svg>
+                    </span>
                     <input
                         type="text"
-                        id="username"
                         name="username"
-                        placeholder="Enter your username"
+                        id="loginUser"
+                        placeholder="User ID"
                         required
                     />
                 </div>
 
-                <div class="form-group">
-                    <label for="password">Password</label>
+                <div class="input-group">
+                    <span class="input-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            width="18"
+                            height="18"
+                        >
+                            <path
+                                d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"
+                            />
+                        </svg>
+                    </span>
                     <input
                         type="password"
-                        id="password"
                         name="password"
-                        placeholder="Enter your password"
+                        id="loginPass"
+                        placeholder="Password"
                         required
                     />
                 </div>
 
-                <button type="submit" class="btn-login-submit">Sign In</button>
+                <!-- Password Recovery Routing -->
+                <div style="text-align: right; margin-bottom: 15px;">
+                    <a href="{{ url_for('forgot_password') }}" style="color: #64748b; font-size: 13px; text-decoration: none; font-weight: 500; transition: color 0.2s;">Forgot Password?</a>
+                </div>
+
+                <button type="submit" class="login-submit" id="loginBtn">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        width="18"
+                        height="18"
+                    >
+                        <path
+                            d="M10 17l5-5-5-5v3H3v4h7v3zm9-14h-6v2h6v14h-6v2h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
+                        />
+                    </svg>
+                    Login
+                </button>
             </form>
+
+            <div class="or-divider">
+                <span>Or Login With</span>
+            </div>
+
+            <!-- --- BIOMETRIC AUTHENTICATION (e-KYC Face ID) --- -->
+            <div
+                class="face-login-section"
+                style="text-align: center; margin-bottom: 20px"
+            >
+                <!-- Independent form for biometric submission -->
+                <form
+                    action="{{ url_for('login') }}"
+                    method="POST"
+                    id="faceLoginForm"
+                >
+                    <!-- Real-time biometric capture feed -->
+                    <video
+                        id="loginVideo"
+                        width="100%"
+                        height="240"
+                        autoplay
+                        playsinline
+                        style="
+                            border-radius: 8px;
+                            border: 2px solid #2563eb;
+                            background-color: #0f172a;
+                            display: none;
+                            margin-bottom: 10px;
+                        "
+                    ></video>
+                    <canvas
+                        id="loginCanvas"
+                        width="320"
+                        height="240"
+                        style="display: none"
+                    ></canvas>
+
+                    <!-- Hidden payload container for Base64 image data -->
+                    <input
+                        type="hidden"
+                        name="face_image_login"
+                        id="faceLoginInput"
+                    />
+
+                    <!-- Hardware trigger controls -->
+                    <button
+                        type="button"
+                        id="startLoginCameraBtn"
+                        style="
+                            width: 100%;
+                            padding: 12px;
+                            background-color: #f8fafc;
+                            color: #1e293b;
+                            border: 2px dashed #cbd5e1;
+                            border-radius: 8px;
+                            font-weight: bold;
+                            cursor: pointer;
+                            transition: 0.3s;
+                        "
+                    >
+                        📷 Login using Face ID
+                    </button>
+                    <button
+                        type="button"
+                        id="captureLoginBtn"
+                        style="
+                            width: 100%;
+                            padding: 12px;
+                            background-color: #10b981;
+                            color: white;
+                            border: none;
+                            border-radius: 8px;
+                            font-weight: bold;
+                            cursor: pointer;
+                            display: none;
+                            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);
+                        "
+                    >
+                        🔍 Scan Face & Login
+                    </button>
+                </form>
+            </div>
+
+            <!-- --- THIRD-PARTY OAUTH (Google Sign-In) --- -->
+            <div class="social-login">
+                <button
+                    type="button"
+                    class="social-btn"
+                    aria-label="Login with Google"
+                    onclick="window.location.href='{{ url_for('google_login') }}'"
+                >
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path
+                            fill="#4285F4"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                            fill="#34A853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                            fill="#FBBC05"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        />
+                        <path
+                            fill="#EA4335"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Registration Routing -->
+            <p
+                id="loginMessage"
+                style="
+                    text-align: center;
+                    margin-top: 20px;
+                    font-size: 14px;
+                    color: #64748b;
+                "
+            >
+                Don't have an account?
+                <a
+                    href="{{ url_for('register') }}"
+                    style="color: #2563eb; font-weight: bold"
+                >Register here</a>
+            </p>
         </div>
+
+        <script src="{{ url_for('static', filename='script.js') }}"></script>
+        
+        <!-- --- CLIENT-SIDE BEHAVIOR & BIOMETRIC CAPTURE --- -->
+        <script>
+            const loginVideo = document.getElementById('loginVideo');
+            const loginCanvas = document.getElementById('loginCanvas');
+            const faceLoginInput = document.getElementById('faceLoginInput');
+            const startLoginCameraBtn = document.getElementById('startLoginCameraBtn');
+            const captureLoginBtn = document.getElementById('captureLoginBtn');
+            const faceLoginForm = document.getElementById('faceLoginForm');
+
+            if (startLoginCameraBtn) {
+                // Handle the 'Login using Face ID' button click
+                startLoginCameraBtn.addEventListener('click', async () => {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({
+                            video: true,
+                        });
+                        loginVideo.srcObject = stream;
+                        loginVideo.style.display = 'block';
+                        startLoginCameraBtn.style.display = 'none';
+                        captureLoginBtn.style.display = 'block';
+                    } catch (err) {
+                        console.error('Camera error:', err);
+                        alert('Cannot access the camera. Please allow camera permissions in your browser.');
+                    }
+                });
+
+                // Handle the 'Scan Face & Login' button click
+                captureLoginBtn.addEventListener('click', () => {
+                    const context = loginCanvas.getContext('2d');
+                    context.drawImage(
+                        loginVideo,
+                        0,
+                        0,
+                        loginCanvas.width,
+                        loginCanvas.height,
+                    );
+
+                    // Convert the captured frame and store it in the hidden input
+                    faceLoginInput.value = loginCanvas.toDataURL('image/jpeg');
+
+                    // Stop the camera hardware tracks
+                    const tracks = loginVideo.srcObject.getTracks();
+                    tracks.forEach((track) => track.stop());
+
+                    // Update button UI to indicate processing state
+                    captureLoginBtn.textContent = 'Verifying Face...';
+                    captureLoginBtn.style.backgroundColor = '#2563eb';
+
+                    // Submit the form to the backend for AI validation
+                    faceLoginForm.submit();
+                });
+            }
+        </script>
     </body>
 </html>

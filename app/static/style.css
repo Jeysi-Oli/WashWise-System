@@ -1348,16 +1348,49 @@ footer p {
 
 /* LOGIN PAGE */
 
+/* LOGIN PAGE */
+
 .login-page {
     min-height: 100vh;
+    height: auto;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 40px 20px;
     position: relative;
-    overflow: hidden;
+    overflow-y: auto;
     font-family: 'Segoe UI', Arial, sans-serif;
-    background: linear-gradient(135deg, #021024 0%, #052659 50%, #5483B3 100%) !important;
+    background: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 50%, #cffafe 100%) !important;
+}
+
+.login-page::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #bfdbfe, #3b82f6);
+    box-shadow: inset -8px -8px 20px rgba(0, 0, 0, 0.15), 0 10px 30px rgba(59, 130, 246, 0.3);
+    pointer-events: none;
+}
+
+.login-page::before {
+    width: 90px;
+    height: 90px;
+    top: 15%;
+    left: 10%;
+    animation: float 6s ease-in-out infinite;
+}
+
+.login-page::after {
+   .login width: 60px;
+    height: 60px;
+    bottom: 20%;
+    right: 12%;
+    animation: float 8s ease-in-out infinite reverse;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
 }
 
 .login-box {

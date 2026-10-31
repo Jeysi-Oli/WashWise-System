@@ -1,9 +1,18 @@
+<!-- ======================================================================= -->
+<!-- MODULE: orders.html (Order Management Dashboard)                        -->
+<!-- DESCRIPTION: The central interface for initiating and tracking laundry  -->
+<!-- transactions. Integrates dynamic customer and service dropdowns, live   -->
+<!-- pricing calculations, and a real-time status-tracked order ledger.      -->
+<!-- ======================================================================= -->
+
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Orders</title>
+        
+        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
@@ -11,8 +20,12 @@
     </head>
 
     <body>
+        <!-- ========================================== -->
+        <!-- GLOBAL APPLICATION HEADER                  -->
+        <!-- ========================================== -->
         <header>
             <div class="header-left">
+                <!-- Mobile Navigation Trigger -->
                 <button
                     class="hamburger"
                     id="hamburgerBtn"
@@ -24,6 +37,7 @@
                     <span></span>
                 </button>
 
+                <!-- Application Branding -->
                 <div class="logo">
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
@@ -35,6 +49,7 @@
             </div>
 
             <div class="header-right">
+                <!-- Primary Navigation Routing -->
                 <nav>
                     <a href="{{ url_for('index') }}" title="Dashboard">
                         <img
@@ -77,6 +92,7 @@
                     </a>
                 </nav>
 
+                <!-- --- NOTIFICATION SYSTEM --- -->
                 <div class="notif-icon">
                     <button
                         class="notif-btn"
@@ -89,11 +105,10 @@
                             alt="Notifications"
                             class="notif-icon"
                         />
-                        <span class="notif-badge" id="notifBadge" hidden
-                            >0</span
-                        >
+                        <span class="notif-badge" id="notifBadge" hidden>0</span>
                     </button>
 
+                    <!-- Interactive Notification Dropdown Panel -->
                     <div class="notif-dropdown" id="notifDropdown">
                         <div class="notif-header">
                             <h3>Notifications</h3>
@@ -109,21 +124,25 @@
             </div>
         </header>
 
+        <!-- ========================================== -->
+        <!-- ORDER MANAGEMENT WORKSPACE                 -->
+        <!-- ========================================== -->
         <main class="page">
             <div class="page-header">
                 <h1>Orders</h1>
                 <p>Create new orders and track their status.</p>
             </div>
 
+            <!-- --- DATA ENTRY: New Transaction Initialization --- -->
             <div class="content-box">
                 <h2>New Order</h2>
-
+                <!-- Form payload submits to the /orders POST endpoint in routes.py -->
                 <form
                     action="{{ url_for('orders') }}"
                     method="POST"
                     style="display: grid; gap: 15px; margin-top: 20px"
                 >
-                    <!-- DYNAMIC CUSTOMER DROPDOWN -->
+                    <!-- Relational Binding: Customer Selection -->
                     <label for="customer_id" style="font-weight: bold"
                         >Select Customer</label
                     >
@@ -134,6 +153,7 @@
                         style="padding: 10px; border-radius: 5px"
                     >
                         <option value="">-- Choose a Customer --</option>
+                        <!-- Jinja2 Loop: Populates registered customers -->
                         {% for c in customers %}
                         <option value="{{ c.customer_id }}">
                             {{ c.last_name }}, {{ c.first_name }}
@@ -141,7 +161,7 @@
                         {% endfor %}
                     </select>
 
-                    <!-- DYNAMIC SERVICES DROPDOWN -->
+                    <!-- Operational Parameter: Service Type -->
                     <label for="service_id" style="font-weight: bold"
                         >Laundry Service</label
                     >
@@ -155,17 +175,18 @@
                         <option value="" data-price="0">
                             -- Choose a Service --
                         </option>
+                        <!-- Jinja2 Loop: Populates active services with dynamic pricing data -->
                         {% for s in services %}
                         <option
                             value="{{ s.service_id }}"
                             data-price="{{ s.price_per_kg }}"
                         >
-                            {{ s.service_name }} - ₱{{ "%.2f" |
-                            format(s.price_per_kg) }}/kg
+                            {{ s.service_name }} - ₱{{ "%.2f" | format(s.price_per_kg) }}/kg
                         </option>
                         {% endfor %}
                     </select>
 
+                    <!-- Operational Parameter: Physical Weight -->
                     <label for="weight_kg" style="font-weight: bold"
                         >Weight (kg)</label
                     >
@@ -185,6 +206,7 @@
                         "
                     />
 
+                    <!-- Financial Output: Computed Transaction Total -->
                     <label for="total_amount" style="font-weight: bold"
                         >Total Price (₱)</label
                     >
@@ -202,6 +224,7 @@
                         "
                     />
 
+                    <!-- Submission Trigger -->
                     <button
                         type="submit"
                         style="
@@ -221,6 +244,7 @@
                 </form>
             </div>
 
+            <!-- --- DATA PRESENTATION: Historical Order Ledger --- -->
             <div class="content-box" style="margin-top: 20px">
                 <h2>Order List</h2>
 
@@ -246,6 +270,7 @@
                             </tr>
                         </thead>
                         <tbody>
+                            <!-- Jinja2 Loop: Iterates over joined order records -->
                             {% for order in orders %}
                             <tr style="border-bottom: 1px solid #eee">
                                 <td style="padding: 12px; font-weight: bold">
@@ -270,6 +295,7 @@
                                     ₱{{ "%.2f" | format(order.total_amount) }}
                                 </td>
                                 <td style="padding: 12px">
+                                    <!-- Dynamic status indicator (Pending, Completed, etc.) -->
                                     <span
                                         style="
                                             background: #ffc107;
@@ -285,6 +311,7 @@
                                 </td>
                             </tr>
                             {% else %}
+                            <!-- Empty State Fallback -->
                             <tr>
                                 <td
                                     colspan="6"
@@ -303,17 +330,20 @@
                 </div>
             </div>
 
+            <!-- --- CLIENT-SIDE LOGIC: Financial Calculation Engine --- -->
             <script>
+                /**
+                 * Dynamically computes the total transaction amount based on the 
+                 * selected service's unit price (per kg) and the input weight.
+                 */
                 function calculateTotal() {
                     const serviceSelect = document.getElementById('service_id');
-                    const weightInput =
-                        document.getElementById('weight_kg').value;
+                    const weightInput = document.getElementById('weight_kg').value;
                     const totalInput = document.getElementById('total_amount');
-                    const selectedOption =
-                        serviceSelect.options[serviceSelect.selectedIndex];
-                    const price =
-                        parseFloat(selectedOption.getAttribute('data-price')) ||
-                        0;
+                    
+                    const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+                    
+                    const price = parseFloat(selectedOption.getAttribute('data-price')) || 0;
                     const weight = parseFloat(weightInput) || 0;
 
                     const total = price * weight;
@@ -322,11 +352,17 @@
             </script>
         </main>
 
+        <!-- ========================================== -->
+        <!-- SYSTEM FOOTER                              -->
+        <!-- ========================================== -->
         <footer>
             <p>© 2026 WashWise Laundry Management System</p>
         </footer>
 
-        <!-- Quick Actions drawer -->
+        <!-- ========================================== -->
+        <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
+        <!-- ========================================== -->
+        <!-- Background dimming overlay -->
         <div class="overlay" id="overlay"></div>
 
         <aside class="drawer" id="drawer" aria-hidden="true">
@@ -369,7 +405,8 @@
             </div>
 
             <div class="drawer-bottom">
-                <a href="{{ url_for('login') }}" id="logoutBtn">
+                <!-- Updated to explicitly hit the /logout secure routing endpoint -->
+                <a href="{{ url_for('logout') }}" id="logoutBtn">
                     <img
                         src="{{ url_for('static', filename='images/logout logo.jpg') }}"
                         alt=""
@@ -379,6 +416,7 @@
             </div>
         </aside>
 
+        <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
     </body>
 </html>

@@ -1,9 +1,18 @@
+<!-- ======================================================================= -->
+<!-- MODULE: customer.html (Customer Information Management)                 -->
+<!-- DESCRIPTION: Core operational dashboard for handling customer data.     -->
+<!-- Facilitates the registration of new clients via HTTP POST and renders   -->
+<!-- a dynamic, database-driven list of existing customers via Jinja2.       -->
+<!-- ======================================================================= -->
+
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Customer Management</title>
+        
+        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
@@ -11,9 +20,12 @@
     </head>
 
     <body>
-        <!-- Parehong Header / Menu (Ang Frame) -->
+        <!-- ========================================== -->
+        <!-- GLOBAL APPLICATION HEADER                  -->
+        <!-- ========================================== -->
         <header>
             <div class="header-left">
+                <!-- Mobile Navigation Trigger -->
                 <button
                     class="hamburger"
                     id="hamburgerBtn"
@@ -25,6 +37,7 @@
                     <span></span>
                 </button>
 
+                <!-- Application Branding -->
                 <div class="logo">
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
@@ -36,6 +49,7 @@
             </div>
 
             <div class="header-right">
+                <!-- Primary Navigation Routing -->
                 <nav>
                     <a href="{{ url_for('index') }}" title="Dashboard">
                         <img
@@ -78,7 +92,7 @@
                     </a>
                 </nav>
 
-                <!-- Notification Bell -->
+                <!-- --- NOTIFICATION SYSTEM --- -->
                 <div class="notif-icon">
                     <button
                         class="notif-btn"
@@ -91,14 +105,15 @@
                             alt="Notifications"
                             class="notif-icon"
                         />
-                        <span class="notif-badge" id="notifBadge" hidden
-                            >0</span
-                        >
+                        <span class="notif-badge" id="notifBadge" hidden>0</span>
                     </button>
                 </div>
             </div>
         </header>
 
+        <!-- ========================================== -->
+        <!-- CUSTOMER MANAGEMENT WORKSPACE              -->
+        <!-- ========================================== -->
         <main class="page">
             <div class="page-header">
                 <h1>Customer Information</h1>
@@ -107,18 +122,19 @@
                 </p>
             </div>
 
-            <!-- FORM PARA MAG-ADD NG CUSTOMER -->
+            <!-- --- DATA ENTRY: New Customer Registration Form --- -->
             <div class="analytics-panel">
                 <div class="panel-header">
                     <h3>Add New Customer</h3>
                 </div>
                 <div style="margin-top: 20px">
-                    <!-- Kapag pinindot ang submit, ipapasa niya ito sa POST request ng routes.py -->
+                    <!-- Form payload submits to the /customer POST endpoint in routes.py -->
                     <form
                         action="{{ url_for('customer') }}"
                         method="POST"
                         style="display: grid; gap: 15px"
                     >
+                        <!-- Identity Inputs -->
                         <div
                             style="
                                 display: grid;
@@ -126,7 +142,6 @@
                                 gap: 10px;
                             "
                         >
-                            <!-- Importanteng may 'name' attribute dahil ito ang babasahin ng Python -->
                             <input
                                 type="text"
                                 name="first_name"
@@ -161,6 +176,7 @@
                             />
                         </div>
 
+                        <!-- Contact Inputs -->
                         <div
                             style="
                                 display: grid;
@@ -192,6 +208,7 @@
                             />
                         </div>
 
+                        <!-- Submission Trigger -->
                         <button
                             type="submit"
                             style="
@@ -211,7 +228,7 @@
                 </div>
             </div>
 
-            <!-- TABLE PARA SA LISTAHAN NG CUSTOMERS -->
+            <!-- --- DATA PRESENTATION: Dynamic Customer Directory --- -->
             <div class="analytics-panel" style="margin-top: 20px">
                 <div class="panel-header">
                     <h3>Customer List</h3>
@@ -233,7 +250,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <!-- JINJA2 FOR LOOP: Gagawin nitong dynamic ang table base sa MySQL -->
+                            <!-- Jinja2 Loop: Iterates over the MySQL result set provided by the backend -->
                             {% for cust in customers %}
                             <tr style="border-bottom: 1px solid #eee">
                                 <td
@@ -257,7 +274,7 @@
                                 </td>
                             </tr>
                             {% else %}
-                            <!-- Ito ang lalabas kung walang laman ang database -->
+                            <!-- Empty State Fallback -->
                             <tr>
                                 <td
                                     colspan="4"
@@ -277,11 +294,17 @@
             </div>
         </main>
 
+        <!-- ========================================== -->
+        <!-- SYSTEM FOOTER                              -->
+        <!-- ========================================== -->
         <footer>
             <p>© 2026 WashWise Laundry Management System</p>
         </footer>
 
-        <!-- Parehong Drawer Menu -->
+        <!-- ========================================== -->
+        <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
+        <!-- ========================================== -->
+        <!-- Background dimming overlay -->
         <div class="overlay" id="overlay"></div>
 
         <aside class="drawer" id="drawer" aria-hidden="true">
@@ -324,7 +347,8 @@
             </div>
 
             <div class="drawer-bottom">
-                <a href="{{ url_for('login') }}" id="logoutBtn">
+                <!-- Updated to explicitly hit the /logout secure routing endpoint -->
+                <a href="{{ url_for('logout') }}" id="logoutBtn">
                     <img
                         src="{{ url_for('static', filename='images/logout logo.jpg') }}"
                         alt=""
@@ -334,6 +358,7 @@
             </div>
         </aside>
 
+        <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
     </body>
 </html>
