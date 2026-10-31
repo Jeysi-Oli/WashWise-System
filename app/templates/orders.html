@@ -206,6 +206,10 @@
                         "
                     />
 
+                    <!-- Optional Feature: Pickup Date (Added by Groupmate - UI Only) -->
+                    <label for="pickup" style="font-weight: bold">Pickup Date (Optional)</label>
+                    <input type="date" id="pickup" style="padding: 10px; border-radius: 5px; border: 1px solid #ccc;">
+
                     <!-- Financial Output: Computed Transaction Total -->
                     <label for="total_amount" style="font-weight: bold"
                         >Total Price (₱)</label
@@ -215,6 +219,7 @@
                         name="total_amount"
                         id="total_amount"
                         readonly
+                        placeholder="Auto-calculates based on weight"
                         style="
                             padding: 10px;
                             border-radius: 5px;
@@ -267,6 +272,8 @@
                                 <th style="padding: 12px">Weight</th>
                                 <th style="padding: 12px">Total</th>
                                 <th style="padding: 12px">Status</th>
+                                <!-- Feature Added by Groupmate: Actions Column -->
+                                <th style="padding: 12px">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -295,7 +302,6 @@
                                     ₱{{ "%.2f" | format(order.total_amount) }}
                                 </td>
                                 <td style="padding: 12px">
-                                    <!-- Dynamic status indicator (Pending, Completed, etc.) -->
                                     <span
                                         style="
                                             background: #ffc107;
@@ -309,12 +315,16 @@
                                         {{ order.status | upper }}
                                     </span>
                                 </td>
+                                <!-- Feature Added by Groupmate: Action Buttons -->
+                                <td style="padding: 12px">
+                                    <button style="padding: 5px 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">Update</button>
+                                </td>
                             </tr>
                             {% else %}
                             <!-- Empty State Fallback -->
                             <tr>
                                 <td
-                                    colspan="6"
+                                    colspan="7"
                                     style="
                                         padding: 20px;
                                         text-align: center;
@@ -362,7 +372,6 @@
         <!-- ========================================== -->
         <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
         <!-- ========================================== -->
-        <!-- Background dimming overlay -->
         <div class="overlay" id="overlay"></div>
 
         <aside class="drawer" id="drawer" aria-hidden="true">
@@ -405,10 +414,10 @@
             </div>
 
             <div class="drawer-bottom">
-                <!-- Updated to explicitly hit the /logout secure routing endpoint -->
                 <a href="{{ url_for('logout') }}" id="logoutBtn">
+                    <!-- Feature Added by Groupmate: Updated Logout Icon -->
                     <img
-                        src="{{ url_for('static', filename='images/logout logo.jpg') }}"
+                        src="{{ url_for('static', filename='images/power-off.png') }}"
                         alt=""
                         class="logout-icon"
                     />Logout

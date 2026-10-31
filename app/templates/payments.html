@@ -130,7 +130,8 @@
         <main class="page">
             <div class="page-header">
                 <h1>Payments</h1>
-                <p>Record payments for pending laundry orders.</p>
+                <!-- Refined wording added by Groupmate -->
+                <p>Record payments for unpaid orders.</p> 
             </div>
 
             <!-- --- TRANSACTION EXECUTION: Payment Recording Form --- -->
@@ -143,7 +144,7 @@
                     method="POST"
                     style="display: grid; gap: 15px; margin-top: 20px"
                 >
-                    <!-- Relational Binding: Pending Order Selection -->
+                    <!-- Relational Binding: Pending Order Selection (Restored for Backend Compatibility) -->
                     <label for="order_id" style="font-weight: bold"
                         >Select Pending Order</label
                     >
@@ -174,16 +175,17 @@
                         required
                         style="padding: 10px; border-radius: 5px"
                     >
-                        <option value="">-- Select Method --</option>
+                        <!-- Method options updated by Groupmate -->
+                        <option value="">Select method</option>
                         <option value="cash">Cash</option>
-                        <option value="online">
-                            GCash / Maya / Bank Transfer
-                        </option>
+                        <option value="online">GCash</option>
+                        <option value="online">Maya</option>
                     </select>
 
                     <!-- Submission Trigger -->
                     <button
                         type="submit"
+                        id="paymentBtn"
                         style="
                             padding: 12px;
                             background: #007bff;
@@ -196,12 +198,13 @@
                             margin-top: 10px;
                         "
                     >
-                        Confirm Payment
+                        Record Payment
                     </button>
                 </form>
+                <p id="paymentMessage"></p>
             </div>
 
-            <!-- --- DATA PRESENTATION: Historical Payment Ledger --- -->
+            <!-- --- DATA PRESENTATION: Historical Payment Ledger (Restored for Backend Compatibility) --- -->
             <div class="content-box" style="margin-top: 20px">
                 <h2>Payment History</h2>
 
@@ -344,8 +347,9 @@
             <div class="drawer-bottom">
                 <!-- Updated to explicitly hit the /logout secure routing endpoint -->
                 <a href="{{ url_for('logout') }}" id="logoutBtn">
+                    <!-- Feature Added by Groupmate: Updated Logout Icon -->
                     <img
-                        src="{{ url_for('static', filename='images/logout logo.png') }}"
+                        src="{{ url_for('static', filename='images/power-off.png') }}"
                         alt=""
                         class="logout-icon"
                     />Logout
