@@ -1,9 +1,3 @@
-# ==============================================================================
-# MODULE: routes.py (Application Routing & Business Logic)
-# DESCRIPTION: Defines all endpoint behaviors, request handling, database 
-# transactions, and integrations (OAuth 2.0, Mail, AI Biometrics) for WashWise.
-# ==============================================================================
-
 from flask import render_template, request, redirect, url_for, session, flash
 from app import app, get_db_connection, oauth, mail
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -17,9 +11,7 @@ import face_recognition
 import json
 import mysql.connector
 
-# ==========================================
 # SYSTEM CONFIGURATION & MIDDLEWARE
-# ==========================================
 
 # Cryptographic Token Generator for Secure Links (e.g., Password Recovery)
 serializer = URLSafeTimedSerializer(app.secret_key)
@@ -38,9 +30,7 @@ def login_required(f):
     return decorated_function
 
 
-# ==========================================
 # CORE APPLICATION ROUTES (DASHBOARD & DATA)
-# ==========================================
 
 @app.route('/')
 @login_required
@@ -196,9 +186,7 @@ def services():
     return render_template('services.html', services_data=laundry_services)
 
 
-# ==========================================
 # IDENTITY, AUTHENTICATION, & E-KYC ROUTING
-# ==========================================
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -383,9 +371,7 @@ def logout():
     return redirect(url_for('login'))
 
 
-# ==========================================
 # THIRD-PARTY OAUTH INTEGRATION (GOOGLE)
-# ==========================================
 
 @app.route('/login/google')
 def google_login():
@@ -436,9 +422,7 @@ def google_callback():
         return redirect(url_for('register'))
 
 
-# ==========================================
 # PASSWORD RECOVERY MODULE
-# ==========================================
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():

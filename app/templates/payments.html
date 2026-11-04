@@ -5,31 +5,18 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Payments</title>
         
-        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
         />
     </head>
 
-    <body>
-        
-        <!-- GLOBAL APPLICATION HEADER -->
-        <header>
-            <div class="header-left">
-                <!-- Mobile Navigation Trigger -->
-                <button
-                    class="hamburger"
-                    id="hamburgerBtn"
-                    aria-label="Open quick actions"
-                    aria-expanded="false"
-                >
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
+    <!-- Idinagdag ang dashboard-layout para maging side-by-side -->
+    <body class="dashboard-layout">
 
-                <!-- Application Branding -->
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
                 <div class="logo">
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
@@ -40,310 +27,217 @@
                 </div>
             </div>
 
-            <div class="header-right">
-                <!-- Primary Navigation Routing -->
-                <nav>
-                    <a href="{{ url_for('index') }}" title="Dashboard">
-                        <img
-                            src="{{ url_for('static', filename='images/dashboard.png') }}"
-                            alt="Dashboard"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('customer') }}" title="Customer">
-                        <img
-                            src="{{ url_for('static', filename='images/customer-service.png') }}"
-                            alt="Customer"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('services') }}" title="Services">
-                        <img
-                            src="{{ url_for('static', filename='images/services.png') }}"
-                            alt="Services"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('orders') }}" title="Orders">
-                        <img
-                            src="{{ url_for('static', filename='images/order.png') }}"
-                            alt="Orders"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a
-                        href="{{ url_for('payments') }}"
-                        class="active"
-                        title="Payments"
-                    >
-                        <img
-                            src="{{ url_for('static', filename='images/payment.png') }}"
-                            alt="Payments"
-                            class="nav-icon"
-                        />
-                    </a>
-                </nav>
-
-                <!-- --- NOTIFICATION SYSTEM --- -->
-                <div class="notif-icon">
-                    <button
-                        class="notif-btn"
-                        id="notifBtn"
-                        aria-label="View notifications"
-                        aria-expanded="false"
-                    >
-                        <img
-                            src="{{ url_for('static', filename='images/notification.png') }}"
-                            alt="Notifications"
-                            class="notif-icon"
-                        />
-                        <span class="notif-badge" id="notifBadge" hidden>0</span>
-                    </button>
-
-                    <!-- Interactive Notification Dropdown Panel -->
-                    <div class="notif-dropdown" id="notifDropdown">
-                        <div class="notif-header">
-                            <h3>Notifications</h3>
-                            <button class="notif-clear" id="notifClear">
-                                Clear
-                            </button>
-                        </div>
-                        <div class="notif-list" id="notifList">
-                            <p class="notif-empty">No notifications yet.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- PAYMENT MANAGEMENT WORKSPACE -->
-        <main class="page">
-            <div class="page-header">
-                <h1>Payments</h1>
-                <!-- Refined wording added by Groupmate -->
-                <p>Record payments for unpaid orders.</p> 
-            </div>
-
-            <!-- --- TRANSACTION EXECUTION: Payment Recording Form --- -->
-            <div class="content-box">
-                <h2>Record Payment</h2>
-
-                <!-- Form payload submits to the /payments POST endpoint in routes.py -->
-                <form
-                    action="{{ url_for('payments') }}"
-                    method="POST"
-                    style="display: grid; gap: 15px; margin-top: 20px"
-                >
-                    <!-- Relational Binding: Pending Order Selection (Restored for Backend Compatibility) -->
-                    <label for="order_id" style="font-weight: bold"
-                        >Select Pending Order</label
-                    >
-                    <select
-                        name="order_id"
-                        id="order_id"
-                        required
-                        style="padding: 10px; border-radius: 5px"
-                    >
-                        <option value="">-- Choose an Order to Pay --</option>
-                        <!-- Jinja2 Loop: Populates uncompleted transactions -->
-                        {% for po in pending_orders %}
-                        <option value="{{ po.order_id }}">
-                            ORD-{{ po.order_id }} | {{ po.last_name }}, {{
-                            po.first_name }} - ₱{{ "%.2f" |
-                            format(po.total_amount) }}
-                        </option>
-                        {% endfor %}
-                    </select>
-
-                    <!-- Transaction Parameter: Payment Method -->
-                    <label for="payment_method" style="font-weight: bold"
-                        >Payment Method</label
-                    >
-                    <select
-                        name="payment_method"
-                        id="payment_method"
-                        required
-                        style="padding: 10px; border-radius: 5px"
-                    >
-                        <!-- Method options updated by Groupmate -->
-                        <option value="">Select method</option>
-                        <option value="cash">Cash</option>
-                        <option value="online">GCash</option>
-                        <option value="online">Maya</option>
-                    </select>
-
-                    <!-- Submission Trigger -->
-                    <button
-                        type="submit"
-                        id="paymentBtn"
-                        style="
-                            padding: 12px;
-                            background: #007bff;
-                            color: white;
-                            border: none;
-                            border-radius: 5px;
-                            font-weight: bold;
-                            cursor: pointer;
-                            width: 200px;
-                            margin-top: 10px;
-                        "
-                    >
-                        Record Payment
-                    </button>
-                </form>
-                <p id="paymentMessage"></p>
-            </div>
-
-            <!-- --- DATA PRESENTATION: Historical Payment Ledger (Restored for Backend Compatibility) --- -->
-            <div class="content-box" style="margin-top: 20px">
-                <h2>Payment History</h2>
-
-                <div
-                    class="table-wrap"
-                    style="overflow-x: auto; margin-top: 15px"
-                >
-                    <table
-                        style="
-                            width: 100%;
-                            border-collapse: collapse;
-                            text-align: left;
-                        "
-                    >
-                        <thead>
-                            <tr style="border-bottom: 2px solid #eee">
-                                <th style="padding: 12px">Payment ID</th>
-                                <th style="padding: 12px">Order ID</th>
-                                <th style="padding: 12px">Customer</th>
-                                <th style="padding: 12px">Amount Paid</th>
-                                <th style="padding: 12px">Method</th>
-                                <th style="padding: 12px">Date Paid</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Jinja2 Loop: Iterates over the executed payment records -->
-                            {% for payment in payments %}
-                            <tr style="border-bottom: 1px solid #eee">
-                                <td
-                                    style="
-                                        padding: 12px;
-                                        font-weight: bold;
-                                        color: #6c757d;
-                                    "
-                                >
-                                    PAY-{{ payment.payment_id }}
-                                </td>
-                                <td style="padding: 12px; font-weight: bold">
-                                    ORD-{{ payment.order_id }}
-                                </td>
-                                <td style="padding: 12px">
-                                    {{ payment.first_name }} {{
-                                    payment.last_name }}
-                                </td>
-                                <td
-                                    style="
-                                        padding: 12px;
-                                        font-weight: bold;
-                                        color: #28a745;
-                                    "
-                                >
-                                    ₱{{ "%.2f" | format(payment.total_amount) }}
-                                </td>
-                                <td
-                                    style="
-                                        padding: 12px;
-                                        text-transform: capitalize;
-                                    "
-                                >
-                                    {{ payment.payment_method }}
-                                </td>
-                                <td style="padding: 12px">
-                                    {{ payment.paid_at.strftime('%Y-%m-%d
-                                    %H:%M') if payment.paid_at else 'N/A' }}
-                                </td>
-                            </tr>
-                            {% else %}
-                            <!-- Empty State Fallback -->
-                            <tr>
-                                <td
-                                    colspan="6"
-                                    style="
-                                        padding: 20px;
-                                        text-align: center;
-                                        color: #666;
-                                    "
-                                >
-                                    No payments recorded yet.
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </main>
-
-        <!-- ========================================== -->
-        <!-- SYSTEM FOOTER                              -->
-        <!-- ========================================== -->
-        <footer>
-            <p>© 2026 WashWise Laundry Management System</p>
-        </footer>
-
-        <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
-        <!-- Background dimming overlay -->
-        <div class="overlay" id="overlay"></div>
-
-        <aside class="drawer" id="drawer" aria-hidden="true">
-            <div class="drawer-header">
-                <h2>Quick Actions</h2>
-                <button class="close-btn" id="closeBtn" aria-label="Close menu">
-                    &times;
-                </button>
-            </div>
-
-            <div class="quick-actions">
-                <a href="{{ url_for('customer') }}">
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('index') }}" title="Dashboard">
+                    <img
+                        src="{{ url_for('static', filename='images/dashboard.png') }}"
+                        alt="Dashboard"
+                        class="nav-icon"
+                    />
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('customer') }}" title="Customer">
                     <img
                         src="{{ url_for('static', filename='images/customer-service.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Customer Information
+                        alt="Customer"
+                        class="nav-icon"
+                    />
+                    <span>Customer</span>
                 </a>
-                <a href="{{ url_for('services') }}">
+                <a href="{{ url_for('services') }}" title="Services">
                     <img
                         src="{{ url_for('static', filename='images/services.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />View Services
+                        alt="Services"
+                        class="nav-icon"
+                    />
+                    <span>Services</span>
                 </a>
-                <a href="{{ url_for('orders') }}">
+                <a href="{{ url_for('orders') }}" title="Orders">
                     <img
                         src="{{ url_for('static', filename='images/order.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Manage Orders
+                        alt="Orders"
+                        class="nav-icon"
+                    />
+                    <span>Orders</span>
                 </a>
-                <a href="{{ url_for('payments') }}">
+                <a href="{{ url_for('payments') }}" class="active" title="Payments">
                     <img
                         src="{{ url_for('static', filename='images/payment.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Manage Payments
+                        alt="Payments"
+                        class="nav-icon"
+                    />
+                    <span>Payments</span>
                 </a>
-            </div>
+            </nav>
 
-            <div class="drawer-bottom">
-                <!-- Updated to explicitly hit the /logout secure routing endpoint -->
-                <a href="{{ url_for('logout') }}" id="logoutBtn">
-                    <!-- Feature Added by Groupmate: Updated Logout Icon -->
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
                     <img
                         src="{{ url_for('static', filename='images/power-off.png') }}"
-                        alt=""
-                        class="logout-icon"
-                    />Logout
+                        alt="Logout"
+                        class="profile-icon"
+                    />
+                    <div class="profile-info">
+                        <strong>Logout</strong>
+                        <small>End Session</small>
+                    </div>
                 </a>
             </div>
         </aside>
+
+        <!-- RIGHT MAIN CONTENT -->
+        <div class="main-content">
+            <!-- HEADER -->
+            <header>
+                <div class="header-left">
+                    <h2>Payments</h2>
+                </div>
+                <div class="header-right">
+                    <!-- NOTIFICATION SYSTEM -->
+                    <div class="notif-icon">
+                        <button
+                            class="notif-btn"
+                            id="notifBtn"
+                            aria-label="View notifications"
+                            aria-expanded="false"
+                        >
+                            <img
+                                src="{{ url_for('static', filename='images/notification.png') }}"
+                                alt="Notifications"
+                                class="notif-icon"
+                            />
+                            <span class="notif-badge" id="notifBadge" hidden>0</span>
+                        </button>
+
+                        <!-- Interactive Notification Dropdown Panel -->
+                        <div class="notif-dropdown" id="notifDropdown">
+                            <div class="notif-header">
+                                <h3>Notifications</h3>
+                                <button class="notif-clear" id="notifClear">
+                                    Clear
+                                </button>
+                            </div>
+                            <div class="notif-list" id="notifList">
+                                <p class="notif-empty">No notifications yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAYMENT MANAGEMENT WORKSPACE -->
+            <main class="page">
+                <div class="page-header">
+                    <p>Record payments for unpaid orders.</p> 
+                </div>
+
+                <!-- TRANSACTION EXECUTION: Payment Recording Form -->
+                <div class="analytics-panel">
+                    <div class="panel-header">
+                        <h3>Record Payment</h3>
+                    </div>
+                    
+                    <form
+                        action="{{ url_for('payments') }}"
+                        method="POST"
+                        style="display: grid; gap: 15px; margin-top: 20px"
+                    >
+                        <!-- Relational Binding -->
+                        <div>
+                            <label for="order_id">Select Pending Order</label>
+                            <select name="order_id" id="order_id" required>
+                                <option value="">-- Choose an Order to Pay --</option>
+                                {% for po in pending_orders %}
+                                <option value="{{ po.order_id }}">
+                                    ORD-{{ po.order_id }} | {{ po.last_name }}, {{
+                                    po.first_name }} - ₱{{ "%.2f" |
+                                    format(po.total_amount) }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Transaction Parameter -->
+                        <div>
+                            <label for="payment_method">Payment Method</label>
+                            <select name="payment_method" id="payment_method" required>
+                                <option value="">Select method</option>
+                                <option value="cash">Cash</option>
+                                <option value="online">GCash</option>
+                                <option value="online">Maya</option>
+                            </select>
+                        </div>
+
+                        <!-- Submission Trigger -->
+                        <button
+                            type="submit"
+                            id="paymentBtn"
+                            style="width: 200px; margin-top: 10px;"
+                        >
+                            Record Payment
+                        </button>
+                    </form>
+                    <p id="paymentMessage" style="margin-top: 15px; font-weight: bold; color: #2a9d8f;"></p>
+                </div>
+
+                <!-- DATA PRESENTATION: Historical Payment Ledger -->
+                <div class="analytics-panel" style="margin-top: 25px">
+                    <div class="panel-header">
+                        <h3>Payment History</h3>
+                    </div>
+
+                    <div class="table-wrap" style="margin-top: 20px">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Payment ID</th>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Amount Paid</th>
+                                    <th>Method</th>
+                                    <th>Date Paid</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                <tr>
+                                    <td style="font-weight: bold; color: #5f7a78;">
+                                        PAY-{{ payment.payment_id }}
+                                    </td>
+                                    <td style="font-weight: bold;">
+                                        ORD-{{ payment.order_id }}
+                                    </td>
+                                    <td>
+                                        {{ payment.first_name }} {{ payment.last_name }}
+                                    </td>
+                                    <td style="font-weight: bold; color: #2a9d8f;">
+                                        ₱{{ "%.2f" | format(payment.total_amount) }}
+                                    </td>
+                                    <td style="text-transform: capitalize;">
+                                        {{ payment.payment_method }}
+                                    </td>
+                                    <td>
+                                        {{ payment.paid_at.strftime('%Y-%m-%d %H:%M') if payment.paid_at else 'N/A' }}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" style="padding: 20px; text-align: center; color: #666;">
+                                        No payments recorded yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+            <!-- SYSTEM FOOTER -->
+            <footer>
+                <p>© 2026 WashWise Laundry Management System</p>
+            </footer>
+        </div>
 
         <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
