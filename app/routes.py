@@ -36,7 +36,7 @@ def login_required(f):
 @login_required
 def index():
     """Renders the main system dashboard for authenticated users."""
-    return render_template('index.html')
+    return render_template('dashboard/index.html')
 
 
 @app.route('/customer', methods=['GET', 'POST'])
@@ -72,7 +72,7 @@ def customer():
     cursor.close()
     conn.close()
 
-    return render_template('customer.html', customers=all_customers)
+    return render_template('dashboard/customer.html', customers=all_customers)
 
 
 @app.route('/orders', methods=['GET', 'POST'])
@@ -121,7 +121,7 @@ def orders():
     cursor.close()
     conn.close()
 
-    return render_template('orders.html', customers=customers_list, services=services_list, orders=orders_list)
+    return render_template('dashboard/orders.html', customers=customers_list, services=services_list, orders=orders_list)
 
 
 @app.route('/payments', methods=['GET', 'POST'])
@@ -170,7 +170,7 @@ def payments():
     cursor.close()
     conn.close()
 
-    return render_template('payments.html', pending_orders=pending_orders, payments=payments_list)
+    return render_template('dashboard/payments.html', pending_orders=pending_orders, payments=payments_list)
 
 
 @app.route('/services')
@@ -273,7 +273,7 @@ def register():
             cursor.close()
             conn.close()
 
-    return render_template('register.html')
+    return render_template('auth/register.html')
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -360,7 +360,7 @@ def login():
                 flash("Invalid credentials provided. Please try again.", "error")
                 return redirect(url_for('login'))
 
-    return render_template('login.html')
+    return render_template('auth/login.html')
 
 
 @app.route('/logout')
@@ -461,7 +461,7 @@ def forgot_password():
         flash("If your email is registered, you will receive a secure reset link shortly.", "success")
         return redirect(url_for('login'))
         
-    return render_template('forgot_password.html')
+    return render_template('auth/forgot_password.html')
 
 
 @app.route('/reset-password/<token>', methods=['GET', 'POST'])
@@ -497,4 +497,4 @@ def reset_password(token):
             cursor.close()
             conn.close()
 
-    return render_template('reset_password.html')
+    return render_template('auth/reset_password.html')
