@@ -183,7 +183,7 @@ def services():
     laundry_services = cursor.fetchall()
     cursor.close()
     conn.close()
-    return render_template('services.html', services_data=laundry_services)
+    return render_template('dashboard/services.html', services_data=laundry_services)
 
 
 # IDENTITY, AUTHENTICATION, & E-KYC ROUTING
