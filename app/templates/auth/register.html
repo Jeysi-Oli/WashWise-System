@@ -46,161 +46,115 @@
                 {% endif %} 
             {% endwith %}
 
-            <form action="{{ url_for('register') }}" method="POST">
+            <form action="{{ url_for('register') }}" method="POST" id="registerForm">
                 
-                <!-- --- USER DEMOGRAPHICS --- -->
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                        </svg>
-                    </span>
-                    <input
-                        type="text"
-                        name="first_name"
-                        id="regFirstName"
-                        placeholder="First Name"
-                        value="{{ session.get('google_fname', '') }}"
-                        required
-                    />
+                <!-- PROGRESS INDICATOR -->
+                <div class="wizard-progress">
+                    <div class="progress-dot active" id="dot1"></div>
+                    <div class="progress-dot" id="dot2"></div>
                 </div>
 
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                <!-- ================= STEP 1: ACCOUNT DETAILS ================= -->
+                <div class="wizard-step active" id="step1">
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+                        </span>
+                        <input type="text" name="first_name" id="regFirstName" placeholder="First Name" value="{{ session.get('google_fname', '') }}" required />
+                    </div>
+
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+                        </span>
+                        <input type="text" name="middle_name" id="regMiddleName" placeholder="Middle Name (Optional)" />
+                    </div>
+
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+                        </span>
+                        <input type="text" name="last_name" id="regLastName" placeholder="Last Name" value="{{ session.get('google_lname', '') }}" required />
+                    </div>
+
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                        </span>
+                        <input type="email" name="email" id="regEmail" placeholder="Email Address" value="{{ session.get('google_email', '') }}" {% if session.get('google_email') %} readonly style="background-color: #f1f5f9; color: #64748b; cursor: not-allowed;" {% endif %} required />
+                    </div>
+
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" /></svg>
+                        </span>
+                        <input type="text" name="username" id="regUsername" placeholder="Username" required />
+                    </div>
+
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z" /></svg>
+                        </span>
+                        <input type="password" name="password" id="regPassword" placeholder="Password" required />
+                    </div>
+
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                        </span>
+                        <select name="role" id="regRole" required>
+                            <option value="">Select Role</option>
+                            <option value="Owner">Owner</option>
+                            <option value="Staff">Staff</option>
+                        </select>
+                    </div>
+
+                    <!-- Next Button triggers JS, not form submission -->
+                    <button type="button" class="login-submit" id="nextBtn">
+                        Next: Biometric Setup
+                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style="margin-left: 5px;">
+                            <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
                         </svg>
-                    </span>
-                    <input
-                        type="text"
-                        name="middle_name"
-                        id="regMiddleName"
-                        placeholder="Middle Name (Optional)"
-                    />
+                    </button>
                 </div>
 
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                        </svg>
-                    </span>
-                    <input
-                        type="text"
-                        name="last_name"
-                        id="regLastName"
-                        placeholder="Last Name"
-                        value="{{ session.get('google_lname', '') }}"
-                        required
-                    />
-                </div>
+                <!-- ================= STEP 2: BIOMETRIC SETUP ================= -->
+                <div class="wizard-step" id="step2">
+                    <div class="biometric-setup-box">
+                        <h3 class="biometric-title">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                            </svg>
+                            Biometric Registration
+                        </h3>
+                        <p class="biometric-desc">Set up your face scan for secure and faster login.</p>
 
-                <!-- --- CONTACT & SYSTEM CREDENTIALS --- -->
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                        </svg>
-                    </span>
-                    <input
-                        type="email"
-                        name="email"
-                        id="regEmail"
-                        placeholder="Email Address"
-                        value="{{ session.get('google_email', '') }}"
-                        {% if session.get('google_email') %}
-                            readonly 
-                            style="background-color: #f1f5f9; color: #64748b; cursor: not-allowed;"
-                        {% endif %}
-                        required
-                    />
-                </div>
+                        <video id="videoFeed" width="100%" height="240" autoplay playsinline class="biometric-feed"></video>
+                        <canvas id="canvas" width="320" height="240" style="display: none"></canvas>
+                        <img id="capturedPhoto" src="" class="biometric-preview" />
+                        
+                        <!-- REQUIRED set to true so form won't submit without a picture -->
+                        <input type="hidden" name="face_image_data" id="faceImageInput" required />
 
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" />
-                        </svg>
-                    </span>
-                    <input
-                        type="text"
-                        name="username"
-                        id="regUsername"
-                        placeholder="Username"
-                        required
-                    />
-                </div>
+                        <div class="biometric-controls">
+                            <button type="button" id="startCameraBtn" class="biometric-btn" style="width: 100%;">Open Camera</button>
+                            <button type="button" id="captureBtn" class="biometric-scan-btn" style="width: 100%;">Take Photo</button>
+                        </div>
+                        <p id="cameraMessage" class="biometric-msg"></p>
+                    </div>
 
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z" />
-                        </svg>
-                    </span>
-                    <input
-                        type="password"
-                        name="password"
-                        id="regPassword"
-                        placeholder="Password"
-                        required
-                    />
-                </div>
-
-                <!-- --- AUTHORIZATION ROLE --- -->
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                        </svg>
-                    </span>
-                    <select name="role" id="regRole" required>
-                        <option value="">Select Role</option>
-                        <option value="Owner">Owner</option>
-                        <option value="Staff">Staff</option>
-                    </select>
-                </div>
-
-                <!-- --- BIOMETRIC DATA ACQUISITION (e-KYC Face Scan) --- -->
-                <div class="biometric-setup-box">
-                    <h3 class="biometric-title">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
-                        </svg>
-                        Biometric Registration
-                    </h3>
-                    <p class="biometric-desc">Set up your face scan for secure and faster login.</p>
-
-                    <!-- Real-time biometric capture feed -->
-                    <video id="videoFeed" width="100%" height="240" autoplay playsinline class="biometric-feed"></video>
-
-                    <!-- Static preview of the captured biometric frame -->
-                    <canvas id="canvas" width="320" height="240" style="display: none"></canvas>
-                    <img id="capturedPhoto" src="" class="biometric-preview" />
-
-                    <!-- Hidden payload container for Base64 image data -->
-                    <input type="hidden" name="face_image_data" id="faceImageInput" required />
-
-                    <!-- Hardware trigger controls -->
-                    <div class="biometric-controls">
-                        <button type="button" id="startCameraBtn" class="biometric-btn" style="width: 100%;">
-                            Open Camera
+                    <div class="wizard-buttons">
+                        <!-- Back button -->
+                        <button type="button" class="login-submit btn-outline" id="backBtn">
+                            Back
                         </button>
-                        <button type="button" id="captureBtn" class="biometric-scan-btn" style="width: 100%;">
-                            Take Photo
+                        <!-- Actual Submit button -->
+                        <button type="submit" class="login-submit" id="registerBtn">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+                            Complete Registration
                         </button>
                     </div>
-                    
-                    <!-- Real-time processing status -->
-                    <p id="cameraMessage" class="biometric-msg"></p>
                 </div>
-
-                <!-- Registration Submission -->
-                <button type="submit" class="login-submit" id="registerBtn">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                        <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                    </svg>
-                    Register
-                </button>
             </form>
 
             <div class="or-divider">
@@ -267,21 +221,21 @@
             captureBtn.addEventListener('click', () => {
                 const context = canvas.getContext('2d');
                 
-                // Draw the current video frame onto the hidden canvas
+                context.translate(canvas.width, 0);
+                context.scale(-1, 1);
+                
                 context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                context.setTransform(1, 0, 0, 1, 0, 0);
 
-                // Convert the captured image to a Base64 string
                 const imageData = canvas.toDataURL('image/jpeg');
 
-                // Save the Base64 string into the hidden form input
                 faceImageInput.value = imageData;
 
-                // Display the captured photo and hide the live video feed
                 capturedPhoto.src = imageData;
                 capturedPhoto.style.display = 'block';
                 video.style.display = 'none';
 
-                // Stop the camera hardware tracks to free up resources
                 const tracks = video.srcObject.getTracks();
                 tracks.forEach((track) => track.stop());
 
@@ -289,10 +243,43 @@
                 startCameraBtn.style.display = 'block';
                 startCameraBtn.textContent = 'Retake Photo';
                 
-                // Removed inline background override to maintain clean CSS styling
-                
                 cameraMessage.style.color = '#10b981';
                 cameraMessage.textContent = 'Photo captured successfully! Ready to submit for verification.';
+            });
+
+            // WIZARD NAVIGATION LOGIC
+            const registerForm = document.getElementById('registerForm');
+            const step1 = document.getElementById('step1');
+            const step2 = document.getElementById('step2');
+            const dot1 = document.getElementById('dot1');
+            const dot2 = document.getElementById('dot2');
+            const nextBtn = document.getElementById('nextBtn');
+            const backBtn = document.getElementById('backBtn');
+
+            nextBtn.addEventListener('click', () => {
+                // Check if all inputs in Step 1 are filled correctly
+                if (registerForm.checkValidity()) {
+                    // Hide Step 1, Show Step 2
+                    step1.classList.remove('active');
+                    step2.classList.add('active');
+                    
+                    // Update Progress Dots
+                    dot1.classList.remove('active');
+                    dot2.classList.add('active');
+                } else {
+                    // Trigger browser's built-in validation error messages
+                    registerForm.reportValidity();
+                }
+            });
+
+            backBtn.addEventListener('click', () => {
+                // Hide Step 2, Show Step 1
+                step2.classList.remove('active');
+                step1.classList.add('active');
+                
+                // Update Progress Dots
+                dot2.classList.remove('active');
+                dot1.classList.add('active');
             });
         </script>
     </body>

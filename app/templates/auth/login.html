@@ -187,6 +187,10 @@
                 // Capture frame and submit form
                 captureLoginBtn.addEventListener('click', () => {
                     const context = loginCanvas.getContext('2d');
+                    
+                    context.translate(loginCanvas.width, 0);
+                    context.scale(-1, 1);
+                    
                     context.drawImage(
                         loginVideo,
                         0,
@@ -194,18 +198,16 @@
                         loginCanvas.width,
                         loginCanvas.height,
                     );
+                    
+                    context.setTransform(1, 0, 0, 1, 0, 0);
 
-                    // Encode image and store in payload
                     faceLoginInput.value = loginCanvas.toDataURL('image/jpeg');
 
-                    // Release camera resources
                     const tracks = loginVideo.srcObject.getTracks();
                     tracks.forEach((track) => track.stop());
 
-                    // Update UI state for processing
                     captureLoginBtn.textContent = 'Verifying Face...';
                     
-                    // Apply processing styles
                     captureLoginBtn.style.opacity = '0.7';
                     captureLoginBtn.style.cursor = 'wait';
 
