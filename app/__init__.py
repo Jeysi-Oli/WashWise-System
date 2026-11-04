@@ -1,10 +1,3 @@
-# ==============================================================================
-# MODULE: __init__.py (Application Factory & Configuration)
-# DESCRIPTION: Initializes the Flask application instance, loads environment
-# credentials securely, and orchestrates third-party integrations including 
-# Google OAuth 2.0 and SMTP Flask-Mail.
-# ==============================================================================
-
 from flask import Flask
 from dotenv import load_dotenv
 from authlib.integrations.flask_client import OAuth
@@ -12,9 +5,7 @@ from flask_mail import Mail
 import mysql.connector
 import os
 
-# ==========================================
 # ENVIRONMENT & CORE CONFIGURATION
-# ==========================================
 
 # Securely load environment variables from the .env vault
 load_dotenv()
@@ -32,9 +23,7 @@ app.config['DB_PASSWORD'] = os.getenv('DB_PASSWORD')
 app.config['DB_NAME'] = os.getenv('DB_NAME')
 
 
-# ==========================================
 # OAUTH 2.0 INTEGRATION (Google Sign-In)
-# ==========================================
 
 oauth = OAuth(app)
 oauth.register(
@@ -45,10 +34,7 @@ oauth.register(
     client_kwargs={'scope': 'openid email profile'}
 )
 
-
-# ==========================================
 # SMTP MAILER INTEGRATION (Flask-Mail)
-# ==========================================
 
 app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER')
 app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
@@ -61,9 +47,7 @@ app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_USERNAME')
 mail = Mail(app)
 
 
-# ==========================================
 # DATABASE HELPER METHODS
-# ==========================================
 
 def get_db_connection():
     """
@@ -78,9 +62,7 @@ def get_db_connection():
     )
 
 
-# ==========================================
 # APPLICATION ROUTING REGISTRY
-# ==========================================
 
 # Imported at the bottom of the file to prevent circular dependency errors
 from app import routes
