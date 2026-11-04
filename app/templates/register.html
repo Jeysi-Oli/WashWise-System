@@ -1,10 +1,3 @@
-<!-- ======================================================================= -->
-<!-- MODULE: register.html (New User Registration & Onboarding)              -->
-<!-- DESCRIPTION: The primary interface for new user provisioning.           -->
-<!-- Captures demographic data, credentials, role assignments, and mandates  -->
-<!-- Biometric e-KYC (Face ID) initialization prior to account creation.     -->
-<!-- ======================================================================= -->
-
 <!doctype html>
 <html lang="en">
     <head>
@@ -388,9 +381,7 @@
         <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
         
-        <!-- ========================================== -->
         <!-- CLIENT-SIDE BIOMETRIC CAPTURE BEHAVIOR     -->
-        <!-- ========================================== -->
         <script>
             const video = document.getElementById('videoFeed');
             const canvas = document.getElementById('canvas');
