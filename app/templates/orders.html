@@ -5,31 +5,18 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Orders</title>
         
-        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
         />
     </head>
 
-    <body>
-  
-        <!-- GLOBAL APPLICATION HEADER -->
-        <header>
-            <div class="header-left">
-                <!-- Mobile Navigation Trigger -->
-                <button
-                    class="hamburger"
-                    id="hamburgerBtn"
-                    aria-label="Open quick actions"
-                    aria-expanded="false"
-                >
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
+    <!-- Idinagdag ang dashboard-layout para mag-side-by-side -->
+    <body class="dashboard-layout">
 
-                <!-- Application Branding -->
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
                 <div class="logo">
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
@@ -40,376 +27,290 @@
                 </div>
             </div>
 
-            <div class="header-right">
-                <!-- Primary Navigation Routing -->
-                <nav>
-                    <a href="{{ url_for('index') }}" title="Dashboard">
-                        <img
-                            src="{{ url_for('static', filename='images/dashboard.png') }}"
-                            alt="Dashboard"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('customer') }}" title="Customer">
-                        <img
-                            src="{{ url_for('static', filename='images/customer-service.png') }}"
-                            alt="Customer"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('services') }}" title="Services">
-                        <img
-                            src="{{ url_for('static', filename='images/services.png') }}"
-                            alt="Services"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a
-                        href="{{ url_for('orders') }}"
-                        class="active"
-                        title="Orders"
-                    >
-                        <img
-                            src="{{ url_for('static', filename='images/order.png') }}"
-                            alt="Orders"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('payments') }}" title="Payments">
-                        <img
-                            src="{{ url_for('static', filename='images/payment.png') }}"
-                            alt="Payments"
-                            class="nav-icon"
-                        />
-                    </a>
-                </nav>
-
-                <!-- --- NOTIFICATION SYSTEM --- -->
-                <div class="notif-icon">
-                    <button
-                        class="notif-btn"
-                        id="notifBtn"
-                        aria-label="View notifications"
-                        aria-expanded="false"
-                    >
-                        <img
-                            src="{{ url_for('static', filename='images/notification.png') }}"
-                            alt="Notifications"
-                            class="notif-icon"
-                        />
-                        <span class="notif-badge" id="notifBadge" hidden>0</span>
-                    </button>
-
-                    <!-- Interactive Notification Dropdown Panel -->
-                    <div class="notif-dropdown" id="notifDropdown">
-                        <div class="notif-header">
-                            <h3>Notifications</h3>
-                            <button class="notif-clear" id="notifClear">
-                                Clear
-                            </button>
-                        </div>
-                        <div class="notif-list" id="notifList">
-                            <p class="notif-empty">No notifications yet.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- ORDER MANAGEMENT WORKSPACE                 -->
-        <main class="page">
-            <div class="page-header">
-                <h1>Orders</h1>
-                <p>Create new orders and track their status.</p>
-            </div>
-
-            <!-- --- DATA ENTRY: New Transaction Initialization --- -->
-            <div class="content-box">
-                <h2>New Order</h2>
-                <!-- Form payload submits to the /orders POST endpoint in routes.py -->
-                <form
-                    action="{{ url_for('orders') }}"
-                    method="POST"
-                    style="display: grid; gap: 15px; margin-top: 20px"
-                >
-                    <!-- Relational Binding: Customer Selection -->
-                    <label for="customer_id" style="font-weight: bold"
-                        >Select Customer</label
-                    >
-                    <select
-                        name="customer_id"
-                        id="customer_id"
-                        required
-                        style="padding: 10px; border-radius: 5px"
-                    >
-                        <option value="">-- Choose a Customer --</option>
-                        <!-- Jinja2 Loop: Populates registered customers -->
-                        {% for c in customers %}
-                        <option value="{{ c.customer_id }}">
-                            {{ c.last_name }}, {{ c.first_name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-
-                    <!-- Operational Parameter: Service Type -->
-                    <label for="service_id" style="font-weight: bold"
-                        >Laundry Service</label
-                    >
-                    <select
-                        name="service_id"
-                        id="service_id"
-                        required
-                        onchange="calculateTotal()"
-                        style="padding: 10px; border-radius: 5px"
-                    >
-                        <option value="" data-price="0">
-                            -- Choose a Service --
-                        </option>
-                        <!-- Jinja2 Loop: Populates active services with dynamic pricing data -->
-                        {% for s in services %}
-                        <option
-                            value="{{ s.service_id }}"
-                            data-price="{{ s.price_per_kg }}"
-                        >
-                            {{ s.service_name }} - ₱{{ "%.2f" | format(s.price_per_kg) }}/kg
-                        </option>
-                        {% endfor %}
-                    </select>
-
-                    <!-- Operational Parameter: Physical Weight -->
-                    <label for="weight_kg" style="font-weight: bold"
-                        >Weight (kg)</label
-                    >
-                    <input
-                        type="number"
-                        name="weight_kg"
-                        id="weight_kg"
-                        min="1"
-                        step="0.5"
-                        placeholder="Enter weight in kg"
-                        required
-                        oninput="calculateTotal()"
-                        style="
-                            padding: 10px;
-                            border-radius: 5px;
-                            border: 1px solid #ccc;
-                        "
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('index') }}" title="Dashboard">
+                    <img
+                        src="{{ url_for('static', filename='images/dashboard.png') }}"
+                        alt="Dashboard"
+                        class="nav-icon"
                     />
-
-                    <!-- Optional Feature: Pickup Date (Added by Groupmate - UI Only) -->
-                    <label for="pickup" style="font-weight: bold">Pickup Date (Optional)</label>
-                    <input type="date" id="pickup" style="padding: 10px; border-radius: 5px; border: 1px solid #ccc;">
-
-                    <!-- Financial Output: Computed Transaction Total -->
-                    <label for="total_amount" style="font-weight: bold"
-                        >Total Price (₱)</label
-                    >
-                    <input
-                        type="text"
-                        name="total_amount"
-                        id="total_amount"
-                        readonly
-                        placeholder="Auto-calculates based on weight"
-                        style="
-                            padding: 10px;
-                            border-radius: 5px;
-                            background: #e9ecef;
-                            border: 1px solid #ccc;
-                            font-weight: bold;
-                        "
-                    />
-
-                    <!-- Submission Trigger -->
-                    <button
-                        type="submit"
-                        style="
-                            padding: 12px;
-                            background: #28a745;
-                            color: white;
-                            border: none;
-                            border-radius: 5px;
-                            font-weight: bold;
-                            cursor: pointer;
-                            width: 200px;
-                            margin-top: 10px;
-                        "
-                    >
-                        Place Order
-                    </button>
-                </form>
-            </div>
-
-            <!-- --- DATA PRESENTATION: Historical Order Ledger --- -->
-            <div class="content-box" style="margin-top: 20px">
-                <h2>Order List</h2>
-
-                <div
-                    class="table-wrap"
-                    style="overflow-x: auto; margin-top: 15px"
-                >
-                    <table
-                        style="
-                            width: 100%;
-                            border-collapse: collapse;
-                            text-align: left;
-                        "
-                    >
-                        <thead>
-                            <tr style="border-bottom: 2px solid #eee">
-                                <th style="padding: 12px">Order ID</th>
-                                <th style="padding: 12px">Customer</th>
-                                <th style="padding: 12px">Service</th>
-                                <th style="padding: 12px">Weight</th>
-                                <th style="padding: 12px">Total</th>
-                                <th style="padding: 12px">Status</th>
-                                <!-- Feature Added by Groupmate: Actions Column -->
-                                <th style="padding: 12px">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Jinja2 Loop: Iterates over joined order records -->
-                            {% for order in orders %}
-                            <tr style="border-bottom: 1px solid #eee">
-                                <td style="padding: 12px; font-weight: bold">
-                                    ORD-{{ order.order_id }}
-                                </td>
-                                <td style="padding: 12px">
-                                    {{ order.first_name }} {{ order.last_name }}
-                                </td>
-                                <td style="padding: 12px">
-                                    {{ order.service_name }}
-                                </td>
-                                <td style="padding: 12px">
-                                    {{ order.weight_kg }} kg
-                                </td>
-                                <td
-                                    style="
-                                        padding: 12px;
-                                        font-weight: bold;
-                                        color: #28a745;
-                                    "
-                                >
-                                    ₱{{ "%.2f" | format(order.total_amount) }}
-                                </td>
-                                <td style="padding: 12px">
-                                    <span
-                                        style="
-                                            background: #ffc107;
-                                            padding: 4px 8px;
-                                            border-radius: 4px;
-                                            font-size: 12px;
-                                            font-weight: bold;
-                                            color: #333;
-                                        "
-                                    >
-                                        {{ order.status | upper }}
-                                    </span>
-                                </td>
-                                <!-- Feature Added by Groupmate: Action Buttons -->
-                                <td style="padding: 12px">
-                                    <button style="padding: 5px 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">Update</button>
-                                </td>
-                            </tr>
-                            {% else %}
-                            <!-- Empty State Fallback -->
-                            <tr>
-                                <td
-                                    colspan="7"
-                                    style="
-                                        padding: 20px;
-                                        text-align: center;
-                                        color: #666;
-                                    "
-                                >
-                                    No orders placed yet.
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- --- CLIENT-SIDE LOGIC: Financial Calculation Engine --- -->
-            <script>
-                /**
-                 * Dynamically computes the total transaction amount based on the 
-                 * selected service's unit price (per kg) and the input weight.
-                 */
-                function calculateTotal() {
-                    const serviceSelect = document.getElementById('service_id');
-                    const weightInput = document.getElementById('weight_kg').value;
-                    const totalInput = document.getElementById('total_amount');
-                    
-                    const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
-                    
-                    const price = parseFloat(selectedOption.getAttribute('data-price')) || 0;
-                    const weight = parseFloat(weightInput) || 0;
-
-                    const total = price * weight;
-                    totalInput.value = total.toFixed(2);
-                }
-            </script>
-        </main>
-
-        <!-- SYSTEM FOOTER                              -->
-        <footer>
-            <p>© 2026 WashWise Laundry Management System</p>
-        </footer>
-
-        <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
-        <div class="overlay" id="overlay"></div>
-
-        <aside class="drawer" id="drawer" aria-hidden="true">
-            <div class="drawer-header">
-                <h2>Quick Actions</h2>
-                <button class="close-btn" id="closeBtn" aria-label="Close menu">
-                    &times;
-                </button>
-            </div>
-
-            <div class="quick-actions">
-                <a href="{{ url_for('customer') }}">
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('customer') }}" title="Customer">
                     <img
                         src="{{ url_for('static', filename='images/customer-service.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Customer Information
+                        alt="Customer"
+                        class="nav-icon"
+                    />
+                    <span>Customer</span>
                 </a>
-                <a href="{{ url_for('services') }}">
+                <a href="{{ url_for('services') }}" title="Services">
                     <img
                         src="{{ url_for('static', filename='images/services.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />View Services
+                        alt="Services"
+                        class="nav-icon"
+                    />
+                    <span>Services</span>
                 </a>
-                <a href="{{ url_for('orders') }}">
+                <a href="{{ url_for('orders') }}" class="active" title="Orders">
                     <img
                         src="{{ url_for('static', filename='images/order.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Manage Orders
+                        alt="Orders"
+                        class="nav-icon"
+                    />
+                    <span>Orders</span>
                 </a>
-                <a href="{{ url_for('payments') }}">
+                <a href="{{ url_for('payments') }}" title="Payments">
                     <img
                         src="{{ url_for('static', filename='images/payment.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Manage Payments
+                        alt="Payments"
+                        class="nav-icon"
+                    />
+                    <span>Payments</span>
                 </a>
-            </div>
+            </nav>
 
-            <div class="drawer-bottom">
-                <a href="{{ url_for('logout') }}" id="logoutBtn">
-                    <!-- Feature Added by Groupmate: Updated Logout Icon -->
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
                     <img
                         src="{{ url_for('static', filename='images/power-off.png') }}"
-                        alt=""
-                        class="logout-icon"
-                    />Logout
+                        alt="Logout"
+                        class="profile-icon"
+                    />
+                    <div class="profile-info">
+                        <strong>Logout</strong>
+                        <small>End Session</small>
+                    </div>
                 </a>
             </div>
         </aside>
+
+        <!-- RIGHT MAIN CONTENT -->
+        <div class="main-content">
+            <!-- HEADER -->
+            <header>
+                <div class="header-left">
+                    <h2>Orders</h2>
+                </div>
+                <div class="header-right">
+                    <!-- NOTIFICATION SYSTEM -->
+                    <div class="notif-icon">
+                        <button
+                            class="notif-btn"
+                            id="notifBtn"
+                            aria-label="View notifications"
+                            aria-expanded="false"
+                        >
+                            <img
+                                src="{{ url_for('static', filename='images/notification.png') }}"
+                                alt="Notifications"
+                                class="notif-icon"
+                            />
+                            <span class="notif-badge" id="notifBadge" hidden>0</span>
+                        </button>
+
+                        <!-- Interactive Notification Dropdown Panel -->
+                        <div class="notif-dropdown" id="notifDropdown">
+                            <div class="notif-header">
+                                <h3>Notifications</h3>
+                                <button class="notif-clear" id="notifClear">
+                                    Clear
+                                </button>
+                            </div>
+                            <div class="notif-list" id="notifList">
+                                <p class="notif-empty">No notifications yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ORDER MANAGEMENT WORKSPACE -->
+            <main class="page">
+                <div class="page-header">
+                    <p>Create new orders and track their status.</p>
+                </div>
+
+                <!-- DATA ENTRY: New Transaction Initialization -->
+                <div class="analytics-panel">
+                    <div class="panel-header">
+                        <h3>New Order</h3>
+                    </div>
+                    
+                    <!-- Form payload submits to the /orders POST endpoint in routes.py -->
+                    <form
+                        action="{{ url_for('orders') }}"
+                        method="POST"
+                        style="display: grid; gap: 15px; margin-top: 20px"
+                    >
+                        <!-- Relational Binding: Customer Selection -->
+                        <div>
+                            <label for="customer_id">Select Customer</label>
+                            <select name="customer_id" id="customer_id" required>
+                                <option value="">-- Choose a Customer --</option>
+                                {% for c in customers %}
+                                <option value="{{ c.customer_id }}">
+                                    {{ c.last_name }}, {{ c.first_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Operational Parameter: Service Type -->
+                        <div>
+                            <label for="service_id">Laundry Service</label>
+                            <select
+                                name="service_id"
+                                id="service_id"
+                                required
+                                onchange="calculateTotal()"
+                            >
+                                <option value="" data-price="0">
+                                    -- Choose a Service --
+                                </option>
+                                {% for s in services %}
+                                <option
+                                    value="{{ s.service_id }}"
+                                    data-price="{{ s.price_per_kg }}"
+                                >
+                                    {{ s.service_name }} - ₱{{ "%.2f" | format(s.price_per_kg) }}/kg
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Operational Parameter: Physical Weight -->
+                        <div>
+                            <label for="weight_kg">Weight (kg)</label>
+                            <input
+                                type="number"
+                                name="weight_kg"
+                                id="weight_kg"
+                                min="1"
+                                step="0.5"
+                                placeholder="Enter weight in kg"
+                                required
+                                oninput="calculateTotal()"
+                            />
+                        </div>
+
+                        <!-- Optional Feature: Pickup Date -->
+                        <div>
+                            <label for="pickup">Pickup Date (Optional)</label>
+                            <input type="date" id="pickup" name="pickup" />
+                        </div>
+
+                        <!-- Financial Output: Computed Transaction Total -->
+                        <div>
+                            <label for="total_amount">Total Price (₱)</label>
+                            <input
+                                type="text"
+                                name="total_amount"
+                                id="total_amount"
+                                readonly
+                                placeholder="Auto-calculates based on weight"
+                                style="background: #e9ecef; font-weight: bold;"
+                            />
+                        </div>
+
+                        <!-- Submission Trigger -->
+                        <button type="submit" style="width: 200px; margin-top: 10px;">
+                            Place Order
+                        </button>
+                    </form>
+                </div>
+
+                <!-- DATA PRESENTATION: Historical Order Ledger -->
+                <div class="analytics-panel" style="margin-top: 25px">
+                    <div class="panel-header">
+                        <h3>Order List</h3>
+                    </div>
+
+                    <div class="table-wrap" style="margin-top: 20px">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Service</th>
+                                    <th>Weight</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td style="font-weight: bold;">
+                                        ORD-{{ order.order_id }}
+                                    </td>
+                                    <td>
+                                        {{ order.first_name }} {{ order.last_name }}
+                                    </td>
+                                    <td>
+                                        {{ order.service_name }}
+                                    </td>
+                                    <td>
+                                        {{ order.weight_kg }} kg
+                                    </td>
+                                    <td style="font-weight: bold; color: #2a9d8f;">
+                                        ₱{{ "%.2f" | format(order.total_amount) }}
+                                    </td>
+                                    <td>
+                                        <span
+                                            style="
+                                                background: rgba(42, 157, 143, 0.15);
+                                                color: #1e7a70;
+                                                padding: 4px 8px;
+                                                border-radius: 4px;
+                                                font-size: 12px;
+                                                font-weight: bold;
+                                            "
+                                        >
+                                            {{ order.status | upper }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button style="padding: 6px 12px; font-size: 12px; margin: 0;">
+                                            Update
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" style="padding: 20px; text-align: center; color: #666;">
+                                        No orders placed yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- CLIENT-SIDE LOGIC: Financial Calculation Engine -->
+                <script>
+                    function calculateTotal() {
+                        const serviceSelect = document.getElementById('service_id');
+                        const weightInput = document.getElementById('weight_kg').value;
+                        const totalInput = document.getElementById('total_amount');
+                        
+                        const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+                        const price = parseFloat(selectedOption.getAttribute('data-price')) || 0;
+                        const weight = parseFloat(weightInput) || 0;
+
+                        const total = price * weight;
+                        totalInput.value = total.toFixed(2);
+                    }
+                </script>
+            </main>
+
+            <!-- SYSTEM FOOTER -->
+            <footer>
+                <p>© 2026 WashWise Laundry Management System</p>
+            </footer>
+        </div>
 
         <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>

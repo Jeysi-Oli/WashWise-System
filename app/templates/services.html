@@ -5,21 +5,18 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Services</title>
         
-        <!-- Core Application Stylesheet -->
         <link
             rel="stylesheet"
             href="{{ url_for('static', filename='style.css') }}"
         />
     </head>
 
-    <body class="services-page">
-        <!-- GLOBAL APPLICATION HEADER -->
-        <header>
-            <div class="header-left">
-                <!-- Mobile Navigation Trigger -->
-                
+    <!-- Idinagdag ang dashboard-layout para maging side-by-side -->
+    <body class="dashboard-layout">
 
-                <!-- Application Branding -->
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
                 <div class="logo">
                     <img
                         src="{{ url_for('static', filename='images/logo.png') }}"
@@ -30,168 +27,188 @@
                 </div>
             </div>
 
-            <div class="header-right">
-                <!-- Primary Navigation Routing -->
-                <nav>
-                    <a href="{{ url_for('index') }}" title="Dashboard">
-                        <img
-                            src="{{ url_for('static', filename='images/dashboard.png') }}"
-                            alt="Dashboard"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('customer') }}" title="Customer">
-                        <img
-                            src="{{ url_for('static', filename='images/customer-service.png') }}"
-                            alt="Customer"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a
-                        href="{{ url_for('services') }}"
-                        class="active"
-                        title="Services"
-                    >
-                        <img
-                            src="{{ url_for('static', filename='images/services.png') }}"
-                            alt="Services"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('orders') }}" title="Orders">
-                        <img
-                            src="{{ url_for('static', filename='images/order.png') }}"
-                            alt="Orders"
-                            class="nav-icon"
-                        />
-                    </a>
-                    <a href="{{ url_for('payments') }}" title="Payments">
-                        <img
-                            src="{{ url_for('static', filename='images/payment.png') }}"
-                            alt="Payments"
-                            class="nav-icon"
-                        />
-                    </a>
-                </nav>
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('index') }}" title="Dashboard">
+                    <img
+                        src="{{ url_for('static', filename='images/dashboard.png') }}"
+                        alt="Dashboard"
+                        class="nav-icon"
+                    />
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('customer') }}" title="Customer">
+                    <img
+                        src="{{ url_for('static', filename='images/customer-service.png') }}"
+                        alt="Customer"
+                        class="nav-icon"
+                    />
+                    <span>Customer</span>
+                </a>
+                <a href="{{ url_for('services') }}" class="active" title="Services">
+                    <img
+                        src="{{ url_for('static', filename='images/services.png') }}"
+                        alt="Services"
+                        class="nav-icon"
+                    />
+                    <span>Services</span>
+                </a>
+                <a href="{{ url_for('orders') }}" title="Orders">
+                    <img
+                        src="{{ url_for('static', filename='images/order.png') }}"
+                        alt="Orders"
+                        class="nav-icon"
+                    />
+                    <span>Orders</span>
+                </a>
+                <a href="{{ url_for('payments') }}" title="Payments">
+                    <img
+                        src="{{ url_for('static', filename='images/payment.png') }}"
+                        alt="Payments"
+                        class="nav-icon"
+                    />
+                    <span>Payments</span>
+                </a>
+            </nav>
 
-                <!-- --- NOTIFICATION SYSTEM --- -->
-                <div class="notif-icon">
-                    <button
-                        class="notif-btn"
-                        id="notifBtn"
-                        aria-label="View notifications"
-                        aria-expanded="false"
-                    >
-                        <img
-                            src="{{ url_for('static', filename='images/notification.png') }}"
-                            alt="Notifications"
-                            class="notif-icon"
-                        />
-                        <span class="notif-badge" id="notifBadge" hidden>0</span>
-                    </button>
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
+                    <img
+                        src="{{ url_for('static', filename='images/logout logo.png') }}"
+                        alt="Logout"
+                        class="profile-icon"
+                    />
+                    <div class="profile-info">
+                        <strong>Logout</strong>
+                        <small>End Session</small>
+                    </div>
+                </a>
+            </div>
+        </aside>
 
-                    <!-- Interactive Notification Dropdown Panel -->
-                    <div class="notif-dropdown" id="notifDropdown" hidden>
-                        <div class="notif-header">
-                            <h3>Notifications</h3>
-                            <button class="notif-clear" id="notifClear">
-                                Clear
-                            </button>
-                        </div>
-                        <div class="notif-list" id="notifList">
-                            <p class="notif-empty">No notifications yet.</p>
+        <!-- RIGHT MAIN CONTENT -->
+        <div class="main-content">
+            <!-- HEADER -->
+            <header>
+                <div class="header-left">
+                    <h2>Services</h2>
+                </div>
+                <div class="header-right">
+                    <!-- NOTIFICATION SYSTEM -->
+                    <div class="notif-icon">
+                        <button
+                            class="notif-btn"
+                            id="notifBtn"
+                            aria-label="View notifications"
+                            aria-expanded="false"
+                        >
+                            <img
+                                src="{{ url_for('static', filename='images/notification.png') }}"
+                                alt="Notifications"
+                                class="notif-icon"
+                            />
+                            <span class="notif-badge" id="notifBadge" hidden>0</span>
+                        </button>
+
+                        <!-- Interactive Notification Dropdown Panel -->
+                        <div class="notif-dropdown" id="notifDropdown" hidden>
+                            <div class="notif-header">
+                                <h3>Notifications</h3>
+                                <button class="notif-clear" id="notifClear">
+                                    Clear
+                                </button>
+                            </div>
+                            <div class="notif-list" id="notifList">
+                                <p class="notif-empty">No notifications yet.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </header>
+            </header>
 
-        <!-- ========================================== -->
-        <!-- SERVICE CATALOG WORKSPACE                    -->
-        <!-- ========================================== -->
-        <main class="page">
-            <div class="page-header">
-                <h1>Services</h1>
-                <p>Choose a laundry service for your order.</p>
-            </div>
-
-            <!-- --- DYNAMIC DATA PRESENTATION: Service Grid --- -->
-            <div class="service-grid">
-                <!-- Jinja2 Loop: Iterates over active services fetched from the database -->
-                {% for service in services_data %}
-                <div class="service-card">
-                    
-                    <!-- Conditional Asset Routing based on Service Name -->
-                    {% if service.service_name == 'Wash' %}
-                    <img
-                        src="{{ url_for('static', filename='images/wash_service.jpg') }}"
-                        alt="Wash"
-                        class="service-img"
-                    />
-                    {% elif service.service_name == 'Wash and Dry' %}
-                    <img
-                        src="{{ url_for('static', filename='images/wash_and_dry_service.jpg') }}"
-                        alt="Wash and Dry"
-                        class="service-img"
-                    />
-                    {% elif service.service_name == 'Dry Clean' %}
-                    <img
-                        src="{{ url_for('static', filename='images/dry_clean_services.jpg') }}"
-                        alt="Dry Clean"
-                        class="service-img"
-                    />
-                    {% else %}
-                    <!-- Fallback Asset for dynamically added services -->
-                    <img
-                        src="{{ url_for('static', filename='images/logo.png') }}"
-                        alt="Laundry Service"
-                        class="service-img"
-                    />
-                    {% endif %}
-
-                    <!-- Service Data Binding -->
-                    <h2>{{ service.service_name }}</h2>
-                    <p class="price">
-                        ₱{{ "%.2f" | format(service.price_per_kg) }} / kg
-                    </p>
-                    <p>Available Service</p>
-
-                    <!-- Client-Side Interaction Trigger -->
-                    <button
-                        type="button"
-                        class="select-service"
-                        data-service="{{ service.service_name }}"
-                        data-price="{{ service.price_per_kg }}"
-                    >
-                        Select
-                    </button>
+            <!-- SERVICE CATALOG WORKSPACE -->
+            <main class="page">
+                <div class="page-header">
+                    <p>Choose a laundry service for your order.</p>
                 </div>
-                {% endfor %}
-            </div>
 
-            <!-- --- CLIENT-SIDE STATE: Selected Service Preview --- -->
-            <div class="selected-service" id="selectedBox" hidden>
-                <h2>Selected Service</h2>
-                <p>
-                    <strong id="selectedName"></strong> -
-                    <span id="selectedPrice"></span>
-                </p>
-                <p style="margin-top: 10px">
-                    Next:
-                    <a href="{{ url_for('orders') }}">create an order</a> with
-                    this service.
-                </p>
-            </div>
-        </main>
+                <!-- DYNAMIC DATA PRESENTATION: Service Grid -->
+                <div class="service-grid">
+                    <!-- Jinja2 Loop: Iterates over active services fetched from the database -->
+                    {% for service in services_data %}
+                    <div class="service-card">
+                        
+                        <!-- Conditional Asset Routing based on Service Name -->
+                        {% if service.service_name == 'Wash' %}
+                        <img
+                            src="{{ url_for('static', filename='images/wash_service.jpg') }}"
+                            alt="Wash"
+                            class="service-img"
+                        />
+                        {% elif service.service_name == 'Wash and Dry' %}
+                        <img
+                            src="{{ url_for('static', filename='images/wash_and_dry_service.jpg') }}"
+                            alt="Wash and Dry"
+                            class="service-img"
+                        />
+                        {% elif service.service_name == 'Dry Clean' %}
+                        <img
+                            src="{{ url_for('static', filename='images/dry_clean_services.jpg') }}"
+                            alt="Dry Clean"
+                            class="service-img"
+                        />
+                        {% else %}
+                        <!-- Fallback Asset for dynamically added services -->
+                        <img
+                            src="{{ url_for('static', filename='images/logo.png') }}"
+                            alt="Laundry Service"
+                            class="service-img"
+                        />
+                        {% endif %}
 
-        <!-- SYSTEM FOOTER-->
-        <footer>
-            <p>© 2026 WashWise Laundry Management System</p>
-        </footer>
+                        <!-- Service Data Binding -->
+                        <h2>{{ service.service_name }}</h2>
+                        <p class="price">
+                            ₱{{ "%.2f" | format(service.price_per_kg) }} / kg
+                        </p>
+                        <p>Available Service</p>
 
-        <!-- INTERACTIVE MODAL COMPONENTS-->
+                        <!-- Client-Side Interaction Trigger -->
+                        <button
+                            type="button"
+                            class="select-service"
+                            data-service="{{ service.service_name }}"
+                            data-price="{{ service.price_per_kg }}"
+                        >
+                            Select
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- CLIENT-SIDE STATE: Selected Service Preview -->
+                <div class="selected-service" id="selectedBox" hidden style="max-width: 800px; margin: 30px auto;">
+                    <h2>Selected Service</h2>
+                    <p>
+                        <strong id="selectedName"></strong> -
+                        <span id="selectedPrice"></span>
+                    </p>
+                    <p style="margin-top: 10px">
+                        Next:
+                        <a href="{{ url_for('orders') }}">create an order</a> with
+                        this service.
+                    </p>
+                </div>
+            </main>
+
+            <!-- SYSTEM FOOTER -->
+            <footer>
+                <p>© 2026 WashWise Laundry Management System</p>
+            </footer>
+        </div>
+
+        <!-- INTERACTIVE MODAL COMPONENTS -->
         
-        <!-- --- COMPONENT 1: Service Confirmation Modal --- -->
+        <!-- COMPONENT 1: Service Confirmation Modal -->
         <div class="confirm-overlay" id="confirmOverlay" hidden>
             <div class="confirm-box">
                 <div class="confirm-icon">?</div>
@@ -210,7 +227,7 @@
             </div>
         </div>
 
-        <!-- --- COMPONENT 2: Weight Calculation Modal --- -->
+        <!-- COMPONENT 2: Weight Calculation Modal -->
         <div class="modal-overlay" id="serviceModalOverlay" hidden>
             <div
                 class="modal-box"
@@ -266,61 +283,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- OFFCANVAS DRAWER MENU (Mobile Navigation)  -->
-        <!-- Background dimming overlay -->
-        <div class="overlay" id="overlay"></div>
-
-        <aside class="drawer" id="drawer" aria-expanded="true">
-            <div class="drawer-header">
-                <h2>Quick Actions</h2>
-                <button class="close-btn" id="closeBtn" aria-label="Close menu">
-                    &times;
-                </button>
-            </div>
-
-            <div class="quick-actions">
-                <a href="{{ url_for('customer') }}">
-                    <img
-                        src="{{ url_for('static', filename='images/customer-service.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Customer Information
-                </a>
-                <a href="{{ url_for('services') }}">
-                    <img
-                        src="{{ url_for('static', filename='images/services.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />View Services
-                </a>
-                <a href="{{ url_for('orders') }}">
-                    <img
-                        src="{{ url_for('static', filename='images/order.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Manage Orders
-                </a>
-                <a href="{{ url_for('payments') }}">
-                    <img
-                        src="{{ url_for('static', filename='images/payment.png') }}"
-                        alt=""
-                        class="drawer-icon"
-                    />Manage Payments
-                </a>
-            </div>
-
-            <div class="drawer-bottom">
-                <!-- Updated to explicitly hit the /logout secure routing endpoint -->
-                <a href="{{ url_for('logout') }}" id="logoutBtn">
-                    <img
-                        src="{{ url_for('static', filename='images/logout logo.png') }}"
-                        alt=""
-                        class="logout-icon"
-                    />Logout
-                </a>
-            </div>
-        </aside>
 
         <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='script.js') }}"></script>
