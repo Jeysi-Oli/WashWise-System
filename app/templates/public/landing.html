@@ -1,116 +1,1197 @@
-<!DOCTYPE html>
+<!doctype html>
+<!--
+==============================================================================
+MODULE: landing.html (WashWise 3D Glassmorphic Presentation Portal)
+SYSTEM: WashWise - Integrated Laundry Order Management & Analytics
+CLIENT: Ma-PaLABA Laundry Shop
+DESCRIPTION: Minimalist, 3D Bento-style glassmorphic landing page featuring
+high-definition visuals, concise micro-copy, and zero redundant CTAs.
+==============================================================================
+-->
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Ma-PaLABA - Register</title>
-        
-        <!-- Core Application Stylesheet -->
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    </head>
-    <body class="login-page">
+<head>
+    <!-- Character Encoding & Viewport Optimization -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
-        <div class="login-box">
-            
-            <!-- Application Branding -->
-            <div class="login-avatar">
-                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Ma-PaLABA Logo">
-            </div>
+    <!-- Search Engine Optimization (SEO) Metadata -->
+    <title>WashWise | Smart Laundry POS & Analytics</title>
+    <meta name="description" content="Next-generation laundry POS, biometric security, and real-time sales analytics for Ma-PaLABA Laundry Shop.">
 
-            <h1>Register</h1>
-            <p>Create your Ma-PaLABA account</p>
+    <!-- Google Fonts: Plus Jakarta Sans (Modern UI) & Playfair Display (Editorial Accent) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-            <!-- --- REGISTRATION FORM --- -->
-            <!-- Configured to submit payload to the /register endpoint -->
-            <form action="{{ url_for('register') }}" method="POST">
-                
-                <!-- Full Name Input -->
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                        </svg>
-                    </span>
-                    <input type="text" name="first_name" id="regName" placeholder="Full Name" required>
+    <!-- Base System Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Embedded 3D Glassmorphic & Bento Architecture Styles -->
+    <style>
+        :root {
+            --ww-bg-top: #eef8f6;
+            --ww-bg-mid: #d6efe9;
+            --ww-bg-bot: #bce3dc;
+            --ww-ink: #102a2a;
+            --ww-muted: #4e6e6c;
+            --ww-primary: #2a9d8f;
+            --ww-primary-dark: #1b6b61;
+            --ww-accent: #0f4c45;
+            --ww-glass: rgba(255, 255, 255, 0.52);
+            --ww-glass-strong: rgba(255, 255, 255, 0.72);
+            --ww-glass-border: rgba(255, 255, 255, 0.88);
+            --ww-shadow-3d: 
+                0 24px 48px -12px rgba(16, 68, 62, 0.14),
+                0 4px 12px -2px rgba(16, 68, 62, 0.06),
+                inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
+                inset 0 -1px 0 0 rgba(42, 157, 143, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body.ww-landing-3d {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: 
+                radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 42%),
+                radial-gradient(circle at 15% 65%, rgba(42, 157, 143, 0.22) 0%, transparent 48%),
+                linear-gradient(160deg, var(--ww-bg-top) 0%, var(--ww-bg-mid) 48%, var(--ww-bg-bot) 100%);
+            background-attachment: fixed;
+            color: var(--ww-ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ==================================================================
+           01. 3D AMBIENT FLOATING ORBS
+           ================================================================== */
+        .ambient-scene {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(2px);
+            animation: orbFloat 10s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 340px;
+            height: 340px;
+            top: -90px;
+            left: -80px;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(158, 222, 212, 0.45) 70%, transparent);
+            box-shadow: inset -20px -20px 40px rgba(42, 157, 143, 0.18);
+        }
+
+        .orb-2 {
+            width: 110px;
+            height: 110px;
+            top: 52%;
+            left: 6%;
+            background: radial-gradient(circle at 28% 28%, #ffffff, #88d4c8 65%, #2a9d8f 100%);
+            box-shadow: 0 25px 40px rgba(20, 92, 84, 0.22), inset 0 6px 12px rgba(255, 255, 255, 0.9);
+            animation-delay: -3s;
+        }
+
+        .orb-3 {
+            width: 70px;
+            height: 70px;
+            bottom: 14%;
+            right: 8%;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #9be2d8 60%, #1e7a70 100%);
+            box-shadow: 0 18px 30px rgba(20, 92, 84, 0.2), inset 0 4px 10px rgba(255, 255, 255, 0.9);
+            animation-delay: -6s;
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(0, -22px, 0) scale(1.03); }
+        }
+
+        /* ==================================================================
+           02. OUTER GLASS STAGE CONTAINER
+           ================================================================== */
+        .page-shell {
+            position: relative;
+            z-index: 2;
+            max-width: 1220px;
+            margin: 28px auto 50px;
+            padding: 0 22px;
+        }
+
+        /* ==================================================================
+           03. MINIMALIST GLASS NAVIGATION BAR (NO INTEGRATIONS LINK)
+           ================================================================== */
+        .glass-navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 26px;
+            background: var(--ww-glass-strong);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--ww-glass-border);
+            border-radius: 999px;
+            box-shadow: var(--ww-shadow-3d);
+            position: sticky;
+            top: 18px;
+            z-index: 100;
+        }
+
+        .brand-identity {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--ww-ink);
+        }
+
+        .brand-logo-wrap {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #ffffff 0%, #d4ece6 100%);
+            box-shadow: 0 6px 14px rgba(20, 92, 84, 0.14), inset 0 1px 0 #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+        }
+
+        .brand-logo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 17px;
+            letter-spacing: -0.4px;
+        }
+
+        .brand-sub {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: var(--ww-primary-dark);
+            display: block;
+            margin-top: -2px;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 34px;
+        }
+
+        .nav-menu a {
+            text-decoration: none;
+            color: var(--ww-muted);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            transition: color 0.25s ease, transform 0.25s ease;
+        }
+
+        .nav-menu a:hover {
+            color: var(--ww-ink);
+            transform: translateY(-1px);
+        }
+
+        /* Single Pill Action Button in Navbar */
+        .btn-pill-3d {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            box-shadow: 
+                0 10px 22px rgba(27, 107, 97, 0.32),
+                inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .btn-pill-3d:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 
+                0 14px 28px rgba(27, 107, 97, 0.42),
+                inset 0 1.5px 0 rgba(255, 255, 255, 0.6);
+        }
+
+        .btn-pill-3d .arrow-circle {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        /* ==================================================================
+           04. 3D HERO STAGE WITH CIRCULAR PORTAL
+           ================================================================== */
+        .hero-stage {
+            margin-top: 28px;
+            padding: 56px 52px;
+            border-radius: 36px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.38) 100%);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid var(--ww-glass-border);
+            box-shadow: var(--ww-shadow-3d);
+            display: grid;
+            grid-template-columns: 1.08fr 0.92fr;
+            align-items: center;
+            gap: 44px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(42, 157, 143, 0.25);
+            color: var(--ww-primary-dark);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 12px rgba(20, 92, 84, 0.06);
+        }
+
+        .hero-eyebrow .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ww-primary);
+            box-shadow: 0 0 8px var(--ww-primary);
+        }
+
+        .hero-headline {
+            font-size: clamp(36px, 4.4vw, 56px);
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -1.4px;
+            color: var(--ww-ink);
+            margin-bottom: 20px;
+        }
+
+        .hero-headline .serif-accent {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-weight: 600;
+            font-style: italic;
+            background: linear-gradient(135deg, var(--ww-primary-dark) 0%, #2a9d8f 60%, #48b8a9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: block;
+            margin-top: 4px;
+        }
+
+        .hero-lead {
+            font-size: 15px;
+            line-height: 1.65;
+            color: var(--ww-muted);
+            max-width: 440px;
+            margin-bottom: 32px;
+        }
+
+        .hero-cta-wrap {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .btn-hero-3d {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            padding: 15px 28px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #2a9d8f 0%, #155e55 100%);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 
+                0 18px 34px -6px rgba(21, 94, 85, 0.42),
+                inset 0 2px 1px rgba(255, 255, 255, 0.45);
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .btn-hero-3d:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 
+                0 24px 42px -6px rgba(21, 94, 85, 0.52),
+                inset 0 2px 1px rgba(255, 255, 255, 0.65);
+        }
+
+        /* 3D Glowing Circular Portal Visual */
+        .hero-portal-zone {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .portal-ring-outer {
+            width: 390px;
+            height: 390px;
+            border-radius: 50%;
+            padding: 18px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(184, 224, 216, 0.35));
+            box-shadow: 
+                0 30px 60px rgba(16, 68, 62, 0.22),
+                inset 0 4px 12px rgba(255, 255, 255, 1),
+                inset 0 -8px 20px rgba(42, 157, 143, 0.25);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .portal-ring-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            box-shadow: inset 0 12px 28px rgba(0, 0, 0, 0.18);
+            position: relative;
+        }
+
+        .portal-ring-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scale(1.04);
+            transition: transform 0.6s ease;
+        }
+
+        .portal-ring-outer:hover .portal-ring-inner img {
+            transform: scale(1.1);
+        }
+
+        /* Floating 3D Glass Badges around the Portal */
+        .float-chip {
+            position: absolute;
+            padding: 12px 18px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 
+                0 18px 36px rgba(16, 68, 62, 0.18),
+                inset 0 1.5px 0 #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: orbFloat 6s ease-in-out infinite;
+        }
+
+        .float-chip.chip-top {
+            top: 14px;
+            left: -18px;
+        }
+
+        .float-chip.chip-bottom {
+            bottom: 18px;
+            right: -12px;
+            animation-delay: -3s;
+        }
+
+        .chip-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--ww-primary), var(--ww-primary-dark));
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+            box-shadow: 0 6px 14px rgba(42, 157, 143, 0.35);
+        }
+
+        .chip-meta strong {
+            display: block;
+            font-size: 13px;
+            color: var(--ww-ink);
+            font-weight: 800;
+        }
+
+        .chip-meta span {
+            font-size: 11px;
+            color: var(--ww-muted);
+            font-weight: 600;
+        }
+
+        /* ==================================================================
+           05. SECTION HEADERS (MINIMALIST LABEL BAR)
+           ================================================================== */
+        .glass-section {
+            margin-top: 28px;
+            padding: 34px;
+            border-radius: 32px;
+            background: var(--ww-glass);
+            backdrop-filter: blur(24px) saturate(170%);
+            -webkit-backdrop-filter: blur(24px) saturate(170%);
+            border: 1px solid var(--ww-glass-border);
+            box-shadow: var(--ww-shadow-3d);
+        }
+
+        .section-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding: 0 6px;
+        }
+
+        .section-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: var(--ww-ink);
+        }
+
+        .section-tag::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ww-primary);
+        }
+
+        .section-subnote {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ww-muted);
+        }
+
+        /* ==================================================================
+           06. 3-COLUMN HD VISUAL SHOWCASE CARDS
+           ================================================================== */
+        .showcase-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
+
+        .showcase-card {
+            position: relative;
+            height: 250px;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 18px 36px rgba(16, 68, 62, 0.16);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
+
+        .showcase-card:hover {
+            transform: translateY(-6px) scale(1.01);
+            box-shadow: 0 26px 48px rgba(16, 68, 62, 0.26);
+        }
+
+        .showcase-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .showcase-card:hover img {
+            transform: scale(1.08);
+        }
+
+        .showcase-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(16, 42, 42, 0.08) 0%, rgba(12, 38, 36, 0.88) 100%);
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            color: #ffffff;
+        }
+
+        .showcase-badge {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .showcase-overlay h3 {
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: -0.3px;
+        }
+
+        .showcase-overlay p {
+            font-size: 12.5px;
+            color: rgba(255, 255, 255, 0.82);
+            line-height: 1.45;
+        }
+
+        /* ==================================================================
+           07. 3-COLUMN BENTO INTELLIGENCE MATRIX
+           ================================================================== */
+        .bento-trio {
+            margin-top: 28px;
+            display: grid;
+            grid-template-columns: 1fr 1.05fr 1fr;
+            gap: 24px;
+        }
+
+        .bento-box {
+            padding: 30px 26px;
+            border-radius: 28px;
+            background: var(--ww-glass-strong);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--ww-glass-border);
+            box-shadow: var(--ww-shadow-3d);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Col 1: Capability List */
+        .capability-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .capability-list li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--ww-ink);
+        }
+
+        .cap-Check {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: rgba(42, 157, 143, 0.16);
+            color: var(--ww-primary-dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        .bento-foot {
+            font-size: 12px;
+            color: var(--ww-muted);
+            line-height: 1.5;
+            padding-top: 12px;
+            border-top: 1px solid rgba(42, 157, 143, 0.14);
+        }
+
+        /* Col 2: 2x2 3D Metric Tiles */
+        .metric-grid-2x2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin: 16px 0;
+        }
+
+        .metric-tile {
+            padding: 20px 16px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 
+                0 10px 24px rgba(16, 68, 62, 0.08),
+                inset 0 1.5px 0 #ffffff;
+            transition: transform 0.25s ease;
+        }
+
+        .metric-tile:hover {
+            transform: translateY(-4px);
+        }
+
+        .metric-tile strong {
+            display: block;
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--ww-primary-dark);
+            letter-spacing: -0.8px;
+            margin-bottom: 4px;
+        }
+
+        .metric-tile span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ww-muted);
+        }
+
+        /* Col 3: 3D Tech Ecosystem Tiles */
+        .tech-grid-6 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .tech-tile {
+            padding: 16px 10px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 
+                0 8px 18px rgba(16, 68, 62, 0.08),
+                inset 0 1.5px 0 #ffffff;
+            text-align: center;
+            transition: transform 0.25s ease;
+        }
+
+        .tech-tile:hover {
+            transform: translateY(-4px);
+        }
+
+        .tech-badge-icon {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 8px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--ww-primary), var(--ww-primary-dark));
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: 0 6px 12px rgba(42, 157, 143, 0.28);
+        }
+
+        .tech-tile span {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ww-ink);
+        }
+
+        /* ==================================================================
+           08. 4-STEP CONNECTED WORKFLOW PIPELINE
+           ================================================================== */
+        .workflow-pipeline {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .workflow-step-card {
+            padding: 24px 20px;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 
+                0 12px 26px rgba(16, 68, 62, 0.08),
+                inset 0 1.5px 0 #ffffff;
+            transition: transform 0.25s ease;
+        }
+
+        .workflow-step-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .step-num-pill {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(42, 157, 143, 0.16);
+            border: 1px solid rgba(42, 157, 143, 0.35);
+            color: var(--ww-primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+
+        .workflow-step-card h4 {
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 6px;
+            color: var(--ww-ink);
+        }
+
+        .workflow-step-card p {
+            font-size: 12.5px;
+            color: var(--ww-muted);
+            line-height: 1.5;
+        }
+
+        /* ==================================================================
+           09. CLIENT SPOTLIGHT & FINAL STREAMLINED CTA
+           ================================================================== */
+        .bottom-bento {
+            margin-top: 28px;
+            padding: 40px 44px;
+            border-radius: 32px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(214, 239, 233, 0.65) 100%);
+            backdrop-filter: blur(26px) saturate(180%);
+            -webkit-backdrop-filter: blur(26px) saturate(180%);
+            border: 1px solid var(--ww-glass-border);
+            box-shadow: var(--ww-shadow-3d);
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            align-items: center;
+            gap: 36px;
+        }
+
+        .bottom-bento h2 {
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            line-height: 1.2;
+            margin-bottom: 10px;
+        }
+
+        .bottom-bento h2 span {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-style: italic;
+            color: var(--ww-primary-dark);
+        }
+
+        .bottom-bento p {
+            font-size: 14px;
+            color: var(--ww-muted);
+            line-height: 1.6;
+            max-width: 520px;
+        }
+
+        .bottom-cta-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .login-text-link {
+            font-size: 12.5px;
+            color: var(--ww-muted);
+            font-weight: 600;
+        }
+
+        .login-text-link a {
+            color: var(--ww-primary-dark);
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .login-text-link a:hover {
+            text-decoration: underline;
+        }
+
+        /* Minimalist Footer */
+        .minimal-footer {
+            margin-top: 26px;
+            padding: 16px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--ww-muted);
+            border-top: none;
+            height: auto;
+        }
+
+        /* ==================================================================
+           10. RESPONSIVE BREAKPOINTS
+           ================================================================== */
+        @media (max-width: 980px) {
+            .hero-stage {
+                grid-template-columns: 1fr;
+                text-align: center;
+                padding: 40px 28px;
+            }
+            .hero-lead {
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .hero-cta-wrap {
+                justify-content: center;
+            }
+            .showcase-grid,
+            .bento-trio,
+            .workflow-pipeline,
+            .bottom-bento {
+                grid-template-columns: 1fr;
+            }
+            .bottom-cta-panel {
+                align-items: flex-start;
+            }
+            .nav-menu {
+                display: none;
+            }
+            .portal-ring-outer {
+                width: 310px;
+                height: 310px;
+            }
+        }
+    </style>
+</head>
+<body class="ww-landing-3d">
+
+    <!-- 01. 3D AMBIENT BACKGROUND ORBS -->
+    <div class="ambient-scene" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="page-shell">
+
+        <!-- 02. MINIMALIST GLASS NAVIGATION BAR (No "Integrations" link, Single CTA) -->
+        <header>
+            <nav class="glass-navbar" aria-label="Primary Navigation">
+                <a href="#hero" class="brand-identity">
+                    <div class="brand-logo-wrap">
+                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="WashWise Logo">
+                    </div>
+                    <div>
+                        <span class="brand-title">WashWise</span>
+                        <span class="brand-sub">Ma-PaLABA POS</span>
+                    </div>
+                </a>
+
+                <div class="nav-menu">
+                    <a href="#hero">Home</a>
+                    <a href="#features">Features</a>
+                    <a href="#workflow">Workflow</a>
+                    <a href="#about">About</a>
                 </div>
 
-                <!-- Username Input -->
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
-                        </svg>
-                    </span>
-                    <input type="text" name="username" id="regUsername" placeholder="Username" required>
+                <a href="{{ url_for('login') }}" class="btn-pill-3d">
+                    <span>Access POS</span>
+                    <span class="arrow-circle">&rarr;</span>
+                </a>
+            </nav>
+        </header>
+
+        <main>
+            <!-- 03. 3D HERO STAGE WITH CIRCULAR PORTAL -->
+            <section id="hero" class="hero-stage">
+                <div class="hero-copy">
+                    <div class="hero-eyebrow">
+                        <span class="dot"></span>
+                        <span>Smart Laundry POS &amp; Analytics</span>
+                    </div>
+
+                    <h1 class="hero-headline">
+                         RUN YOUR LAUNDRY
+                        <br>SHOP WITH
+                        <span class="serif-accent">Clarity &amp; Control.</span>
+                    </h1>
+
+                    <p class="hero-lead">
+                        An enterprise web platform engineered for <strong>Ma-PaLABA Laundry Shop</strong>—unifying order tracking, cashless billing, and biometric security.
+                    </p>
+
+                    <div class="hero-cta-wrap">
+                        <a href="{{ url_for('register') }}" class="btn-hero-3d">
+                            <span>Get Started</span>
+                            <span>&rarr;</span>
+                        </a>
+                    </div>
                 </div>
 
-                <!-- Password Input with Toggle -->
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/>
-                        </svg>
-                    </span>
-                    <input type="password" name="password" id="regPassword" placeholder="Password" required>
-                    
-                    <button type="button" class="toggle-pass" id="toggleRegPass" aria-label="Show password">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
-                        </svg>
-                    </button>
+                <!-- Right Column: 3D Circular Portal & Floating Glass Chips -->
+                <div class="hero-portal-zone">
+                    <div class="portal-ring-outer">
+                        <div class="portal-ring-inner">
+                            <img 
+                                src="https://images.unsplash.com/photo-1545173168-9f1947eebb7f?auto=format&fit=crop&w=1400&q=85" 
+                                alt="Modern commercial laundry machines in high definition"
+                            >
+                        </div>
+
+                        <!-- Floating 3D Chip 1 -->
+                        <div class="float-chip chip-top">
+                            <div class="chip-icon">ID</div>
+                            <div class="chip-meta">
+                                <strong>128-D Face Auth</strong>
+                                <span>e-KYC Biometric Lock</span>
+                            </div>
+                        </div>
+
+                        <!-- Floating 3D Chip 2 -->
+                        <div class="float-chip chip-bottom">
+                            <div class="chip-icon">₱</div>
+                            <div class="chip-meta">
+                                <strong>Auto-Tariff POS</strong>
+                                <span>GCash, Maya &amp; Cash</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 04. CORE VISUAL MODULES (3-COLUMN HD IMAGE CARDS) -->
+            <section id="features" class="glass-section">
+                <div class="section-bar">
+                    <span class="section-tag">Core Platform Modules</span>
+                    <span class="section-subnote">Engineered for zero operational friction</span>
                 </div>
 
-                <!-- Authorization Role Selection -->
-                <div class="input-group">
-                    <span class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                        </svg>
-                    </span>
-                    <select name="role" id="regRole" required>
-                        <option value="">Select Role</option>
-                        <option value="Owner">Owner</option>
-                        <option value="Staff">Staff</option>
-                    </select>
+                <div class="showcase-grid">
+                    <!-- HD Card 1 -->
+                    <article class="showcase-card">
+                        <img 
+                            src="https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=1000&q=85" 
+                            alt="Freshly folded clean laundry linens"
+                        >
+                        <div class="showcase-overlay">
+                            <span class="showcase-badge">01 / POS Intake</span>
+                            <h3>Weight-Based Billing</h3>
+                            <p>Instant kilogram computation with locked historical price snapshots.</p>
+                        </div>
+                    </article>
+
+                    <!-- HD Card 2 -->
+                    <article class="showcase-card">
+                        <img 
+                            src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=85" 
+                            alt="Seamless digital cashless payment terminal"
+                        >
+                        <div class="showcase-overlay">
+                            <span class="showcase-badge">02 / Digital Ledger</span>
+                            <h3>Cashless &amp; Cash POS</h3>
+                            <p>Verified GCash, Maya, and cash settlements with full cashier audit trails.</p>
+                        </div>
+                    </article>
+
+                    <!-- HD Card 3 -->
+                    <article class="showcase-card">
+                        <img 
+                            src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=85" 
+                            alt="Real-time business intelligence and sales analytics charts"
+                        >
+                        <div class="showcase-overlay">
+                            <span class="showcase-badge">03 / Intelligence</span>
+                            <h3>Live Revenue Analytics</h3>
+                            <p>Visual executive dashboards tracking daily wash volume and net income.</p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- 05. 3-COLUMN BENTO INTELLIGENCE MATRIX -->
+            <section class="bento-trio">
+                <!-- Box 1: System Specialties -->
+                <div class="bento-box">
+                    <div>
+                        <span class="section-tag">System Capabilities</span>
+                        <ul class="capability-list">
+                            <li><span class="cap-Check">&#10003;</span> Dynamic Order Tracking</li>
+                            <li><span class="cap-Check">&#10003;</span> Facial Biometric e-KYC</li>
+                            <li><span class="cap-Check">&#10003;</span> Automated SMS Alerts</li>
+                            <li><span class="cap-Check">&#10003;</span> Role-Based Staff Access</li>
+                            <li><span class="cap-Check">&#10003;</span> Client History Directory</li>
+                        </ul>
+                    </div>
+                    <p class="bento-foot">
+                        Replaces vulnerable paper logbooks with a centralized relational database.
+                    </p>
                 </div>
 
-                <!-- Submission Trigger -->
-                <!-- Converted to type="submit" for proper form handling -->
-                <button type="submit" class="login-submit" id="registerBtn">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                        <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                    </svg>
-                    Register
-                </button>
-            </form>
+                <!-- Box 2: 2x2 Architecture Metrics -->
+                <div class="bento-box">
+                    <div>
+                        <span class="section-tag">Operational Standards</span>
+                        <div class="metric-grid-2x2">
+                            <div class="metric-tile">
+                                <strong>128-D</strong>
+                                <span>Facial Encoding</span>
+                            </div>
+                            <div class="metric-tile">
+                                <strong>100%</strong>
+                                <span>Audit Traceability</span>
+                            </div>
+                            <div class="metric-tile">
+                                <strong>4-Stage</strong>
+                                <span>Order Lifecycle</span>
+                            </div>
+                            <div class="metric-tile">
+                                <strong>ACID</strong>
+                                <span>MySQL 8+ Pool</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="bento-foot">
+                        Built for high-volume rush hours with thread-safe connection pooling.
+                    </p>
+                </div>
 
-            <div class="or-divider">
-                <span>Or Register With</span>
-            </div>
+                <!-- Box 3: Powered Stack -->
+                <div class="bento-box">
+                    <div>
+                        <span class="section-tag">Cloud &amp; Core Stack</span>
+                        <div class="tech-grid-6">
+                            <div class="tech-tile">
+                                <div class="tech-badge-icon">FL</div>
+                                <span>Flask</span>
+                            </div>
+                            <div class="tech-tile">
+                                <div class="tech-badge-icon">SQL</div>
+                                <span>MySQL 8</span>
+                            </div>
+                            <div class="tech-tile">
+                                <div class="tech-badge-icon">CV</div>
+                                <span>OpenCV</span>
+                            </div>
+                            <div class="tech-tile">
+                                <div class="tech-badge-icon">PM</div>
+                                <span>PayMongo</span>
+                            </div>
+                            <div class="tech-tile">
+                                <div class="tech-badge-icon">SMS</div>
+                                <span>Semaphore</span>
+                            </div>
+                            <div class="tech-tile">
+                                <div class="tech-badge-icon">OA</div>
+                                <span>OAuth 2.0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="bento-foot">
+                        Enterprise integrations for authentication, payments, and SMS broadcasts.
+                    </p>
+                </div>
+            </section>
 
-            <!-- --- THIRD-PARTY OAUTH (Google Sign-Up) --- -->
-            <div class="social-login">
-                <!-- Routes to the established Google OAuth Gateway -->
-                <button type="button" class="social-btn" id="googleRegister" aria-label="Register with Google" onclick="window.location.href='{{ url_for('google_login') }}'">
-                    <svg viewBox="0 0 24 24" width="20" height="20">
-                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                    </svg>
-                </button>
-                <!-- Note: Facebook OAuth interface deprecated per standard security requirements -->
-            </div>
+            <!-- 06. 4-STEP CONNECTED WORKFLOW -->
+            <section id="workflow" class="glass-section">
+                <div class="section-bar">
+                    <span class="section-tag">4-Step Cashier Workflow</span>
+                    <span class="section-subnote">From drop-off to claim in seconds</span>
+                </div>
 
-            <!-- Existing Account Navigation -->
-            <p id="registerMessage" style="text-align:center; margin-top:20px; font-size:14px; color:#64748b;">
-                Already have an account?
-                <a href="{{ url_for('login') }}" style="color:#2563eb; font-weight:bold;">Login here</a>
-            </p>
+                <div class="workflow-pipeline">
+                    <div class="workflow-step-card">
+                        <div class="step-num-pill">01</div>
+                        <h4>Identify</h4>
+                        <p>Select an existing customer profile or register a new client in one click.</p>
+                    </div>
 
-        </div>
+                    <div class="workflow-step-card">
+                        <div class="step-num-pill">02</div>
+                        <h4>Weigh &amp; Price</h4>
+                        <p>Choose the service tier and input batch weight for instant cost calculation.</p>
+                    </div>
 
-        <!-- Core Application Logic Script -->
-        <script src="{{ url_for('static', filename='script.js') }}"></script>
-    </body>
+                    <div class="workflow-step-card">
+                        <div class="step-num-pill">03</div>
+                        <h4>Settle Ledger</h4>
+                        <p>Record cash or online GCash/Maya reference numbers with staff attribution.</p>
+                    </div>
+
+                    <div class="workflow-step-card">
+                        <div class="step-num-pill">04</div>
+                        <h4>Notify &amp; Claim</h4>
+                        <p>Trigger instant SMS pickup alerts once laundry is dried and folded.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 07. ABOUT & STREAMLINED CTA BANNER -->
+            <section id="about" class="bottom-bento">
+                <div>
+                    <div class="hero-eyebrow" style="margin-bottom: 12px;">
+                        <span class="dot"></span>
+                        <span>Tailored for Ma-PaLABA Laundry Shop</span>
+                    </div>
+                    <h2>Ready to elevate your <span>daily operations?</span></h2>
+                    <p>
+                        Eliminate misplaced tickets, manual computation errors, and revenue leakages with WashWise's unified POS and analytics terminal.
+                    </p>
+                </div>
+
+                <div class="bottom-cta-panel">
+                    <a href="{{ url_for('register') }}" class="btn-hero-3d">
+                        <span>Create Staff Account</span>
+                        <span>&rarr;</span>
+                    </a>
+                    <span class="login-text-link">
+                        Already registered? <a href="{{ url_for('login') }}">Sign in to POS</a>
+                    </span>
+                </div>
+            </section>
+        </main>
+
+        <!-- 08. MINIMALIST SYSTEM FOOTER -->
+        <footer class="minimal-footer">
+            <span>&copy; 2026 WashWise System &mdash; Ma-PaLABA Laundry Shop</span>
+            <span>Enterprise Capstone Edition</span>
+        </footer>
+
+    </div>
+
+    <!-- Client-Side Interactivity -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
 </html>
