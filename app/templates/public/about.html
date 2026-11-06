@@ -4,56 +4,41 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Ma-PaLABA - About Us</title>
-        
-        <!-- Core Application Stylesheet -->
         <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     </head>
-
     <body class="home-page">
-
-        <!-- GLOBAL NAVIGATION (Public Header)          -->
+        <!-- GLOBAL NAVIGATION -->
         <header>
             <div class="logo">
                 <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Ma-PaLABA" class="logo-img">
                 <span>Ma-PaLABA</span>
             </div>
-
             <div class="header-right">
-                <!-- Main Routing Navigation -->
                 <nav>
                     <a href="{{ url_for('index') }}" title="Home">
                         <img src="{{ url_for('static', filename='images/home.png') }}" alt="Home" class="nav-icon">
                     </a>
-                    <!-- NOTE: Requires an '@app.route('/about')' in routes.py -->
                     <a href="{{ url_for('about') }}" class="active" title="About Us">
                         <img src="{{ url_for('static', filename='images/about_us.png') }}" alt="About Us" class="nav-icon">
                     </a>
-                    <!-- NOTE: Requires an '@app.route('/contact')' in routes.py -->
                     <a href="{{ url_for('contact') }}" title="Contact Us">
                         <img src="{{ url_for('static', filename='images/contact-mail.png') }}" alt="Contact" class="nav-icon">
                     </a>
                 </nav>
-
                 <div class="profile-wrap">
                     <button class="profile-btn" id="profileBtn" aria-label="Profile" aria-expanded="false">
                         <img src="{{ url_for('static', filename='images/profile.png') }}" alt="Profile" class="profile-icon">
                     </button>
-
-                    <!-- --- SESSION STATE: Dynamic Profile Handling --- -->
                     <div class="profile-dropdown" id="profileDropdown" hidden>
                         <div class="profile-info">
                             {% if session.get('user_id') %}
-                                <!-- Authenticated State -->
                                 <strong id="profileName">{{ session.get('first_name') }} {{ session.get('last_name') }}</strong>
                                 <small id="profileRole">{{ session.get('role') }}</small>
                             {% else %}
-                                <!-- Unauthenticated / Guest State -->
                                 <strong id="profileName">Guest User</strong>
                                 <small id="profileRole">Not Logged In</small>
                             {% endif %}
                         </div>
-                        
-                        <!-- Conditional Action Button -->
                         {% if session.get('user_id') %}
                             <a href="{{ url_for('logout') }}" class="profile-logout" id="logoutBtn">Logout</a>
                         {% else %}
@@ -65,7 +50,6 @@
         </header>
 
         <main class="home-main">
-
             <!-- BRANDING HERO SECTION -->
             <section class="about-hero">
                 <span class="hero-badge">About Us</span>
@@ -76,7 +60,7 @@
                 </p>
             </section>
 
-            <!-- CORE VALUE PROPOSITIONS (About Grid) -->
+            <!-- CORE VALUE PROPOSITIONS -->
             <section class="about-section">
                 <div class="about-grid">
                     <div class="about-card">
@@ -128,7 +112,7 @@
                 </div>
             </section>
 
-            <!-- COMPETITIVE ADVANTAGES (Why Choose Us) -->
+            <!-- COMPETITIVE ADVANTAGES -->
             <section class="why-section">
                 <div class="section-header">
                     <h2>Why Choose Us?</h2>
@@ -141,19 +125,16 @@
                         <h4>Affordable Prices</h4>
                         <p>Fair rates without compromising quality.</p>
                     </div>
-
                     <div class="why-card">
                         <div class="why-number">02</div>
                         <h4>Eco-Friendly</h4>
                         <p>We use cleaning products that are safe for the planet.</p>
                     </div>
-
                     <div class="why-card">
                         <div class="why-number">03</div>
                         <h4>Trusted by Many</h4>
                         <p>Serving our community with a smile for years.</p>
                     </div>
-
                     <div class="why-card">
                         <div class="why-number">04</div>
                         <h4>Pickup &amp; Delivery</h4>
@@ -162,12 +143,11 @@
                 </div>
             </section>
 
-            <!-- CALL TO ACTION (Routing to Auth Modules)   -->
+            <!-- CALL TO ACTION -->
             <section class="cta-section">
                 <div class="cta-card">
                     <h2>Ready to experience Ma-PaLABA?</h2>
                     <p>Login or register to start managing your orders.</p>
-
                     <div class="hero-buttons" style="justify-content:center;">
                         <a href="{{ url_for('login') }}" class="btn-primary" id="loginBtnHero">
                             <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
@@ -175,7 +155,6 @@
                             </svg>
                             Login
                         </a>
-
                         <a href="{{ url_for('register') }}" class="btn-secondary" id="registerBtnHero">
                             <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
                                 <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
@@ -185,16 +164,13 @@
                     </div>
                 </div>
             </section>
-
         </main>
 
-        <!-- SYSTEM FOOTER -->
         <footer>
             <p>© 2026 Ma-PaLABA Laundry Shop. All rights reserved.</p>
         </footer>
 
-        <!-- Core Application Logic Script -->
-        <script src="{{ url_for('static', filename='script.js') }}"></script>
-
+        <!-- BUG FIX: Updated script source path -->
+        <script src="{{ url_for('static', filename='js/script.js') }}"></script>
     </body>
 </html>

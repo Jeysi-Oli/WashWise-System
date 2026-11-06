@@ -4,22 +4,16 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Ma-PaLABA - Contact Us</title>
-        
-        <!-- Core Application Stylesheet -->
         <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     </head>
-
     <body class="home-page">
-
-        <!-- GLOBAL NAVIGATION (Public Header) -->
+        <!-- GLOBAL NAVIGATION -->
         <header>
             <div class="logo">
                 <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Ma-PaLABA" class="logo-img">
                 <span>Ma-PaLABA</span>
             </div>
-
             <div class="header-right">
-                <!-- Main Routing Navigation -->
                 <nav>
                     <a href="{{ url_for('index') }}" title="Home">
                         <img src="{{ url_for('static', filename='images/home.png') }}" alt="Home" class="nav-icon">
@@ -31,27 +25,20 @@
                         <img src="{{ url_for('static', filename='images/contact-mail.png') }}" alt="Contact" class="nav-icon">
                     </a>
                 </nav>
-
                 <div class="profile-wrap">
                     <button class="profile-btn" id="profileBtn" aria-label="Profile" aria-expanded="false">
                         <img src="{{ url_for('static', filename='images/profile.png') }}" alt="Profile" class="profile-icon">
                     </button>
-
-                    <!-- --- SESSION STATE: Dynamic Profile Handling --- -->
                     <div class="profile-dropdown" id="profileDropdown" hidden>
                         <div class="profile-info">
                             {% if session.get('user_id') %}
-                                <!-- Authenticated State -->
                                 <strong id="profileName">{{ session.get('first_name') }} {{ session.get('last_name') }}</strong>
                                 <small id="profileRole">{{ session.get('role') }}</small>
                             {% else %}
-                                <!-- Unauthenticated / Guest State -->
                                 <strong id="profileName">Guest User</strong>
                                 <small id="profileRole">Not Logged In</small>
                             {% endif %}
                         </div>
-                        
-                        <!-- Conditional Action Button -->
                         {% if session.get('user_id') %}
                             <a href="{{ url_for('logout') }}" class="profile-logout" id="logoutBtn">Logout</a>
                         {% else %}
@@ -63,7 +50,6 @@
         </header>
 
         <main class="home-main">
-
             <!-- CONTACT HERO SECTION -->
             <section class="about-hero">
                 <span class="hero-badge">Get in Touch</span>
@@ -86,7 +72,6 @@
                         <h4>Email</h4>
                         <p>mapalaba@laundry.com</p>
                     </div>
-
                     <div class="contact-card">
                         <div class="contact-icon">
                             <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
@@ -96,7 +81,6 @@
                         <h4>Phone</h4>
                         <p>+63 912 345 6789</p>
                     </div>
-
                     <div class="contact-card">
                         <div class="contact-icon">
                             <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
@@ -114,8 +98,6 @@
                 <div class="story-card">
                     <h2>Send us a message</h2>
                     <p>Fill up the form and we'll get back to you as soon as possible.</p>
-
-                    <!-- Client-side form handler (Requires JS logic in script.js) -->
                     <form id="contactForm" style="margin-top:20px;">
                         <label for="contactName">Full Name</label>
                         <input type="text" id="contactName" placeholder="Enter your name">
@@ -133,8 +115,6 @@
                             Send Message
                         </button>
                     </form>
-
-                    <!-- Inquiry Feedback Message -->
                     <p id="contactFormMessage" style="margin-top:15px; font-weight:bold; text-align:center; color:#16a34a;"></p>
                 </div>
             </section>
@@ -145,26 +125,22 @@
                     <h2>Business Hours</h2>
                     <p>When you can visit us</p>
                 </div>
-
                 <div class="why-grid">
                     <div class="why-card">
                         <div class="why-number">MON - FRI</div>
                         <h4>8:00 AM – 8:00 PM</h4>
                         <p>Regular business days</p>
                     </div>
-
                     <div class="why-card">
                         <div class="why-number">SAT</div>
                         <h4>8:00 AM – 6:00 PM</h4>
                         <p>Weekend service</p>
                     </div>
-
                     <div class="why-card">
                         <div class="why-number">SUN</div>
                         <h4>10:00 AM – 4:00 PM</h4>
                         <p>Limited hours</p>
                     </div>
-
                     <div class="why-card">
                         <div class="why-number">HOLIDAYS</div>
                         <h4>Closed</h4>
@@ -172,16 +148,13 @@
                     </div>
                 </div>
             </section>
-
         </main>
 
-        <!-- SYSTEM FOOTER -->
         <footer>
             <p>© 2026 Ma-PaLABA Laundry Shop. All rights reserved.</p>
         </footer>
 
-        <!-- Core Application Logic Script -->
-        <script src="{{ url_for('static', filename='script.js') }}"></script>
-
+        <!-- BUG FIX: Updated script source path -->
+        <script src="{{ url_for('static', filename='js/script.js') }}"></script>
     </body>
 </html>
