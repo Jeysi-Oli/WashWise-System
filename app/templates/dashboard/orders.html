@@ -4,114 +4,64 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Orders</title>
-        
         <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     </head>
-
-    <!-- Idinagdag ang dashboard-layout para mag-side-by-side -->
     <body class="dashboard-layout">
-
         <!-- LEFT SIDEBAR -->
         <aside class="sidebar">
             <div class="sidebar-header">
                 <div class="logo">
-                    <img
-                        src="{{ url_for('static', filename='images/logo.png') }}"
-                        alt="Ma-PaLABA"
-                        class="logo-img"
-                    />
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Ma-PaLABA" class="logo-img" />
                     <span>Ma-PaLABA</span>
                 </div>
             </div>
-
             <nav class="sidebar-nav">
                 <a href="{{ url_for('index') }}" title="Dashboard">
-                    <img
-                        src="{{ url_for('static', filename='images/dashboard.png') }}"
-                        alt="Dashboard"
-                        class="nav-icon"
-                    />
+                    <img src="{{ url_for('static', filename='images/dashboard.png') }}" alt="Dashboard" class="nav-icon" />
                     <span>Dashboard</span>
                 </a>
                 <a href="{{ url_for('customer') }}" title="Customer">
-                    <img
-                        src="{{ url_for('static', filename='images/customer-service.png') }}"
-                        alt="Customer"
-                        class="nav-icon"
-                    />
+                    <img src="{{ url_for('static', filename='images/customer-service.png') }}" alt="Customer" class="nav-icon" />
                     <span>Customer</span>
                 </a>
                 <a href="{{ url_for('services') }}" title="Services">
-                    <img
-                        src="{{ url_for('static', filename='images/services.png') }}"
-                        alt="Services"
-                        class="nav-icon"
-                    />
+                    <img src="{{ url_for('static', filename='images/services.png') }}" alt="Services" class="nav-icon" />
                     <span>Services</span>
                 </a>
                 <a href="{{ url_for('orders') }}" class="active" title="Orders">
-                    <img
-                        src="{{ url_for('static', filename='images/order.png') }}"
-                        alt="Orders"
-                        class="nav-icon"
-                    />
+                    <img src="{{ url_for('static', filename='images/order.png') }}" alt="Orders" class="nav-icon" />
                     <span>Orders</span>
                 </a>
                 <a href="{{ url_for('payments') }}" title="Payments">
-                    <img
-                        src="{{ url_for('static', filename='images/payment.png') }}"
-                        alt="Payments"
-                        class="nav-icon"
-                    />
+                    <img src="{{ url_for('static', filename='images/payment.png') }}" alt="Payments" class="nav-icon" />
                     <span>Payments</span>
                 </a>
             </nav>
-
             <div class="sidebar-footer">
                 <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
-                    <img
-                        src="{{ url_for('static', filename='images/power-off.png') }}"
-                        alt="Logout"
-                        class="profile-icon"
-                    />
-                    <div class="profile-info">
-                        <strong>Logout</strong>
-                    </div>
+                    <img src="{{ url_for('static', filename='images/power-off.png') }}" alt="Logout" class="profile-icon" />
+                    <div class="profile-info"><strong>Logout</strong></div>
                 </a>
             </div>
         </aside>
 
         <!-- RIGHT MAIN CONTENT -->
         <div class="main-content">
-            <!-- HEADER -->
             <header>
                 <div class="header-left">
                     <h2>Orders</h2>
                 </div>
                 <div class="header-right">
                     <!-- NOTIFICATION SYSTEM -->
-                    <div class="notif-icon">
-                        <button
-                            class="notif-btn"
-                            id="notifBtn"
-                            aria-label="View notifications"
-                            aria-expanded="false"
-                        >
-                            <img
-                                src="{{ url_for('static', filename='images/notification.png') }}"
-                                alt="Notifications"
-                                class="notif-icon"
-                            />
+                    <div class="notif-wrap" id="notifWrap">
+                        <button class="notif-btn" id="notifBtn" aria-label="View notifications" aria-expanded="false">
+                            <img src="{{ url_for('static', filename='images/notification.png') }}" alt="Notifications" class="notif-icon" />
                             <span class="notif-badge" id="notifBadge" hidden>0</span>
                         </button>
-
-                        <!-- Interactive Notification Dropdown Panel -->
-                        <div class="notif-dropdown" id="notifDropdown">
+                        <div class="notif-dropdown" id="notifDropdown" hidden>
                             <div class="notif-header">
                                 <h3>Notifications</h3>
-                                <button class="notif-clear" id="notifClear">
-                                    Clear
-                                </button>
+                                <button class="notif-clear" id="notifClear">Clear</button>
                             </div>
                             <div class="notif-list" id="notifList">
                                 <p class="notif-empty">No notifications yet.</p>
@@ -121,112 +71,83 @@
                 </div>
             </header>
 
-            <!-- ORDER MANAGEMENT WORKSPACE -->
             <main class="page">
                 <div class="page-header">
                     <p>Create new orders and track their status.</p>
                 </div>
 
-                <!-- DATA ENTRY: New Transaction Initialization -->
+                <!-- SYSTEM NOTIFICATIONS -->
+                {% with messages = get_flashed_messages(with_categories=true) %} 
+                    {% if messages %} 
+                        {% for category, message in messages %}
+                            <div style="padding: 12px 16px; margin-bottom: 20px; border-radius: 8px; font-weight: 600; font-size: 14px; 
+                                        {% if category == 'error' %} background-color: rgba(239,111,108,0.1); color: #e04f4c; border: 1px solid rgba(239,111,108,0.3);
+                                        {% else %} background-color: rgba(42,157,143,0.1); color: #1e7a70; border: 1px solid rgba(42,157,143,0.3); {% endif %}">
+                                {{ message }}
+                            </div>
+                        {% endfor %} 
+                    {% endif %} 
+                {% endwith %}
+
+                <!-- NEW ORDER FORM -->
                 <div class="analytics-panel">
                     <div class="panel-header">
                         <h3>New Order</h3>
                     </div>
                     
-                    <!-- Form payload submits to the /orders POST endpoint in routes.py -->
-                    <form
-                        action="{{ url_for('orders') }}"
-                        method="POST"
-                        style="display: grid; gap: 15px; margin-top: 20px"
-                    >
-                        <!-- Relational Binding: Customer Selection -->
-                        <div>
-                            <label for="customer_id">Select Customer</label>
-                            <select name="customer_id" id="customer_id" required>
-                                <option value="">-- Choose a Customer --</option>
-                                {% for c in customers %}
-                                <option value="{{ c.customer_id }}">
-                                    {{ c.last_name }}, {{ c.first_name }}
-                                </option>
-                                {% endfor %}
-                            </select>
+                    <form action="{{ url_for('orders') }}" method="POST" style="margin-top: 20px">
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 1;">
+                                <label for="customer_id">Select Customer</label>
+                                <select name="customer_id" id="customer_id" required>
+                                    <option value="">-- Choose a Customer --</option>
+                                    {% for c in customers %}
+                                    <option value="{{ c.customer_id }}">{{ c.last_name }}, {{ c.first_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label for="service_id">Laundry Service</label>
+                                <select name="service_id" id="service_id" required onchange="calculateTotal()">
+                                    <option value="" data-price="0">-- Choose a Service --</option>
+                                    {% for s in services %}
+                                    <option value="{{ s.service_id }}" data-price="{{ s.price_per_kg }}">
+                                        {{ s.service_name }} - ₱{{ "%.2f" | format(s.price_per_kg) }}/kg
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
                         </div>
 
-                        <!-- Operational Parameter: Service Type -->
-                        <div>
-                            <label for="service_id">Laundry Service</label>
-                            <select
-                                name="service_id"
-                                id="service_id"
-                                required
-                                onchange="calculateTotal()"
-                            >
-                                <option value="" data-price="0">
-                                    -- Choose a Service --
-                                </option>
-                                {% for s in services %}
-                                <option
-                                    value="{{ s.service_id }}"
-                                    data-price="{{ s.price_per_kg }}"
-                                >
-                                    {{ s.service_name }} - ₱{{ "%.2f" | format(s.price_per_kg) }}/kg
-                                </option>
-                                {% endfor %}
-                            </select>
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 1;">
+                                <label for="weight_kg">Weight (kg)</label>
+                                <input type="number" name="weight_kg" id="weight_kg" min="1" step="0.5" placeholder="Enter weight in kg" required oninput="calculateTotal()" />
+                            </div>
+                            <div class="form-group" style="flex: 1.5;">
+                                <label for="notes">Special Instructions (Optional)</label>
+                                <input type="text" name="notes" id="notes" placeholder="e.g. Use fabric softener, delicate wash" />
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label for="total_amount">Total Price (₱)</label>
+                                <input type="text" name="total_amount" id="total_amount" readonly placeholder="Auto-calculated" style="background-color: rgba(42,157,143,0.1); color: #1e7a70; font-weight: bold; border-color: rgba(42,157,143,0.3);" />
+                            </div>
                         </div>
 
-                        <!-- Operational Parameter: Physical Weight -->
-                        <div>
-                            <label for="weight_kg">Weight (kg)</label>
-                            <input
-                                type="number"
-                                name="weight_kg"
-                                id="weight_kg"
-                                min="1"
-                                step="0.5"
-                                placeholder="Enter weight in kg"
-                                required
-                                oninput="calculateTotal()"
-                            />
-                        </div>
-
-                        <!-- Optional Feature: Pickup Date -->
-                        <div>
-                            <label for="pickup">Pickup Date (Optional)</label>
-                            <input type="date" id="pickup" name="pickup" />
-                        </div>
-
-                        <!-- Financial Output: Computed Transaction Total -->
-                        <div>
-                            <label for="total_amount">Total Price (₱)</label>
-                            <input
-                                type="text"
-                                name="total_amount"
-                                id="total_amount"
-                                readonly
-                                placeholder="Auto-calculates based on weight"
-                                style="background: #e9ecef; font-weight: bold;"
-                            />
-                        </div>
-
-                        <!-- Submission Trigger -->
-                        <button type="submit" style="width: 200px; margin-top: 10px;">
-                            Place Order
-                        </button>
+                        <button type="submit" style="width: 200px; margin-top: 10px;">Place Order</button>
                     </form>
                 </div>
 
-                <!-- DATA PRESENTATION: Historical Order Ledger -->
+                <!-- ORDER LIST -->
                 <div class="analytics-panel" style="margin-top: 25px">
                     <div class="panel-header">
                         <h3>Order List</h3>
                     </div>
-
-                    <div class="table-wrap" style="margin-top: 20px">
+                    <div class="table-wrap">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Order ID</th>
+                                    <th>Order Number</th>
                                     <th>Customer</th>
                                     <th>Service</th>
                                     <th>Weight</th>
@@ -238,46 +159,23 @@
                             <tbody>
                                 {% for order in orders %}
                                 <tr>
-                                    <td style="font-weight: bold;">
-                                        ORD-{{ order.order_id }}
-                                    </td>
+                                    <td style="font-weight: bold; color: #2a9d8f;">{{ order.order_number }}</td>
+                                    <td style="font-weight: 500;">{{ order.first_name }} {{ order.last_name }}</td>
+                                    <td>{{ order.service_name }}</td>
+                                    <td>{{ order.weight_kg }} kg</td>
+                                    <td style="font-weight: bold; color: #1e3a3a;">₱{{ "%.2f" | format(order.total_amount) }}</td>
                                     <td>
-                                        {{ order.first_name }} {{ order.last_name }}
-                                    </td>
-                                    <td>
-                                        {{ order.service_name }}
-                                    </td>
-                                    <td>
-                                        {{ order.weight_kg }} kg
-                                    </td>
-                                    <td style="font-weight: bold; color: #2a9d8f;">
-                                        ₱{{ "%.2f" | format(order.total_amount) }}
-                                    </td>
-                                    <td>
-                                        <span
-                                            style="
-                                                background: rgba(42, 157, 143, 0.15);
-                                                color: #1e7a70;
-                                                padding: 4px 8px;
-                                                border-radius: 4px;
-                                                font-size: 12px;
-                                                font-weight: bold;
-                                            "
-                                        >
+                                        <span style="background: rgba(42, 157, 143, 0.15); color: #1e7a70; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">
                                             {{ order.status | upper }}
                                         </span>
                                     </td>
                                     <td>
-                                        <button style="padding: 6px 12px; font-size: 12px; margin: 0;">
-                                            Update
-                                        </button>
+                                        <button style="padding: 6px 12px; font-size: 12px; margin: 0; box-shadow: none;">Update</button>
                                     </td>
                                 </tr>
                                 {% else %}
                                 <tr>
-                                    <td colspan="7" style="padding: 20px; text-align: center; color: #666;">
-                                        No orders placed yet.
-                                    </td>
+                                    <td colspan="7" style="padding: 24px; text-align: center; color: #5f7a78; font-style: italic;">No orders placed yet.</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -285,7 +183,7 @@
                     </div>
                 </div>
 
-                <!-- CLIENT-SIDE LOGIC: Financial Calculation Engine -->
+                <!-- CLIENT-SIDE LOGIC -->
                 <script>
                     function calculateTotal() {
                         const serviceSelect = document.getElementById('service_id');
@@ -302,13 +200,10 @@
                 </script>
             </main>
 
-            <!-- SYSTEM FOOTER -->
             <footer>
                 <p>© 2026 WashWise Laundry Management System</p>
             </footer>
         </div>
-
-        <!-- Core Application Logic Script -->
-        <script src="{{ url_for('static', filename='script.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/script.js') }}"></script>
     </body>
 </html>

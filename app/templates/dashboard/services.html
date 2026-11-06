@@ -8,7 +8,7 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     </head>
 
-    <!-- Idinagdag ang dashboard-layout para maging side-by-side -->
+    <!-- Uses dashboard-layout for flex side-by-side rendering -->
     <body class="dashboard-layout">
 
         <!-- LEFT SIDEBAR -->
@@ -90,7 +90,7 @@
                 </div>
                 <div class="header-right">
                     <!-- NOTIFICATION SYSTEM -->
-                    <div class="notif-icon">
+                    <div class="notif-wrap" id="notifWrap">
                         <button
                             class="notif-btn"
                             id="notifBtn"
@@ -106,7 +106,7 @@
                         </button>
 
                         <!-- Interactive Notification Dropdown Panel -->
-                        <div class="notif-dropdown" id="notifDropdown" hidden>
+                        <div class="notif-dropdown" id="notifDropdown">
                             <div class="notif-header">
                                 <h3>Notifications</h3>
                                 <button class="notif-clear" id="notifClear">
@@ -182,15 +182,15 @@
                 </div>
 
                 <!-- CLIENT-SIDE STATE: Selected Service Preview -->
-                <div class="selected-service" id="selectedBox" hidden style="max-width: 800px; margin: 30px auto;">
+                <div class="selected-service analytics-panel" id="selectedBox" hidden style="max-width: 800px; margin: 30px auto; text-align: center;">
                     <h2>Selected Service</h2>
-                    <p>
-                        <strong id="selectedName"></strong> -
-                        <span id="selectedPrice"></span>
+                    <p style="font-size: 18px; margin: 15px 0;">
+                        <strong id="selectedName" style="color: #2a9d8f;"></strong> -
+                        <span id="selectedPrice" style="font-weight: bold;"></span>
                     </p>
-                    <p style="margin-top: 10px">
+                    <p style="margin-top: 10px; color: #5f7a78;">
                         Next:
-                        <a href="{{ url_for('orders') }}">create an order</a> with
+                        <a href="{{ url_for('orders') }}" style="color: #1e7a70; font-weight: bold; text-decoration: underline;">create an order</a> with
                         this service.
                     </p>
                 </div>
@@ -206,13 +206,16 @@
         
         <!-- COMPONENT 1: Service Confirmation Modal -->
         <div class="confirm-overlay" id="confirmOverlay" hidden>
-            <div class="confirm-box">
-                <div class="confirm-icon">?</div>
-                <h3>Confirm Service</h3>
-                <p>Are you sure you want to select this service?</p>
-                <p class="confirm-detail" id="confirmDetail"></p>
+            <div class="confirm-box modal-box">
+                <div class="modal-header" style="justify-content: center; background: rgba(42, 157, 143, 0.1);">
+                    <h2 style="color: #1e7a70;">Confirm Service</h2>
+                </div>
+                <div class="modal-body" style="text-align: center;">
+                    <p style="font-size: 16px; margin-bottom: 10px;">Are you sure you want to select this service?</p>
+                    <p class="confirm-detail" id="confirmDetail" style="font-size: 18px; font-weight: bold; color: #2a9d8f;"></p>
+                </div>
 
-                <div class="confirm-buttons">
+                <div class="modal-footer">
                     <button type="button" class="btn-cancel" id="confirmNo">
                         No
                     </button>
@@ -245,11 +248,11 @@
                 <div class="modal-body">
                     <p class="modal-service">
                         <strong>Service:</strong>
-                        <span id="modalServiceName"></span>
+                        <span id="modalServiceName" style="color: #2a9d8f; font-weight: bold;"></span>
                     </p>
                     <p class="modal-service">
                         <strong>Rate:</strong>
-                        <span id="modalServiceRate"></span>
+                        <span id="modalServiceRate" style="color: #1e3a3a; font-weight: bold;"></span>
                     </p>
 
                     <label for="modalWeight">Weight (kg)</label>
@@ -281,6 +284,6 @@
         </div>
 
         <!-- Core Application Logic Script -->
-        <script src="{{ url_for('static', filename='script.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/script.js') }}"></script>
     </body>
 </html>
