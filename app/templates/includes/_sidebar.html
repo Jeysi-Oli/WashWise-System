@@ -1,0 +1,74 @@
+<!--
+==============================================================================
+COMPONENT: _sidebar.html
+DESCRIPTION: Reusable Left Navigation Drawer
+==============================================================================
+-->
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <div class="logo">
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt="Ma-PaLABA"
+                class="logo-img"
+            />
+            <span>Ma-PaLABA</span>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="{{ url_for('dashboard') }}" class="{% if active_page == 'dashboard' %}active{% endif %}" title="Dashboard">
+            <img
+                src="{{ url_for('static', filename='images/dashboard.png') }}"
+                alt="Dashboard"
+                class="nav-icon"
+            />
+            <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('customer') }}" class="{% if active_page == 'customer' %}active{% endif %}" title="Customer">
+            <img
+                src="{{ url_for('static', filename='images/customer-service.png') }}"
+                alt="Customer"
+                class="nav-icon"
+            />
+            <span>Customer</span>
+        </a>
+        <a href="{{ url_for('services') }}" class="{% if active_page == 'services' %}active{% endif %}" title="Services">
+            <img
+                src="{{ url_for('static', filename='images/services.png') }}"
+                alt="Services"
+                class="nav-icon"
+            />
+            <span>Services</span>
+        </a>
+        <a href="{{ url_for('orders') }}" class="{% if active_page == 'orders' %}active{% endif %}" title="Orders">
+            <img
+                src="{{ url_for('static', filename='images/order.png') }}"
+                alt="Orders"
+                class="nav-icon"
+            />
+            <span>Orders</span>
+        </a>
+        <a href="{{ url_for('payments') }}" class="{% if active_page == 'payments' %}active{% endif %}" title="Payments">
+            <img
+                src="{{ url_for('static', filename='images/payment.png') }}"
+                alt="Payments"
+                class="nav-icon"
+            />
+            <span>Payments</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
+            <img
+                src="{{ url_for('static', filename='images/power-off.png') }}"
+                alt="Logout"
+                class="profile-icon"
+            />
+            <div class="profile-info">
+                <strong>Logout</strong>
+            </div>
+        </a>
+    </div>
+</aside>
