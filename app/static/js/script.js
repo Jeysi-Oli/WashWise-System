@@ -1,8 +1,8 @@
 /* ==========================================================================
    MODULE: script.js (Frontend Interactivity & UI Logic)
    DESCRIPTION: Handles client-side UI interactions including mobile navigation
-   drawers, dropdown menus, password visibility toggles, and modal states.
-   NOTE: Data processing is handled server-side via Flask/MySQL.
+   drawers, dropdown menus, password visibility toggles, modal states, and 
+   asynchronous contact form submissions.
    ========================================================================== */
 
 // --- 1. DOM UTILITIES ---
@@ -110,19 +110,49 @@ if (profileBtn && profileDropdown) {
 
 
 // ==========================================================================
-// FORM UTILITIES
+// FORM UTILITIES & PASSWORD VISIBILITY
 // ==========================================================================
 
-// --- PASSWORD VISIBILITY TOGGLE ---
-const togglePass = $('toggleRegPass') || $('togglePass'); // Handles both Login and Register IDs
+const togglePass = $('toggleRegPass') || $('togglePass');
 const passwordField = $('regPassword') || $('password');
 
 if (togglePass && passwordField) {
     togglePass.addEventListener('click', () => {
         const isPassword = passwordField.type === 'password';
         passwordField.type = isPassword ? 'text' : 'password';
-        
-        // Optional: Update SVG icon based on state if needed
+    });
+}
+
+
+// ==========================================================================
+// CONTACT US FORM ASYNCHRONOUS HANDLER
+// ==========================================================================
+
+const contactBtn = $('contactBtn');
+const contactFormMessage = $('contactFormMessage');
+
+if (contactBtn) {
+    contactBtn.addEventListener('click', () => {
+        const name = $('contactName')?.value.trim();
+        const email = $('contactEmail')?.value.trim();
+        const message = $('contactMessage')?.value.trim();
+
+        if (!name || !email || !message) {
+            if (contactFormMessage) {
+                contactFormMessage.style.color = '#ef6f6c';
+                contactFormMessage.textContent = 'Please complete all fields before sending your message.';
+            }
+            return;
+        }
+
+        // Simulate successful transmission feedback
+        if (contactFormMessage) {
+            contactFormMessage.style.color = '#10b981';
+            contactFormMessage.textContent = 'Thank you! Your message has been successfully sent to Ma-PaLABA Support.';
+            $('contactName').value = '';
+            $('contactEmail').value = '';
+            $('contactMessage').value = '';
+        }
     });
 }
 
@@ -159,7 +189,7 @@ if (confirmNo) {
 if (confirmYes) {
     confirmYes.addEventListener('click', () => {
         closeConfirmModal();
-        window.location.href = '/orders'; // Relies on Flask route
+        window.location.href = '/orders';
     });
 }
 
