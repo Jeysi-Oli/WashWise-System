@@ -1,16 +1,7 @@
-/* ==========================================================================
-   MODULE: script.js (Frontend Interactivity & UI Logic)
-   DESCRIPTION: Handles client-side UI interactions including mobile navigation
-   drawers, dropdown menus, password visibility toggles, modal states, and 
-   asynchronous contact form submissions.
-   ========================================================================== */
-
 // --- 1. DOM UTILITIES ---
 const $ = (id) => document.getElementById(id);
 
-// ==========================================================================
 // NAVIGATION & DRAWER SYSTEM
-// ==========================================================================
 
 const hamburger = $('hamburgerBtn');
 const drawer = $('drawer');
@@ -44,9 +35,7 @@ if (hamburger && drawer && overlay && closeBtn) {
 }
 
 
-// ==========================================================================
 // DROPDOWN MENUS (Notifications & Profile)
-// ==========================================================================
 
 // --- NOTIFICATION BELL ---
 const notifBtn = $('notifBtn');
@@ -109,9 +98,7 @@ if (profileBtn && profileDropdown) {
 }
 
 
-// ==========================================================================
 // FORM UTILITIES & PASSWORD VISIBILITY
-// ==========================================================================
 
 const togglePass = $('toggleRegPass') || $('togglePass');
 const passwordField = $('regPassword') || $('password');
@@ -124,9 +111,7 @@ if (togglePass && passwordField) {
 }
 
 
-// ==========================================================================
 // CONTACT US FORM ASYNCHRONOUS HANDLER
-// ==========================================================================
 
 const contactBtn = $('contactBtn');
 const contactFormMessage = $('contactFormMessage');
@@ -157,9 +142,10 @@ if (contactBtn) {
 }
 
 
-// ==========================================================================
 // MODAL MANAGEMENT (Service Confirmation)
-// ==========================================================================
+
+// Ang logic na ito ay para sa "Services" page kung saan may "Select" button.
+// Kung wala nang confirmOverlay sa HTML, hindi na ito mag-e-error dahil sa "if" checks.
 
 const confirmOverlay = $('confirmOverlay');
 const confirmNo = $('confirmNo');
