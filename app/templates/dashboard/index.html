@@ -66,16 +66,17 @@
                 </a>
             </nav>
 
+            <!-- FIXED SIDEBAR FOOTER (Simpleng Logout) -->
             <div class="sidebar-footer">
+                <div class="user-logout-row">
+
                 <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
                     <img
                         src="{{ url_for('static', filename='images/power-off.png') }}"
                         alt="Logout"
                         class="logout-icon"
                     />
-                    <div class="profile-info">
-                        <strong>Logout</strong>
-                    </div>
+                    <span class="logout-text">Logout</span>
                 </a>
             </div>
         </aside>
@@ -83,8 +84,10 @@
         <div class="main-content">
             <header>
                 <div class="header-left">
-                    <h2>Dashboard</h2>
+                    <h2>Welcome back, Admin!</h2>
+                    <p>Here's what's happening in your laundry shop today.</p>
                 </div>
+                
                 <div class="header-right">
                     <!-- NEW ORDER BUTTON -->
                     <a href="{{ url_for('orders') }}" class="btn-new-order">
@@ -94,7 +97,7 @@
                         <span>New Order</span>
                     </a>
 
-                    <!-- --- NOTIFICATION SYSTEM --- -->
+                    <!-- NOTIFICATION SYSTEM -->
                     <div class="notif-wrap" id="notifWrap">
                         <button
                             class="notif-btn"
@@ -110,13 +113,10 @@
                             <span class="notif-badge" id="notifBadge" hidden>0</span>
                         </button>
 
-                        <!-- Interactive Notification Dropdown Panel -->
                         <div class="notif-dropdown" id="notifDropdown">
                             <div class="notif-header">
                                 <h3>Notifications</h3>
-                                <button class="notif-clear" id="notifClear">
-                                    Clear
-                                </button>
+                                <button class="notif-clear" id="notifClear">Clear</button>
                             </div>
                             <div class="notif-list" id="notifList">
                                 <p class="notif-empty">No notifications yet.</p>
@@ -220,7 +220,7 @@
                         </div>
                     </div>
 
-                    <!-- MACHINE STATUS (Bagong Design) -->
+                    <!-- MACHINE STATUS -->
                     <div class="analytics-panel progress-panel">
                         <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; text-align: left;">
                             <h3 style="margin: 0;">Machine Status</h3>
