@@ -3312,3 +3312,14 @@ body.ww-landing-3d a:focus-visible {
         transition: none;
     }
 }
+
+/* DASHBOARD RESPONSIVE FIXES */
+@media (max-width: 900px) {
+    #hamburgerBtn {
+        display: block !important;
+    }
+    #headerDate {
+        display: none !important;
+    }
+}
+
