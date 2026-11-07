@@ -2173,3 +2173,1142 @@ body.landing-page::after {
         font-size: 20px;
     }
 }
+
+/* ==========================================================================
+   WASHWISE LANDING PAGE STYLES
+   Paste this into static/css/style.css (replace the old landing page styles).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. COLORS & SHARED STYLES
+   Change a color here and it updates everywhere on the page.
+   -------------------------------------------------------------------------- */
+:root {
+    --ww-bg-top: #eef8f6;
+    --ww-bg-mid: #d6efe9;
+    --ww-bg-bot: #bce3dc;
+    --ww-ink: #102a2a;
+    --ww-muted: #4e6e6c;
+    --ww-primary: #2a9d8f;
+    --ww-primary-dark: #1b6b61;
+    --ww-glass: rgba(255, 255, 255, 0.52);
+    --ww-glass-strong: rgba(255, 255, 255, 0.72);
+    --ww-glass-border: rgba(255, 255, 255, 0.88);
+    --ww-shadow-3d:
+        0 24px 48px -12px rgba(16, 68, 62, 0.14),
+        0 4px 12px -2px rgba(16, 68, 62, 0.06),
+        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 0 rgba(42, 157, 143, 0.15);
+}
+
+/* Smooth scrolling when a menu link is clicked.
+   The top padding keeps each section 110px below the top, so the menu bar never covers it. */
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 110px;
+}
+
+/* Page background and default text style */
+body.ww-landing-3d {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    background:
+        radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 42%),
+        radial-gradient(circle at 15% 65%, rgba(42, 157, 143, 0.22) 0%, transparent 48%),
+        linear-gradient(160deg, var(--ww-bg-top) 0%, var(--ww-bg-mid) 48%, var(--ww-bg-bot) 100%);
+    background-attachment: fixed;
+    color: var(--ww-ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* Makes widths and padding behave predictably on this page */
+body.ww-landing-3d *,
+body.ww-landing-3d *::before,
+body.ww-landing-3d *::after {
+    box-sizing: border-box;
+}
+
+/* Accessibility: visible outline when using the keyboard (Tab key) */
+body.ww-landing-3d a:focus-visible {
+    outline: 3px solid var(--ww-primary);
+    outline-offset: 3px;
+}
+
+/* Accessibility: "Skip to main content" link, only visible when focused */
+.skip-link {
+    position: fixed;
+    top: -60px;
+    left: 16px;
+    z-index: 2000;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--ww-primary-dark);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+    top: 16px;
+}
+
+/* --------------------------------------------------------------------------
+   2. BACKGROUND DECORATION
+   Soft floating bubbles behind the page.
+   -------------------------------------------------------------------------- */
+.ambient-scene {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(2px);
+    animation: orbFloat 10s ease-in-out infinite;
+}
+
+.orb-1 {
+    width: 340px;
+    height: 340px;
+    top: -90px;
+    left: -80px;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(158, 222, 212, 0.45) 70%, transparent);
+    box-shadow: inset -20px -20px 40px rgba(42, 157, 143, 0.18);
+}
+
+.orb-2 {
+    width: 110px;
+    height: 110px;
+    top: 52%;
+    left: 6%;
+    background: radial-gradient(circle at 28% 28%, #ffffff, #88d4c8 65%, #2a9d8f 100%);
+    box-shadow: 0 25px 40px rgba(20, 92, 84, 0.22), inset 0 6px 12px rgba(255, 255, 255, 0.9);
+    animation-delay: -3s;
+}
+
+.orb-3 {
+    width: 70px;
+    height: 70px;
+    bottom: 14%;
+    right: 8%;
+    background: radial-gradient(circle at 30% 30%, #ffffff, #9be2d8 60%, #1e7a70 100%);
+    box-shadow: 0 18px 30px rgba(20, 92, 84, 0.2), inset 0 4px 10px rgba(255, 255, 255, 0.9);
+    animation-delay: -6s;
+}
+
+/* Gentle up-and-down floating motion (also used by the hero cards) */
+@keyframes orbFloat {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate3d(0, -22px, 0) scale(1.03);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   3. PAGE LAYOUT
+   Keeps the content centered with space around it.
+   -------------------------------------------------------------------------- */
+.page-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1220px;
+    width: 100%;
+    margin: 110px auto 50px; /* Top margin matches the scroll padding above */
+    padding: 0 22px;
+}
+
+/* Spacing for each full-width section */
+.section-full {
+    min-height: auto;
+    margin-bottom: 60px;
+}
+
+/* Stacks content vertically and centers it */
+.flex-center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   4. TOP MENU BAR
+   A frosted-glass bar that stays at the top while scrolling.
+   -------------------------------------------------------------------------- */
+.landing-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    padding: 18px 22px;
+    pointer-events: none;
+}
+
+.glass-navbar {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 26px;
+    background: var(--ww-glass-strong);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--ww-glass-border);
+    border-radius: 999px;
+    box-shadow: var(--ww-shadow-3d);
+    pointer-events: auto;
+}
+
+/* Logo and name */
+.brand-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--ww-ink);
+}
+
+.brand-logo-wrap {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ffffff 0%, #d4ece6 100%);
+    box-shadow: 0 6px 14px rgba(20, 92, 84, 0.14), inset 0 1px 0 #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+}
+
+.brand-logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.brand-title {
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: -0.4px;
+}
+
+.brand-sub {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--ww-primary-dark);
+    display: block;
+    margin-top: -2px;
+}
+
+/* Menu links (Home, Features, How It Works, About) */
+.nav-menu {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+}
+
+.nav-menu a {
+    text-decoration: none;
+    color: var(--ww-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.nav-menu a:hover {
+    color: var(--ww-ink);
+    transform: translateY(-1px);
+}
+
+/* Sign In and Register buttons */
+.nav-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   5. BUTTONS
+   -------------------------------------------------------------------------- */
+
+/* Plain text button (Sign In) */
+.btn-ghost-3d {
+    text-decoration: none;
+    color: var(--ww-primary-dark);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    transition: background 0.3s ease;
+}
+
+.btn-ghost-3d:hover {
+    background: rgba(42, 157, 143, 0.1);
+}
+
+/* Main green buttons (shared look for small and large sizes) */
+.btn-hero-3d,
+.btn-hero-3d-large {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 700;
+    text-transform: uppercase;
+    box-shadow: 0 10px 22px rgba(27, 107, 97, 0.32), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Small size (menu bar and bottom section) */
+.btn-hero-3d {
+    padding: 10px 20px;
+    font-size: 12px;
+    letter-spacing: 0.8px;
+}
+
+/* Large size (main sign-up button) */
+.btn-hero-3d-large {
+    padding: 15px 28px;
+    font-size: 13px;
+    gap: 14px;
+    letter-spacing: 1px;
+}
+
+/* Button lifts up slightly when hovered */
+.btn-hero-3d:hover,
+.btn-hero-3d-large:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 14px 28px rgba(27, 107, 97, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* Small circle holding the arrow inside buttons */
+.arrow-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   6. HOME SECTION (HERO)
+   Big headline on the left, round photo on the right.
+   -------------------------------------------------------------------------- */
+.hero-stage {
+    padding: 56px 52px;
+    border-radius: 36px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.38) 100%);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    align-items: center;
+    gap: 44px;
+}
+
+/* Small label above the headline */
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(42, 157, 143, 0.25);
+    color: var(--ww-primary-dark);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 12px rgba(20, 92, 84, 0.06);
+}
+
+.hero-eyebrow .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ww-primary);
+    box-shadow: 0 0 8px var(--ww-primary);
+}
+
+/* Main headline */
+.hero-headline {
+    font-size: clamp(36px, 4.4vw, 56px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -1.4px;
+    margin-bottom: 20px;
+}
+
+/* Highlighted words in the headline (green, italic) */
+.hero-headline .serif-accent {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 600;
+    font-style: italic;
+    background: linear-gradient(135deg, var(--ww-primary-dark) 0%, #2a9d8f 60%, #48b8a9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Short description under the headline */
+.hero-lead {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ww-muted);
+    max-width: 440px;
+    margin-bottom: 32px;
+}
+
+.hero-cta-wrap {
+    display: flex;
+}
+
+/* Right side: photo area */
+.hero-portal-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+/* Round frame around the photo */
+.portal-ring-outer {
+    position: relative;
+    width: 390px;
+    height: 390px;
+    border-radius: 50%;
+    padding: 18px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(184, 224, 216, 0.35));
+    box-shadow: 0 30px 60px rgba(16, 68, 62, 0.22), inset 0 4px 12px rgba(255, 255, 255, 1), inset 0 -8px 20px rgba(42, 157, 143, 0.25);
+}
+
+.portal-ring-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid rgba(255, 255, 255, 0.95);
+    box-shadow: inset 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+.portal-ring-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.04);
+    transition: transform 0.6s ease;
+}
+
+/* Photo zooms in slightly when hovered */
+.portal-ring-outer:hover .portal-ring-inner img {
+    transform: scale(1.1);
+}
+
+/* Floating highlight cards on top of the photo */
+.float-chip {
+    position: absolute;
+    padding: 12px 18px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 18px 36px rgba(16, 68, 62, 0.18), inset 0 1.5px 0 #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: orbFloat 6s ease-in-out infinite;
+}
+
+.chip-top {
+    top: 14px;
+    left: -18px;
+}
+
+.chip-bottom {
+    bottom: 18px;
+    right: -12px;
+    animation-delay: -3s;
+}
+
+.chip-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--ww-primary), var(--ww-primary-dark));
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: 0 6px 14px rgba(42, 157, 143, 0.35);
+}
+
+.chip-meta strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.chip-meta span {
+    font-size: 11px;
+    color: var(--ww-muted);
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   7. FEATURES SECTION
+   Three photo cards on top, three info boxes below.
+   -------------------------------------------------------------------------- */
+.features-wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+/* Photo cards row */
+.showcase-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    width: 100%;
+    margin-bottom: 32px;
+}
+
+.showcase-card {
+    position: relative;
+    height: 260px;
+    border-radius: 24px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 18px 36px rgba(16, 68, 62, 0.16);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+/* Card lifts up when hovered */
+.showcase-card:hover {
+    transform: translateY(-6px) scale(1.01);
+    box-shadow: 0 26px 48px rgba(16, 68, 62, 0.26);
+}
+
+.showcase-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.showcase-card:hover img {
+    transform: scale(1.08);
+}
+
+/* Dark gradient over the photo so the white text is easy to read */
+.showcase-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(16, 42, 42, 0.08) 0%, rgba(12, 38, 36, 0.88) 100%);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    color: #ffffff;
+}
+
+/* Small label at the top of each photo card */
+.showcase-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+
+.showcase-overlay h3 {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    letter-spacing: -0.3px;
+}
+
+.showcase-overlay p {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.5;
+}
+
+/* Info boxes row (three boxes side by side) */
+.bento-trio {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr 1fr;
+    gap: 24px;
+    width: 100%;
+    margin-top: 0;
+}
+
+.bento-box {
+    padding: 30px 26px;
+    border-radius: 28px;
+    background: var(--ww-glass-strong);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Short note at the bottom of each box */
+.bento-foot {
+    font-size: 12px;
+    color: var(--ww-muted);
+    line-height: 1.5;
+    padding-top: 12px;
+    border-top: 1px solid rgba(42, 157, 143, 0.14);
+    margin-top: 16px;
+}
+
+/* Small heading label used at the top of boxes and sections */
+.section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+}
+
+.section-tag::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ww-primary);
+}
+
+/* Box 1: checklist */
+.capability-list {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.capability-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+/* Green checkmark box */
+.cap-check {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: rgba(42, 157, 143, 0.16);
+    color: var(--ww-primary-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+/* Box 2: four small tiles in a 2x2 grid */
+.metric-grid-2x2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.metric-tile {
+    padding: 20px 16px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 10px 24px rgba(16, 68, 62, 0.08);
+}
+
+.metric-tile strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ww-primary-dark);
+    margin-bottom: 4px;
+}
+
+.metric-tile span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ww-muted);
+}
+
+/* Box 3: six small tiles in a 3x2 grid */
+.tech-grid-6 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.tech-tile {
+    padding: 16px 10px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    text-align: center;
+}
+
+.tech-badge-icon {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 8px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--ww-primary), var(--ww-primary-dark));
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.tech-tile span {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   8. QUICK FACTS STRIP
+   Three highlights shown between the sections.
+   -------------------------------------------------------------------------- */
+.metrics-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    padding: 28px;
+    background: var(--ww-glass);
+    border-radius: 24px;
+    border: 1px solid var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
+    margin-bottom: 60px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.metric-stat {
+    text-align: center;
+    padding: 10px;
+}
+
+.metric-stat h3 {
+    font-size: 26px;
+    color: var(--ww-primary-dark);
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.metric-stat span {
+    font-size: 12px;
+    color: var(--ww-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* --------------------------------------------------------------------------
+   9. HOW IT WORKS SECTION
+   Four step cards side by side.
+   -------------------------------------------------------------------------- */
+.glass-section {
+    padding: 40px;
+    border-radius: 32px;
+    background: var(--ww-glass);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    border: 1px solid var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
+}
+
+.workflow-wrapper {
+    width: 100%;
+}
+
+/* Section title row */
+.section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    padding: 0 6px;
+}
+
+.section-subnote {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ww-muted);
+}
+
+.workflow-pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.workflow-step-card {
+    padding: 24px 20px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(255, 255, 255, 1);
+    box-shadow: 0 12px 26px rgba(16, 68, 62, 0.12);
+}
+
+/* Round step number (01, 02, 03, 04) */
+.step-num-pill {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(42, 157, 143, 0.16);
+    border: 1px solid rgba(42, 157, 143, 0.35);
+    color: var(--ww-primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.workflow-step-card h4 {
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.workflow-step-card p {
+    font-size: 12.5px;
+    color: var(--ww-muted);
+    line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   10. ABOUT SECTION
+   Closing message, contact details, and sign-up button.
+   -------------------------------------------------------------------------- */
+.bottom-bento {
+    padding: 50px 54px;
+    border-radius: 32px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(214, 239, 233, 0.65) 100%);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    align-items: center;
+    gap: 36px;
+}
+
+.bottom-bento h2 {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    line-height: 1.2;
+    margin-bottom: 10px;
+}
+
+/* Highlighted words in the heading */
+.bottom-bento h2 span {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ww-primary-dark);
+}
+
+.about-desc {
+    font-size: 15px;
+    color: var(--ww-muted);
+    line-height: 1.6;
+    max-width: 520px;
+    margin-bottom: 25px;
+}
+
+/* Contact box */
+.developer-contact {
+    margin-top: 32px;
+    padding: 24px 32px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(42, 157, 143, 0.25);
+    display: block;
+    width: 100%;
+    box-shadow: 0 8px 24px rgba(16, 68, 62, 0.05);
+}
+
+.contact-header {
+    margin-bottom: 16px;
+}
+
+.contact-header h4 {
+    color: var(--ww-ink);
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.contact-header p {
+    font-size: 13px;
+    color: var(--ww-muted);
+}
+
+.contact-details {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.contact-icon {
+    width: 32px;
+    height: 32px;
+    background: rgba(42, 157, 143, 0.1);
+    color: var(--ww-primary-dark);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.contact-item p {
+    font-size: 14px;
+    color: var(--ww-ink);
+}
+
+/* Sign-up button area on the right */
+.bottom-cta-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-self: end;
+    gap: 12px;
+}
+
+.login-text-link {
+    font-size: 12.5px;
+    color: var(--ww-muted);
+    font-weight: 600;
+    text-align: center;
+}
+
+.login-text-link a {
+    color: var(--ww-primary-dark);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   11. FOOTER
+   -------------------------------------------------------------------------- */
+.minimal-footer {
+    padding: 16px 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--ww-muted);
+}
+
+/* --------------------------------------------------------------------------
+   12. TABLET & PHONE LAYOUT
+   Stacks everything into one column on smaller screens.
+   -------------------------------------------------------------------------- */
+
+/* Tablets and smaller (980px wide or less) */
+@media (max-width: 980px) {
+    .page-shell {
+        margin-top: 90px;
+    }
+
+    .hero-stage,
+    .bottom-bento {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .hero-lead {
+        margin: 0 auto 32px;
+    }
+
+    .hero-cta-wrap,
+    .bottom-cta-panel {
+        align-items: center;
+        justify-content: center;
+    }
+
+    .developer-contact {
+        text-align: left;
+    }
+
+    .bento-trio,
+    .workflow-pipeline,
+    .showcase-grid {
+        grid-template-columns: 1fr;
+    }
+
+    /* Hide the menu links; Sign In and Register stay visible */
+    .nav-menu {
+        display: none;
+    }
+
+    .portal-ring-outer {
+        width: 310px;
+        height: 310px;
+        margin: 0 auto;
+    }
+
+    .showcase-card {
+        height: 220px;
+    }
+
+    .bottom-cta-panel {
+        justify-self: center;
+    }
+}
+
+/* Phones (600px wide or less) */
+@media (max-width: 600px) {
+    .landing-header {
+        padding: 12px 12px;
+    }
+
+    .glass-navbar {
+        padding: 10px 16px;
+    }
+
+    .page-shell {
+        padding: 0 14px;
+    }
+
+    .hero-stage {
+        padding: 36px 22px;
+        border-radius: 28px;
+    }
+
+    .bottom-bento {
+        padding: 36px 22px;
+        border-radius: 28px;
+    }
+
+    .glass-section {
+        padding: 28px 18px;
+        border-radius: 26px;
+    }
+
+    .bottom-bento h2 {
+        font-size: 26px;
+    }
+
+    .developer-contact {
+        padding: 20px;
+    }
+
+    .portal-ring-outer {
+        width: 260px;
+        height: 260px;
+    }
+
+    /* Keep the floating cards inside the screen */
+    .chip-top {
+        left: 0;
+    }
+
+    .chip-bottom {
+        right: 0;
+    }
+
+    .btn-ghost-3d {
+        padding: 10px 8px;
+    }
+
+    .metrics-ribbon {
+        gap: 8px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   13. REDUCED MOTION
+   Turns off animations for people who prefer less movement.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .orb,
+    .float-chip {
+        animation: none;
+    }
+
+    .btn-hero-3d,
+    .btn-hero-3d-large,
+    .showcase-card,
+    .showcase-card img,
+    .portal-ring-inner img {
+        transition: none;
+    }
+}
