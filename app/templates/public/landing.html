@@ -1,13 +1,4 @@
 <!doctype html>
-<!--
-==============================================================================
-MODULE: landing.html (WashWise 3D Glassmorphic Presentation Portal)
-SYSTEM: WashWise - Integrated Laundry Order Management & Analytics
-CLIENT: Ma-PaLABA Laundry Shop
-DESCRIPTION: Minimalist, 3D Bento-style glassmorphic landing page featuring
-high-definition visuals, concise micro-copy, and zero redundant CTAs.
-==============================================================================
--->
 <html lang="en">
 <head>
     <!-- Character Encoding & Viewport Optimization -->
@@ -71,9 +62,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             position: relative;
         }
 
-        /* ==================================================================
-           01. 3D AMBIENT FLOATING ORBS
-           ================================================================== */
+        /* 01. 3D AMBIENT FLOATING ORBS */
         .ambient-scene {
             position: fixed;
             inset: 0;
@@ -123,9 +112,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             50% { transform: translate3d(0, -22px, 0) scale(1.03); }
         }
 
-        /* ==================================================================
-           02. OUTER GLASS STAGE CONTAINER
-           ================================================================== */
+        /* 02. OUTER GLASS STAGE CONTAINER  */
         .page-shell {
             position: relative;
             z-index: 2;
@@ -134,9 +121,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             padding: 0 22px;
         }
 
-        /* ==================================================================
-           03. MINIMALIST GLASS NAVIGATION BAR (NO INTEGRATIONS LINK)
-           ================================================================== */
+        /*  03. MINIMALIST GLASS NAVIGATION BAR  */
         .glass-navbar {
             display: flex;
             align-items: center;
@@ -461,9 +446,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             font-weight: 600;
         }
 
-        /* ==================================================================
-           05. SECTION HEADERS (MINIMALIST LABEL BAR)
-           ================================================================== */
+        /*  05. SECTION HEADERS (MINIMALIST LABEL BAR) */
         .glass-section {
             margin-top: 28px;
             padding: 34px;
@@ -508,9 +491,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             color: var(--ww-muted);
         }
 
-        /* ==================================================================
-           06. 3-COLUMN HD VISUAL SHOWCASE CARDS
-           ================================================================== */
+        /* 06. 3-COLUMN HD VISUAL SHOWCASE CARDS */
         .showcase-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -731,9 +712,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             color: var(--ww-ink);
         }
 
-        /* ==================================================================
-           08. 4-STEP CONNECTED WORKFLOW PIPELINE
-           ================================================================== */
+        /* 08. 4-STEP CONNECTED WORKFLOW PIPELINE */
         .workflow-pipeline {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -785,9 +764,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             line-height: 1.5;
         }
 
-        /* ==================================================================
-           09. CLIENT SPOTLIGHT & FINAL STREAMLINED CTA
-           ================================================================== */
+        /* 09. CLIENT SPOTLIGHT & FINAL STREAMLINED CTA */
         .bottom-bento {
             margin-top: 28px;
             padding: 40px 44px;
@@ -860,9 +837,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
             height: auto;
         }
 
-        /* ==================================================================
-           10. RESPONSIVE BREAKPOINTS
-           ================================================================== */
+        /* 10. RESPONSIVE BREAKPOINTS */
         @media (max-width: 980px) {
             .hero-stage {
                 grid-template-columns: 1fr;
@@ -927,7 +902,7 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
                 </div>
 
                 <a href="{{ url_for('login') }}" class="btn-pill-3d">
-                    <span>Access POS</span>
+                    <span>Register</span>
                     <span class="arrow-circle">&rarr;</span>
                 </a>
             </nav>
@@ -1173,11 +1148,11 @@ high-definition visuals, concise micro-copy, and zero redundant CTAs.
 
                 <div class="bottom-cta-panel">
                     <a href="{{ url_for('register') }}" class="btn-hero-3d">
-                        <span>Create Staff Account</span>
+                        <span>Create Account</span>
                         <span>&rarr;</span>
                     </a>
                     <span class="login-text-link">
-                        Already registered? <a href="{{ url_for('login') }}">Sign in to POS</a>
+                        Already registered? <a href="{{ url_for('login') }}">Sign in to WashWise</a>
                     </span>
                 </div>
             </section>
