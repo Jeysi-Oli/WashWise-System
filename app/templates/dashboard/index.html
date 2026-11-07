@@ -71,7 +71,7 @@
                     <img
                         src="{{ url_for('static', filename='images/power-off.png') }}"
                         alt="Logout"
-                        class="profile-icon"
+                        class="logout-icon"
                     />
                     <div class="profile-info">
                         <strong>Logout</strong>
@@ -86,6 +86,14 @@
                     <h2>Dashboard</h2>
                 </div>
                 <div class="header-right">
+                    <!-- NEW ORDER BUTTON -->
+                    <a href="{{ url_for('orders') }}" class="btn-new-order">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="16" height="16">
+                            <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+                        </svg>
+                        <span>New Order</span>
+                    </a>
+
                     <!-- --- NOTIFICATION SYSTEM --- -->
                     <div class="notif-wrap" id="notifWrap">
                         <button
@@ -115,24 +123,34 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- USER PROFILE -->
+                    <div class="profile-wrap" id="profileWrap">
+                        <button class="profile-btn" id="profileBtn" aria-label="View profile">
+                            <img
+                                src="{{ url_for('static', filename='images/profile.png') }}"
+                                alt="User"
+                                class="user-avatar"
+                            />
+                        </button>
+                    </div>
                 </div>
             </header>
 
             <!-- DASHBOARD WORKSPACE (Main Interface) -->
             <main class="page">
 
-                <!-- --- METRICS ROW: Top-level Statistical Cards --- -->
-                <!-- Binalot natin sila sa .dashboard-cards para pumasok sa CSS Grid at tumabi-tabi -->
+                <!-- --- METRICS ROW: Top-level Statistical Cards (Staff View) --- -->
                 <div class="dashboard-cards">
                     <div class="dashboard-card">
                         <h3>
                             <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22" style="vertical-align: middle; margin-right: 8px;">
                                 <path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
                             </svg>
-                            Customers
+                            Assigned Orders
                         </h3>
-                        <p id="customerCount">0</p>
-                        <div class="card-trend positive" style="font-size: 13px; color: #10b981; font-weight: bold; margin-top: 5px;">+ Active</div>
+                        <p id="assignedCount">0</p>
+                        <div class="card-trend positive" style="font-size: 13px; color: #10b981; font-weight: bold; margin-top: 5px;">Today</div>
                     </div>
 
                     <div class="dashboard-card">
@@ -140,10 +158,10 @@
                             <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22" style="vertical-align: middle; margin-right: 8px;">
                                 <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
                             </svg>
-                            Total Orders
+                            Pending Orders
                         </h3>
-                        <p id="orderCount">0</p>
-                        <div class="card-trend positive" style="font-size: 13px; color: #10b981; font-weight: bold; margin-top: 5px;">All time</div>
+                        <p id="pendingCount">0</p>
+                        <div class="card-trend positive" style="font-size: 13px; color: #f59e0b; font-weight: bold; margin-top: 5px;">To be processed</div>
                     </div>
 
                     <div class="dashboard-card">
@@ -151,10 +169,10 @@
                             <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22" style="vertical-align: middle; margin-right: 8px;">
                                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
                             </svg>
-                            Services
+                            In-Progress
                         </h3>
-                        <p>4</p>
-                        <div class="card-trend positive" style="font-size: 13px; color: #10b981; font-weight: bold; margin-top: 5px;">Available</div>
+                        <p id="inProgressCount">0</p>
+                        <div class="card-trend positive" style="font-size: 13px; color: #3b82f6; font-weight: bold; margin-top: 5px;">Currently washing</div>
                     </div>
 
                     <div class="dashboard-card">
@@ -162,88 +180,150 @@
                             <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22" style="vertical-align: middle; margin-right: 8px;">
                                 <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
                             </svg>
-                            Paid Orders
+                            Completed Today
                         </h3>
-                        <p id="paidCount">0</p>
-                        <div class="card-trend positive" style="font-size: 13px; color: #10b981; font-weight: bold; margin-top: 5px;">Completed</div>
+                        <p id="completedCount">0</p>
+                        <div class="card-trend positive" style="font-size: 13px; color: #10b981; font-weight: bold; margin-top: 5px;">Ready for pickup</div>
                     </div>
                 </div>
 
-                <!-- --- ANALYTICS GRID: Visual Data Representations --- -->
+                <!-- --- ANALYTICS GRID: Recent Orders Table & Machine Status --- -->
                 <div class="analytics-row" style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 25px;">
-                    <!-- Bar Chart Representation: Orders per Service -->
-                    <div class="analytics-panel">
-                        <div class="panel-header" style="display: flex; justify-content: space-between; margin-bottom: 20px;">
-                            <h3>Orders per Service</h3>
-                            <span class="panel-tag" style="background: rgba(16,185,129,0.1); color: #10b981; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold;">Live</span>
+                    
+                    <!-- RECENT ORDERS TABLE (Staff View) -->
+                    <div class="analytics-panel" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
+                        <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 20px 25px; border-bottom: 1px solid rgba(42,157,143,0.1);">
+                            <h3 style="margin: 0;">Recent Orders</h3>
+                            <a href="{{ url_for('orders') }}" style="font-size: 13px; color: #2a9d8f; text-decoration: none; font-weight: 600;">View All</a>
                         </div>
-                        <div class="bar-chart" id="serviceChart" style="height: 180px; display: flex; align-items: flex-end; justify-content: space-around; padding-top: 20px;">
-                            <!-- Placeholder inline styles for now. I-a-update ng script.js ang height nito mamaya. -->
-                            <div class="bar-item" style="display: flex; flex-direction: column; align-items: center; width: 40px;">
-                                <div class="bar" style="height: 20%; width: 100%; background: linear-gradient(to top, #2a9d8f, #48c9b0); border-radius: 6px 6px 0 0; transition: height 0.5s ease;" data-value="0"></div>
-                                <span class="bar-label" style="font-size: 11px; margin-top: 8px; color: #5f7a78; font-weight: 600;">Wash</span>
-                            </div>
-                            <div class="bar-item" style="display: flex; flex-direction: column; align-items: center; width: 40px;">
-                                <div class="bar" style="height: 40%; width: 100%; background: linear-gradient(to top, #2a9d8f, #48c9b0); border-radius: 6px 6px 0 0; transition: height 0.5s ease;" data-value="0"></div>
-                                <span class="bar-label" style="font-size: 11px; margin-top: 8px; color: #5f7a78; font-weight: 600;">W&D</span>
-                            </div>
-                            <div class="bar-item" style="display: flex; flex-direction: column; align-items: center; width: 40px;">
-                                <div class="bar" style="height: 60%; width: 100%; background: linear-gradient(to top, #2a9d8f, #48c9b0); border-radius: 6px 6px 0 0; transition: height 0.5s ease;" data-value="0"></div>
-                                <span class="bar-label" style="font-size: 11px; margin-top: 8px; color: #5f7a78; font-weight: 600;">Dry Cln</span>
-                            </div>
-                            <div class="bar-item" style="display: flex; flex-direction: column; align-items: center; width: 40px;">
-                                <div class="bar" style="height: 30%; width: 100%; background: linear-gradient(to top, #2a9d8f, #48c9b0); border-radius: 6px 6px 0 0; transition: height 0.5s ease;" data-value="0"></div>
-                                <span class="bar-label" style="font-size: 11px; margin-top: 8px; color: #5f7a78; font-weight: 600;">Iron</span>
-                            </div>
+                        
+                        <div class="table-wrap" style="margin: 0; box-shadow: none; overflow-x: auto; flex: 1;">
+                            <table style="margin: 0; width: 100%; border-collapse: collapse; background: transparent;">
+                                <thead>
+                                    <tr>
+                                        <th style="background: #2a9d8f; color: white; padding: 12px 10px; text-align: left; font-size: 12px; text-transform: uppercase; border: none;">Cust. ID</th>
+                                        <th style="background: #2a9d8f; color: white; padding: 12px 10px; text-align: left; font-size: 12px; text-transform: uppercase; border: none;">Name</th>
+                                        <th style="background: #2a9d8f; color: white; padding: 12px 10px; text-align: left; font-size: 12px; text-transform: uppercase; border: none;">Service</th>
+                                        <th style="background: #2a9d8f; color: white; padding: 12px 10px; text-align: left; font-size: 12px; text-transform: uppercase; border: none;">Address</th>
+                                        <th style="background: #2a9d8f; color: white; padding: 12px 10px; text-align: left; font-size: 12px; text-transform: uppercase; border: none;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staffOrdersBody">
+                                    <!-- Placeholder kapag walang laman -->
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; color: #5f7a78; padding: 40px 20px; font-size: 14px;">
+                                            No recent orders yet.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
-                    <!-- Circular Progress Indicator: Overall Revenue -->
-                    <div class="analytics-panel progress-panel" style="text-align: center;">
-                        <div class="panel-header" style="margin-bottom: 20px;">
-                            <h3>Total Revenue</h3>
+                    <!-- MACHINE STATUS (Bagong Design) -->
+                    <div class="analytics-panel progress-panel">
+                        <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; text-align: left;">
+                            <h3 style="margin: 0;">Machine Status</h3>
+                            <span style="color: #10b981; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 5px;">
+                                <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%; display: inline-block;"></span> Live
+                            </span>
                         </div>
-                        <div class="circular-progress" style="position: relative; width: 150px; height: 150px; margin: 0 auto;">
-                            <!-- Simple Inline SVG for Circle Progress -->
-                            <svg viewBox="0 0 120 120" style="width: 100%; height: 100%; transform: rotate(-90deg);">
-                                <circle class="circle-bg" cx="60" cy="60" r="50" fill="none" stroke="rgba(42, 157, 143, 0.15)" stroke-width="12" />
-                                <circle class="circle-fill" cx="60" cy="60" r="50" fill="none" stroke="#2a9d8f" stroke-width="12" stroke-dasharray="314" stroke-dashoffset="150" stroke-linecap="round" id="revenueCircle" style="transition: stroke-dashoffset 1s ease;" />
-                            </svg>
-                            <div class="progress-text" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column;">
-                                <span class="progress-value" id="totalRevenue" style="font-size: 22px; font-weight: bold; color: #1e3a3a;">₱0</span>
-                                <span class="progress-label" style="font-size: 12px; color: #5f7a78;">Total</span>
+                        
+                        <!-- Machine Status Grid -->
+                        <div class="machine-grid">
+                            
+                            <!-- Machine 1 -->
+                            <div class="machine-card">
+                                <h4>Washer #1</h4>
+                                <div class="machine-circle-wrapper">
+                                    <svg class="machine-circle" viewBox="0 0 100 100">
+                                        <circle class="circle-bg" cx="50" cy="50" r="45" />
+                                    </svg>
+                                    <div class="machine-icon">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" style="color: #94a3b8;">
+                                            <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM6 20V6h12v14H6z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                                <span class="machine-badge idle">Idle</span>
                             </div>
+
+                            <!-- Machine 2 -->
+                            <div class="machine-card">
+                                <h4>Washer #2</h4>
+                                <div class="machine-circle-wrapper">
+                                    <svg class="machine-circle" viewBox="0 0 100 100">
+                                        <circle class="circle-bg" cx="50" cy="50" r="45" />
+                                    </svg>
+                                    <div class="machine-icon">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" style="color: #94a3b8;">
+                                            <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM6 20V6h12v14H6z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                                <span class="machine-badge idle">Idle</span>
+                            </div>
+
+                            <!-- Machine 3 -->
+                            <div class="machine-card">
+                                <h4>Dryer #1</h4>
+                                <div class="machine-circle-wrapper">
+                                    <svg class="machine-circle" viewBox="0 0 100 100">
+                                        <circle class="circle-bg" cx="50" cy="50" r="45" />
+                                    </svg>
+                                    <div class="machine-icon">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" style="color: #94a3b8;">
+                                            <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM6 20V6h12v14H6z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                                <span class="machine-badge idle">Idle</span>
+                            </div>
+
+                            <!-- Machine 4 -->
+                            <div class="machine-card">
+                                <h4>Dryer #2</h4>
+                                <div class="machine-circle-wrapper">
+                                    <svg class="machine-circle" viewBox="0 0 100 100">
+                                        <circle class="circle-bg" cx="50" cy="50" r="45" />
+                                    </svg>
+                                    <div class="machine-icon">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" style="color: #94a3b8;">
+                                            <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM6 20V6h12v14H6z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                                <span class="machine-badge idle">Idle</span>
+                            </div>
+
                         </div>
                     </div>
                 </div>
 
-                <!-- --- DATA LISTS: Recent Activities & Rankings --- -->
-                <div class="analytics-grid-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+                <!-- --- DATA LISTS: Notifications & Tasks --- -->
+                <div class="analytics-grid-3" style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
                     
+                    <!-- NOTIFICATIONS -->
                     <div class="analytics-panel">
                         <div class="panel-header" style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(42,157,143,0.1);">
-                            <h3 style="font-size: 16px;">Recent Orders</h3>
-                        </div>
-                        <div class="recent-list" id="recentOrdersList">
-                            <p class="empty-text" style="color: #5f7a78; font-size: 14px; text-align: center; padding: 20px;">No orders yet.</p>
-                        </div>
-                    </div>
-
-                    <div class="analytics-panel">
-                        <div class="panel-header" style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(42,157,143,0.1);">
-                            <h3 style="font-size: 16px;">Top Customers</h3>
+                            <h3 style="font-size: 16px;">Notifications</h3>
                         </div>
                         <div class="recent-list" id="topCustomersList">
-                            <p class="empty-text" style="color: #5f7a78; font-size: 14px; text-align: center; padding: 20px;">No customers yet.</p>
+                            <p class="empty-text" style="color: #5f7a78; font-size: 14px; text-align: center; padding: 20px;">No notifications yet.</p>
                         </div>
                     </div>
 
+                    <!-- STAFF TASKS -->
                     <div class="analytics-panel">
                         <div class="panel-header" style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(42,157,143,0.1);">
-                            <h3 style="font-size: 16px;">System Activity</h3>
+                            <h3 style="font-size: 16px;">My Tasks</h3>
                         </div>
-                        <div id="notificationBox" class="recent-list">
-                            <p class="empty-text" style="color: #5f7a78; font-size: 14px; text-align: center; padding: 20px;">No activities yet.</p>
+                        <div class="recent-list" id="staffTasksList" style="padding: 15px;">
+                            <ul style="list-style: none; padding: 0; margin: 0; color: #5f7a78; font-size: 14px;">
+                                <li style="padding: 8px 0; border-bottom: 1px solid #eee;">☐ Check machine 1 water level</li>
+                                <li style="padding: 8px 0; border-bottom: 1px solid #eee;">☐ Fold clothes for Order #123</li>
+                                <li style="padding: 8px 0;">☐ Sanitize laundry area</li>
+                            </ul>
                         </div>
                     </div>
 
