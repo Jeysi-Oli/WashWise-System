@@ -69,15 +69,15 @@
             <!-- FIXED SIDEBAR FOOTER (Simpleng Logout) -->
             <div class="sidebar-footer">
                 <div class="user-logout-row">
-
-                <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
-                    <img
-                        src="{{ url_for('static', filename='images/power-off.png') }}"
-                        alt="Logout"
-                        class="logout-icon"
-                    />
-                    <span class="logout-text">Logout</span>
-                </a>
+                    <a href="{{ url_for('logout') }}" class="profile-link" id="logoutBtn">
+                        <img
+                            src="{{ url_for('static', filename='images/power-off.png') }}"
+                            alt="Logout"
+                            class="logout-icon"
+                        />
+                        <span class="logout-text">Logout</span>
+                    </a>
+                </div>
             </div>
         </aside>
 
@@ -93,6 +93,14 @@
                 </div>
 
                 <div class="header-right" style="display: flex; align-items: center; gap: 24px;">
+                    <!-- NEW ORDER BUTTON (Inilipat dito) -->
+                    <a href="{{ url_for('orders') }}" class="btn-new-order">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="16" height="16">
+                            <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+                        </svg>
+                        <span>New Order</span>
+                    </a>
+
                     <!-- Live System Date -->
                     <div style="font-size: 13px; font-weight: 700; color: #5f7a78; text-transform: uppercase; letter-spacing: 0.5px;" id="headerDate">
                         <script>document.write(new Date().toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))</script>
