@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en">
-    <head>
+        <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Ma-PaLABA - Login</title>
-        
+        <title>WashWise - Login</title>
+
         <!-- Core Application Stylesheet -->
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+        <!-- Auth Pages Stylesheet -->
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
     </head>
     <body class="login-page">
 
@@ -24,31 +26,31 @@
             <div class="login-avatar">
                 <img
                     src="{{ url_for('static', filename='images/logo.png') }}"
-                    alt="Ma-PaLABA Logo"
+                    alt="WashWise Logo"
                 />
             </div>
 
             <h1>Login</h1>
-            <p>Welcome Back! Please login to continue.</p>
+            <p>Welcome back! Please sign in to continue.</p>
 
             <!-- --- SYSTEM NOTIFICATIONS (Flash Messages) --- -->
-            {% with messages = get_flashed_messages(with_categories=true) %} 
-                {% if messages %} 
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
                     {% for category, message in messages %}
                         <div
-                            style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold; 
+                            style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold;
                                         {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
                                         {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}"
                         >
                             {{ message }}
                         </div>
-                    {% endfor %} 
-                {% endif %} 
+                    {% endfor %}
+                {% endif %}
             {% endwith %}
 
             <!-- --- STANDARD CREDENTIAL AUTHENTICATION --- -->
-            <form action="{{ url_for('login') }}" method="POST">
-                
+            <form action="{{ url_for('auth.login') }}" method="POST">
+
                 <div class="input-group">
                     <span class="input-icon">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
@@ -59,7 +61,7 @@
                         type="text"
                         name="username"
                         id="loginUser"
-                        placeholder="User ID"
+                        placeholder="Username"
                         required
                     />
                 </div>
@@ -81,7 +83,7 @@
 
                 <!-- Password Recovery Routing -->
                 <div style="text-align: right; margin-bottom: 15px;">
-                    <a href="{{ url_for('forgot_password') }}" style="color: #64748b; font-size: 13px; text-decoration: none; font-weight: 500; transition: color 0.2s;">Forgot Password?</a>
+                    <a href="{{ url_for('auth.forgot_password') }}" style="color: #64748b; font-size: 13px; text-decoration: none; font-weight: 500; transition: color 0.2s;">Forgot Password?</a>
                 </div>
 
                 <button type="submit" class="login-submit" id="loginBtn">
@@ -98,11 +100,11 @@
 
             <!-- --- BIOMETRIC AUTHENTICATION (e-KYC Face ID) --- -->
             <div class="face-login-section" style="text-align: center; margin-bottom: 20px">
-                
+
                 <!-- Independent form for biometric submission -->
-                <form action="{{ url_for('login') }}" method="POST" id="faceLoginForm">
-                    
-                    <!-- Real-time biometric capture feed (Aligned with register setup) -->
+                <form action="{{ url_for('auth.login') }}" method="POST" id="faceLoginForm">
+
+                    <!-- Real-time biometric capture feed -->
                     <video
                         id="loginVideo"
                         class="biometric-feed"
@@ -111,7 +113,7 @@
                         autoplay
                         playsinline
                     ></video>
-                    
+
                     <canvas id="loginCanvas" width="320" height="240" style="display: none"></canvas>
 
                     <!-- Hidden payload container for Base64 image data -->
@@ -126,7 +128,7 @@
                     </button>
 
                     <button type="button" id="captureLoginBtn" class="biometric-scan-btn">
-                        Scan Face & Login
+                        Scan Face &amp; Login
                     </button>
                 </form>
             </div>
@@ -137,7 +139,7 @@
                     type="button"
                     class="social-btn"
                     aria-label="Login with Google"
-                    onclick="window.location.href='{{ url_for('google_login') }}'"
+                    onclick="window.location.href='{{ url_for('auth.google_login') }}'"
                 >
                     <svg viewBox="0 0 24 24" width="20" height="20">
                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -151,70 +153,14 @@
             <!-- Registration Routing -->
             <p id="loginMessage" style="text-align: center; margin-top: 20px; font-size: 14px; color: #64748b;">
                 Don't have an account?
-                <a href="{{ url_for('register') }}" style="color: #2563eb; font-weight: bold">Register here</a>
+                <a href="{{ url_for('auth.register') }}" style="color: #2563eb; font-weight: bold">Register here</a>
             </p>
         </div>
 
-        <!-- Core Application Logic Script -->
-        <script src="{{ url_for('static', filename='js/script.js') }}"></script>
-        
+                <!-- Core Application Logic Script -->
+        <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+
         <!-- --- CLIENT-SIDE BEHAVIOR & BIOMETRIC CAPTURE --- -->
-        <script>
-            const loginVideo = document.getElementById('loginVideo');
-            const loginCanvas = document.getElementById('loginCanvas');
-            const faceLoginInput = document.getElementById('faceLoginInput');
-            const startLoginCameraBtn = document.getElementById('startLoginCameraBtn');
-            const captureLoginBtn = document.getElementById('captureLoginBtn');
-            const faceLoginForm = document.getElementById('faceLoginForm');
-
-            if (startLoginCameraBtn) {
-                // Initialize camera stream
-                startLoginCameraBtn.addEventListener('click', async () => {
-                    try {
-                        const stream = await navigator.mediaDevices.getUserMedia({
-                            video: true,
-                        });
-                        loginVideo.srcObject = stream;
-                        loginVideo.style.display = 'block';
-                        startLoginCameraBtn.style.display = 'none';
-                        captureLoginBtn.style.display = 'flex';
-                    } catch (err) {
-                        console.error('Camera initialization failed:', err);
-                        alert('Cannot access the camera. Please allow camera permissions in your browser.');
-                    }
-                });
-
-                // Capture frame and submit form
-                captureLoginBtn.addEventListener('click', () => {
-                    const context = loginCanvas.getContext('2d');
-                    
-                    context.translate(loginCanvas.width, 0);
-                    context.scale(-1, 1);
-                    
-                    context.drawImage(
-                        loginVideo,
-                        0,
-                        0,
-                        loginCanvas.width,
-                        loginCanvas.height,
-                    );
-                    
-                    context.setTransform(1, 0, 0, 1, 0, 0);
-
-                    faceLoginInput.value = loginCanvas.toDataURL('image/jpeg');
-
-                    const tracks = loginVideo.srcObject.getTracks();
-                    tracks.forEach((track) => track.stop());
-
-                    captureLoginBtn.textContent = 'Verifying Face...';
-                    
-                    captureLoginBtn.style.opacity = '0.7';
-                    captureLoginBtn.style.cursor = 'wait';
-
-                    // Execute authentication
-                    faceLoginForm.submit();
-                });
-            }
-        </script>
+        <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
     </body>
 </html>
