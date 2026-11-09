@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WashWise — Server Error</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 50%, #fef3c7 100%);
+            color: #0f172a;
+            padding: 24px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before, body::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        body::before {
+            width: 400px; height: 400px;
+            background: #f87171;
+            top: -100px; right: -100px;
+        }
+        body::after {
+            width: 500px; height: 500px;
+            background: #fbbf24;
+            bottom: -150px; left: -150px;
+        }
+
+        .error-shell {
+            position: relative;
+            z-index: 1;
+            max-width: 540px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 24px;
+            padding: 56px 40px;
+            box-shadow: 0 24px 80px rgba(15, 23, 42, 0.08);
+        }
+
+        .error-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 32px;
+            text-decoration: none;
+            color: #0f172a;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .error-brand img {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+        }
+
+        .error-code {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 128px;
+            font-weight: 700;
+            line-height: 1;
+            background: linear-gradient(135deg, #dc2626, #ea580c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .error-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .error-message {
+            font-size: 15px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        .error-note {
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .error-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            cursor: pointer;
+            border: none;
+        }
+        .btn:hover { transform: translateY(-1px); }
+
+        .btn-primary {
+            background: #dc2626;
+            color: #fff;
+            box-shadow: 0 8px 24px rgba(220, 38, 38, 0.2);
+        }
+        .btn-primary:hover { box-shadow: 0 12px 32px rgba(220, 38, 38, 0.28); }
+
+        .btn-secondary {
+            background: #fff;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+        }
+        .btn-secondary:hover { background: #f8fafc; }
+
+        @media (max-width: 500px) {
+            .error-code { font-size: 96px; }
+            .error-shell { padding: 40px 24px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="error-shell">
+        <a href="{{ url_for('public.index') }}" class="error-brand">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="WashWise logo">
+            <span>WashWise</span>
+        </a>
+
+        <div class="error-code">500</div>
+        <h1 class="error-title">Something Went Wrong</h1>
+        <p class="error-message">
+            The server encountered an unexpected error. This is not your fault —
+            our team has been notified.
+        </p>
+
+        <div class="error-note">
+            💡 Try refreshing the page. If the issue persists, please contact support.
+        </div>
+
+        <div class="error-actions">
+            <a href="javascript:location.reload()" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                </svg>
+                Reload Page
+            </a>
+            <a href="{{ url_for('public.index') }}" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                </svg>
+                Go to Home
+            </a>
+        </div>
+    </main>
+</body>
+</html>
