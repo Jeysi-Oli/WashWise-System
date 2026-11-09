@@ -1,0 +1,1609 @@
+/* ==========================================================================
+   WASHWISE DASHBOARD - 3D GLASSMORPHISM & BENTO BOX THEME
+   Save as: static/css/dashboard.css
+   ========================================================================== */
+
+/* ==========================================================================
+   PRESERVED QUIRKS — do not "fix" these without visual review
+   --------------------------------------------------------------------------
+   1. SIDEBAR TOGGLE STATE IS DUPLICATED:
+      - .sidebar.collapsed  (visual state, drives width/icon-only CSS)
+      - html.sidebar-is-collapsed  (mirrored by common.js so the anti-glitch
+        inline <script> in base.html can apply the state BEFORE first paint)
+      Both must stay in sync. common.js toggles both on every click.
+
+   2. .notif-dropdown USES AN ANIMATION, NOT opacity/visibility:
+      The original design used opacity:0 + visibility:hidden + a .show class
+      that the JS never actually added (bug). Replaced with @keyframes
+      notifFadeIn triggered via :not([hidden]). The animation restarts on
+      every open because [hidden] toggles display. Do NOT change to
+      opacity-based hide — it will break the toggle.
+
+   3. .sidebar HAS overflow: visible WHILE .sidebar-inner HAS overflow-y: auto:
+      The outer must NOT clip so the arrow toggle button (positioned
+      right: -15px, half outside the sidebar) stays visible. The inner
+      wrapper handles scrolling. If you add overflow: hidden to .sidebar,
+      the toggle arrow disappears.
+
+   4. SIDEBAR IS FLUSH LEFT (--sb-gap: 0px, border-radius: 0 28px 28px 0):
+      This deviates from an earlier floating-sidebar design that used
+      --sb-gap: 16px with rounded corners on all sides. Do not "restore"
+      the floating look unless the layout is being redone.
+
+   5. .main-content MARGIN-LEFT HAS HARDCODED +20px:
+      margin-left: calc(var(--sb-width) + var(--sb-gap) + 20px)
+      The +20px is a visual gutter that is NOT exposed as a variable.
+      Changing it will shift the whole workspace.
+
+   6. NAV ICON FILTER USES A COMPLEX INVERT/HUE-ROTATE CHAIN:
+      The base .nav-icon filter (from migrated Section 3) converts black
+      PNG icons into teal. Active state overrides with brightness(0) invert(1).
+      If icon PNGs change color, this filter may need adjustment.
+
+   7. TOPBAR IS POSITION: STICKY WITH top: 16px:
+      Not flush to viewport top. The sticky offset + the topbar's own
+      16px top margin together produce the current visual gap. Both must
+      change together to stay consistent.
+
+   8. BASE .main-content header (0,1,1) EXISTS BUT IS OVERRIDDEN BY
+      body.dashboard-layout .topbar (0,2,1):
+      The base supplies height:auto, background:transparent,
+      border-bottom:none, box-shadow:none, max-width:1150px — none of
+      which the topbar rule overrides. Do not delete the base rule.
+
+   9. SERVICE GRID BREAKPOINTS ARE STRICT (3 → 2 → 1):
+      Desktop: 3 columns
+      ≤1280px: 2 columns (body.dashboard-layout .service-grid override)
+      ≤720px:  1 column  (body.dashboard-layout .service-grid override)
+      The base .service-grid in common.css used to be 3/2/1 too but with
+      LOWER specificity — its rules are effectively dead on dashboard and
+      have been migrated here for exact cascade parity.
+
+  10. FLASH MESSAGES STAY IN common.css (_messages.html is rendered on
+      BOTH auth and dashboard). Do not move .alert-stack / .alert here.
+
+  11. `.data-table tbody tr:nth-child(even) td` sets a background that
+      OVERRIDES the base .table-wrap rgba() background on even rows. Do
+      not "clean up" — it's what makes zebra striping visible through
+      the glass surface.
+
+  12. The "base" rules in the MIGRATED section (below) are ALREADY
+      overridden by later rules in this same file via body.dashboard-layout
+      specificity. They are preserved because:
+        (a) The cascade order (migrated → original) matches the old
+            (common.css → dashboard.css) order exactly.
+        (b) A handful of properties (e.g. .main-content flex:1,
+            .notif-btn margin:0) are NOT overridden anywhere else and
+            removing them would shift layout by a few pixels.
+      If you refactor, extract the non-redundant properties first.
+   ========================================================================== */
+
+/* ==========================================================================
+   0. MIGRATED FROM COMMON.CSS (Round 4)
+   These blocks were Sections 2, 3, 4, 5, 6, 7, 8, 11, 12 of the old
+   common.css. Placed BEFORE the original dashboard rules so the cascade
+   order (base → override) is preserved byte-for-byte.
+   ========================================================================== */
+
+/* 0.1  Dashboard layout base */
+body.dashboard-layout {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.page {
+    width: 100%;
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: 20px 40px 40px 40px;
+}
+
+.page-header {
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    color: #1e3a3a;
+    margin-bottom: 8px;
+}
+
+.page-header p {
+    color: #5f7a78;
+}
+
+footer {
+    width: 100%;
+    min-height: 70px;
+    background: transparent;
+    color: #1e3a3a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 30px;
+    padding: 20px 0;
+    border-top: 1px solid rgba(42, 157, 143, 0.12);
+    font-weight: 500;
+}
+
+footer p {
+    color: #5f7a78;
+}
+
+/* 0.2  Sidebar base (overridden by body.dashboard-layout .sidebar below) */
+.sidebar {
+    width: 260px;
+    height: 100vh;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(255, 255, 255, 0.8);
+    display: flex;
+    flex-direction: column;
+    padding: 30px 20px;
+    flex-shrink: 0;
+    z-index: 100;
+}
+
+.sidebar-header {
+    margin-bottom: 40px;
+    padding-left: 10px;
+}
+
+.sidebar .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e3a3a;
+    text-decoration: none;
+}
+
+.sidebar .logo-img {
+    height: 40px;
+    width: 40px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+}
+
+.sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    color: #5f7a78;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.sidebar-nav .nav-icon {
+    width: 22px;
+    height: 22px;
+    filter: brightness(0) saturate(100%) invert(50%) sepia(10%) saturate(800%) hue-rotate(140deg);
+    transition: filter 0.2s;
+}
+
+.sidebar-nav a:hover {
+    background: rgba(42, 157, 143, 0.05);
+    color: #1e3a3a;
+}
+
+.sidebar-nav a:hover .nav-icon {
+    filter: brightness(0) saturate(100%) invert(35%) sepia(40%) saturate(600%) hue-rotate(140deg);
+}
+
+.sidebar-nav a.active {
+    background: #2a9d8f;
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(42, 157, 143, 0.25);
+}
+
+.sidebar-nav a.active .nav-icon {
+    filter: brightness(0) invert(1);
+}
+
+/* 0.3  Top header base (supplies height/background/max-width that
+        body.dashboard-layout .topbar does NOT override) */
+.main-content header {
+    height: auto;
+    padding: 30px 40px 20px 40px;
+    margin-bottom: 10px;
+    background: transparent;
+    border-bottom: none;
+    box-shadow: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+    z-index: 50;
+    width: 100%;
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+.main-content header h2 {
+    color: #1e3a3a;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.header-left {
+    display: flex;
+    flex-direction: column;
+}
+
+.header-left p {
+    color: #5f7a78;
+    font-size: 14px;
+    margin: 0;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.profile-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.profile-btn {
+    margin: 0;
+    padding: 2px;
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    box-shadow: none;
+}
+
+.profile-btn:hover {
+    border-color: rgba(42, 157, 143, 0.5);
+    background: rgba(42, 157, 143, 0.08);
+}
+
+/* 0.4  Notifications base (margin:0 on .notif-btn cancels common.css
+        `button { margin-top: 15px }` — critical, otherwise the bell icon
+        jumps 15px down in the topbar) */
+.notif-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.notif-btn {
+    position: relative;
+    margin: 0;
+    padding: 6px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+    box-shadow: none;
+}
+
+.notif-btn:hover {
+    background: rgba(42, 157, 143, 0.1);
+}
+
+.notif-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 320px;
+    max-width: 90vw;
+    background: linear-gradient(135deg, #ffffff 0%, #e6f3ef 100%);
+    color: #1e3a3a;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px rgba(20, 92, 84, 0.18);
+    z-index: 1000;
+    border: 1px solid rgba(42, 157, 143, 0.15);
+}
+
+.notif-dropdown:not([hidden]) {
+    animation: notifFadeIn 0.25s ease;
+}
+
+@keyframes notifFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.notif-list {
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+.notif-item {
+    padding: 10px 18px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.1);
+    font-size: 14px;
+    color: #1e3a3a;
+}
+
+.notif-empty {
+    padding: 20px;
+    text-align: center;
+    color: #5f7a78;
+    font-size: 14px;
+}
+
+/* 0.5  Dashboard cards & panels */
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 24px;
+    margin-bottom: 30px;
+    width: 100%;
+}
+
+.dashboard-card,
+.dashboard-box,
+.content-box,
+.selected-service,
+.analytics-card,
+.analytics-panel {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 32px rgba(20, 92, 84, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    margin-bottom: 25px;
+    color: #1e3a3a;
+}
+
+.dashboard-cards .dashboard-card {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.dashboard-card h3 {
+    color: #1e3a3a;
+    margin-bottom: 15px;
+}
+
+.dashboard-card p {
+    font-size: 30px;
+    font-weight: bold;
+    margin-top: 10px;
+    color: #1e3a3a;
+}
+
+/* 0.6  Tables base */
+.table-wrap {
+    overflow-x: auto;
+    margin-top: 20px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(20, 92, 84, 0.08);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px) saturate(150%);
+}
+
+th, td {
+    padding: 14px 16px;
+    border: 1px solid rgba(42, 157, 143, 0.12);
+    text-align: center;
+    color: #1e3a3a;
+    font-size: 14px;
+}
+
+th {
+    background: linear-gradient(135deg, #2a9d8f, #1e7a70);
+    color: #ffffff;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+
+tr:nth-child(even) {
+    background: rgba(42, 157, 143, 0.04);
+}
+
+tr:hover {
+    background: rgba(42, 157, 143, 0.08);
+}
+
+td button {
+    margin: 2px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+
+.analytics-panel .table-wrap {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.analytics-panel table {
+    margin: 0;
+    background: transparent;
+}
+
+.analytics-panel th {
+    background: #2a9d8f;
+    color: white;
+    padding: 12px 10px;
+    text-align: left;
+    font-size: 12px;
+    border: none;
+}
+
+.analytics-panel table td {
+    padding: 14px 15px !important;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.08) !important;
+    font-size: 13px !important;
+    color: #1e3a3a !important;
+    text-align: left !important;
+}
+
+.analytics-panel table tr:last-child td {
+    border-bottom: none !important;
+}
+
+.analytics-panel table tbody tr:nth-child(even) {
+    background-color: rgba(42, 157, 143, 0.02) !important;
+}
+
+.analytics-panel table tbody tr:hover {
+    background-color: rgba(42, 157, 143, 0.06) !important;
+}
+
+/* 0.7  Machine status base */
+.machine-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.machine-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 15px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    border: 1px solid #f1f5f9;
+}
+
+.machine-card h4 {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e3a3a;
+    margin-bottom: 12px;
+    margin-top: 0;
+}
+
+.machine-circle-wrapper {
+    position: relative;
+    width: 70px;
+    height: 70px;
+    margin-bottom: 12px;
+}
+
+.machine-circle {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.machine-circle .circle-bg {
+    fill: none;
+    stroke: #e2e8f0;
+    stroke-width: 8;
+}
+
+.machine-circle .circle-fill {
+    fill: none;
+    stroke: #2a9d8f;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+}
+
+.machine-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.machine-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+}
+
+.machine-badge.idle {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.machine-badge.running {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+/* 0.8  Services base (overridden by dashboard-specific .service-grid rules) */
+.service-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.service-card {
+    position: relative;
+    padding: 16px;
+    text-align: center;
+    border-radius: 20px;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 32px rgba(20, 92, 84, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    color: #1e3a3a;
+}
+
+.service-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(20, 92, 84, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.service-card h2 {
+    color: #1e3a3a;
+    margin-bottom: 10px;
+    font-size: 20px;
+}
+
+.service-img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    display: block;
+    border: 1px solid rgba(42, 157, 143, 0.15);
+}
+
+.price {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: #2a9d8f;
+}
+
+.service-card p {
+    color: #5f7a78;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.selected-service {
+    margin-top: 30px;
+}
+
+.selected-service a {
+    color: #2a9d8f;
+    font-weight: bold;
+}
+
+/* 0.9  Order tracking base */
+.tracking-info {
+    margin-bottom: 25px;
+}
+
+.tracking-info p {
+    margin: 6px 0;
+    color: #1e3a3a;
+}
+
+.order-process {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.process-step {
+    text-align: center;
+    flex: 1;
+}
+
+.process-circle {
+    width: 45px;
+    height: 45px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(42, 157, 143, 0.15);
+    color: #1e3a3a;
+    font-weight: bold;
+}
+
+.process-step.active .process-circle {
+    background: linear-gradient(135deg, #2a9d8f, #1e7a70);
+    color: #ffffff;
+}
+
+.process-step.completed .process-circle {
+    background: linear-gradient(135deg, #a8e6cf, #7ed9b8);
+    color: #1e3a3a;
+}
+
+.process-line {
+    height: 3px;
+    flex: 1;
+    background: rgba(42, 157, 143, 0.15);
+}
+
+.process-line.completed {
+    background: linear-gradient(90deg, #a8e6cf, #7ed9b8);
+}
+
+.tracking-status {
+    text-align: center;
+    margin-top: 20px;
+    font-weight: bold;
+    color: #5f7a78;
+}
+
+.tracking-placeholder {
+    text-align: center;
+    padding: 25px;
+    color: #5f7a78;
+}
+
+/* ==========================================================================
+   END OF MIGRATED SECTION
+   Everything below is the original dashboard.css content. It cascades AFTER
+   the migrated rules, so its higher-specificity body.dashboard-layout
+   selectors correctly override the base look.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   -------------------------------------------------------------------------- */
+body.dashboard-layout {
+    --ww-bg-top: #eef8f6;
+    --ww-bg-mid: #d6efe9;
+    --ww-bg-bot: #bce3dc;
+
+    --ww-ink: #102a2a;
+    --ww-muted: #4e6e6c;
+
+    --ww-primary: #2a9d8f;
+    --ww-primary-dark: #1b6b61;
+    --ww-primary-soft: rgba(42, 157, 143, 0.12);
+
+    --ww-glass: rgba(255, 255, 255, 0.52);
+    --ww-glass-strong: rgba(255, 255, 255, 0.72);
+    --ww-glass-border: 1px solid rgba(255, 255, 255, 0.8);
+
+    --ww-green: #10b981;
+    --ww-amber: #f59e0b;
+    --ww-blue: #3b82f6;
+    --ww-red: #ef4444;
+
+    --ww-shadow-3d:
+        0 24px 48px -12px rgba(16, 68, 62, 0.14),
+        0 4px 12px -2px rgba(16, 68, 62, 0.06),
+        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 0 rgba(42, 157, 143, 0.15);
+
+    --sb-width: 256px;
+    --sb-width-collapsed: 88px;
+    --sb-gap: 0px;
+    --page-gap: 32px;
+    --header-height: 72px;
+}
+
+/* --------------------------------------------------------------------------
+   2. PAGE BACKGROUND & BASE RULES
+   -------------------------------------------------------------------------- */
+body.dashboard-layout {
+    display: block;
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif;
+    color: var(--ww-ink);
+    background:
+        radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 42%),
+        radial-gradient(circle at 15% 65%, rgba(42, 157, 143, 0.22) 0%, transparent 48%),
+        linear-gradient(160deg, var(--ww-bg-top) 0%, var(--ww-bg-mid) 48%, var(--ww-bg-bot) 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.dashboard-layout *,
+body.dashboard-layout *::before,
+body.dashboard-layout *::after {
+    box-sizing: border-box;
+}
+
+body.dashboard-layout [hidden] {
+    display: none !important;
+}
+
+body.dashboard-layout a:focus-visible,
+body.dashboard-layout button:focus-visible {
+    outline: 3px solid var(--ww-primary);
+    outline-offset: 2px;
+}
+
+.dashboard-layout .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.dashboard-layout .skip-link {
+    position: fixed;
+    top: -60px;
+    left: 16px;
+    z-index: 3000;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--ww-primary-dark);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.2s ease;
+}
+
+.dashboard-layout .skip-link:focus { top: 16px; }
+
+/* --------------------------------------------------------------------------
+   3. REUSABLE GLASS SURFACE
+   -------------------------------------------------------------------------- */
+.dashboard-layout .sidebar,
+.dashboard-layout .topbar,
+.dashboard-layout .panel,
+.dashboard-layout .analytics-panel,
+.dashboard-layout .app-footer,
+.dashboard-layout .notif-dropdown,
+.dashboard-layout .profile-dropdown,
+.dashboard-layout .dashboard-card,
+.dashboard-layout .service-card {
+    background: var(--ww-glass-strong);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
+}
+
+/* --------------------------------------------------------------------------
+   4. SIDEBAR + EDGE TOGGLE BUTTON (Flush Left Layout)
+   -------------------------------------------------------------------------- */
+body.dashboard-layout .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    width: var(--sb-width);
+    border-radius: 0 28px 28px 0;
+    border-left: none;
+    overflow: visible;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s ease;
+}
+
+.dashboard-layout .sidebar-inner {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 20px 14px;
+    border-radius: inherit;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* Sidebar header — divided from the main nav below */
+.dashboard-layout .sidebar-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center; /* Centers the logo text */
+    padding: 2px 24px 16px 24px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.15);
+}
+
+.dashboard-layout .sidebar .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: var(--ww-ink);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    text-decoration: none;
+}
+
+.dashboard-layout .logo-tile {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 6px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ffffff 0%, #d4ece6 100%);
+    box-shadow: 0 6px 14px rgba(20, 92, 84, 0.14), inset 0 1px 0 #ffffff;
+}
+
+.dashboard-layout .sidebar .logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Arrow toggle — perfectly centered on the right border */
+body.dashboard-layout .sidebar-toggle {
+    position: absolute;
+    top: 38%;
+    right: -35px; 
+    transform: translateY(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 50%;
+    background: #ffffff;
+    color: var(--ww-primary-dark);
+    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.2), inset 0 1px 0 #ffffff;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+body.dashboard-layout .sidebar-toggle:hover {
+    background: var(--ww-primary);
+    color: #ffffff;
+}
+
+body.dashboard-layout #toggleIcon {
+    transition: transform 0.3s ease;
+}
+
+.dashboard-layout .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Main nav grows to push Settings to the bottom */
+.dashboard-layout .sidebar-main {
+    flex-grow: 1;
+    margin-top: 8px;
+    padding-top: 8px;
+}
+
+/* Settings section — divided from the pages above, anchored to the bottom */
+.dashboard-layout .sidebar-bottom {
+    margin-bottom: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(42, 157, 143, 0.15);
+}
+
+.dashboard-layout .sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    color: var(--ww-muted);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.dashboard-layout .sidebar-nav a:hover {
+    background: rgba(42, 157, 143, 0.1);
+    color: var(--ww-primary-dark);
+}
+
+.dashboard-layout .sidebar-nav a.active {
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 10px 22px rgba(27, 107, 97, 0.32), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+}
+
+.dashboard-layout .nav-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    object-fit: contain;
+}
+
+.dashboard-layout .sidebar-nav a.active .nav-icon { filter: brightness(0) invert(1); }
+.dashboard-layout .sidebar .sidebar-text { white-space: nowrap; }
+
+/* MINI SIDEBAR — now responds to <html class="sidebar-is-collapsed"> */
+@media (min-width: 1025px) {
+    html.sidebar-is-collapsed body.dashboard-layout .sidebar {
+        width: var(--sb-width-collapsed);
+    }
+    html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-text {
+        display: none;
+    }
+    html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-inner {
+        padding: 20px 0;
+    }
+    html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-header {
+        padding: 24px 0 16px 0;
+    }
+    html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-nav a {
+        justify-content: center;
+        padding: 12px 0;
+        margin: 0 14px;
+    }
+    html.sidebar-is-collapsed body.dashboard-layout #toggleIcon {
+        transform: rotate(180deg);
+    }
+}
+
+.dashboard-layout .sidebar-backdrop {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(10, 30, 30, 0.45); backdrop-filter: blur(3px);
+}
+
+/* --------------------------------------------------------------------------
+   5. MAIN AREA LAYOUT & HEADER (Wide and Flush Layout)
+   -------------------------------------------------------------------------- */
+body.dashboard-layout .main-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin-left: calc(var(--sb-width) + var(--sb-gap) + 20px);
+    padding-right: var(--page-gap);
+    background: transparent;
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (min-width: 1025px) {
+    html.sidebar-is-collapsed body.dashboard-layout .main-content {
+        margin-left: calc(var(--sb-width-collapsed) + var(--sb-gap) + 20px);
+    }
+}
+
+body.dashboard-layout .topbar {
+    position: sticky;
+    top: 16px; 
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap; /* Papayagan bumaba ang items kung puno */
+    row-gap: 12px;   /* Space kapag nag-umpisa nang bumaba ang items */
+    min-height: var(--header-height);
+    height: auto;    /* Hahayaan tumaas ang header kung mag-wrap */
+    margin: 16px auto 0;
+    padding: 8px 12px 8px 26px; /* Inadjust nang bahagya ang vertical padding */
+    border-radius: 999px;
+    width: 100%;
+    max-width: 1440px;
+}
+
+.dashboard-layout .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.dashboard-layout .header-breadcrumb {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ww-muted);
+}
+.dashboard-layout .header-breadcrumb .separator { margin: 0 6px; color: rgba(42, 157, 143, 0.4); }
+.dashboard-layout .header-breadcrumb .accent { color: var(--ww-primary-dark); }
+
+.dashboard-layout .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.dashboard-layout .hamburger-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 0 -6px;
+    padding: 0;
+    border: var(--ww-glass-border);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+    color: var(--ww-ink);
+    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.1);
+    cursor: pointer;
+}
+
+.dashboard-layout .header-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    line-height: 1;
+}
+
+.dashboard-layout .header-clock-date { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ww-muted); }
+.dashboard-layout .header-clock-time { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; font-variant-numeric: tabular-nums; color: var(--ww-ink); }
+
+.dashboard-layout .notif-wrap,
+.dashboard-layout .profile-wrap { position: relative; }
+
+body.dashboard-layout .notif-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: var(--ww-glass-border);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.1), inset 0 1px 0 #ffffff;
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+body.dashboard-layout .notif-btn:hover { background: #ffffff; transform: translateY(-1px); }
+body.dashboard-layout .notif-icon { width: 20px; height: 20px; object-fit: contain; }
+
+body.dashboard-layout .notif-badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    display: flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 5px;
+    border: 2px solid #ffffff; border-radius: 999px;
+    background: var(--ww-red); color: #ffffff;
+    font-size: 10px; font-weight: 800; line-height: 1;
+}
+
+body.dashboard-layout .profile-btn {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0; padding: 5px 12px 5px 5px;
+    border: var(--ww-glass-border); border-radius: 999px;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.1), inset 0 1px 0 #ffffff;
+    color: var(--ww-ink); font-family: inherit;
+    cursor: pointer; transition: background 0.2s ease;
+}
+
+body.dashboard-layout .profile-btn:hover { background: #ffffff; }
+
+.dashboard-layout .profile-avatar { width: 34px; height: 34px; border: 2px solid var(--ww-primary); border-radius: 50%; object-fit: cover; }
+.dashboard-layout .profile-text { display: flex; flex-direction: column; gap: 3px; text-align: left; line-height: 1; }
+.dashboard-layout .profile-text strong { font-size: 13.5px; font-weight: 800; }
+.dashboard-layout .profile-text small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ww-primary); }
+.dashboard-layout .profile-caret { color: var(--ww-muted); }
+
+/* --------------------------------------------------------------------------
+   6. DROPDOWNS
+   -------------------------------------------------------------------------- */
+body.dashboard-layout .notif-dropdown,
+body.dashboard-layout .profile-dropdown {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 0;
+    z-index: 200;
+    overflow: hidden;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.92);
+}
+
+body.dashboard-layout .notif-dropdown { width: 340px; max-width: calc(100vw - 32px); }
+body.dashboard-layout .profile-dropdown { min-width: 190px; padding: 8px; }
+
+.dashboard-layout .dropdown-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid rgba(42, 157, 143, 0.12);
+}
+.dashboard-layout .dropdown-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+
+body.dashboard-layout .link-button {
+    padding: 0; border: none; background: transparent; box-shadow: none;
+    color: var(--ww-primary-dark); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+body.dashboard-layout .link-button:hover { text-decoration: underline; }
+
+.dashboard-layout .notif-list { max-height: 320px; overflow-y: auto; }
+.dashboard-layout .notif-item { padding: 14px 20px; border-bottom: 1px solid rgba(42, 157, 143, 0.1); font-size: 13.5px; line-height: 1.5; }
+.dashboard-layout .notif-empty { margin: 0; padding: 32px 20px; text-align: center; font-size: 13.5px; color: var(--ww-muted); }
+
+.dashboard-layout .dropdown-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 12px; color: var(--ww-ink);
+    font-size: 14px; font-weight: 600; text-decoration: none; transition: background 0.2s ease;
+}
+.dashboard-layout .dropdown-item:hover { background: var(--ww-primary-soft); }
+.dashboard-layout .dropdown-item-danger:hover { background: rgba(239, 68, 68, 0.12); color: #c0392b; }
+.dashboard-layout .dropdown-icon { width: 18px; height: 18px; object-fit: contain; }
+
+/* --------------------------------------------------------------------------
+   7. BUTTONS (dashboard overrides — base stays in common.css)
+   -------------------------------------------------------------------------- */
+body.dashboard-layout .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 26px; border: none; border-radius: 999px;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    color: #ffffff; font-family: inherit; font-size: 13px; font-weight: 700;
+    text-decoration: none; cursor: pointer;
+    box-shadow: 0 10px 22px rgba(27, 107, 97, 0.32), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+body.dashboard-layout .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(27, 107, 97, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.6);
+}
+body.dashboard-layout .btn-primary.btn-sm { padding: 10px 18px; }
+body.dashboard-layout .btn-primary.btn-block { width: 100%; }
+
+body.dashboard-layout .btn-small {
+    padding: 7px 16px; border: 1px solid rgba(42, 157, 143, 0.4); border-radius: 999px;
+    background: rgba(255, 255, 255, 0.6); color: var(--ww-primary-dark);
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+}
+body.dashboard-layout .btn-small:hover { background: var(--ww-primary); color: #ffffff; }
+
+/* --------------------------------------------------------------------------
+   8. PANELS & BENTO GRID
+   -------------------------------------------------------------------------- */
+.dashboard-layout .page {
+    flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px 0;
+}
+
+body.dashboard-layout .panel,
+body.dashboard-layout .analytics-panel {
+    display: flex; flex-direction: column; margin: 0 0 24px; padding: 26px; border-radius: 28px;
+}
+
+.dashboard-layout .panel-head,
+body.dashboard-layout .analytics-panel .panel-header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0 0 20px;
+}
+
+.dashboard-layout .panel-title,
+body.dashboard-layout .analytics-panel .panel-header h3 {
+    display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; font-weight: 800; color: var(--ww-ink);
+}
+
+.dashboard-layout .accent { font-family: 'Playfair Display', serif; font-style: italic; color: var(--ww-primary-dark); }
+.dashboard-layout .count-chip { padding: 3px 10px; border-radius: 999px; background: var(--ww-primary-soft); color: var(--ww-primary-dark); font-size: 12px; font-weight: 700; }
+.dashboard-layout .panel-link { font-size: 13px; font-weight: 700; color: var(--ww-primary-dark); text-decoration: none; }
+.dashboard-layout .panel-link:hover { text-decoration: underline; }
+
+.dashboard-layout .bento-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; margin-bottom: 24px; }
+.dashboard-layout .bento-grid > .panel { margin-bottom: 0; }
+.dashboard-layout .bento-4 { grid-column: span 4; }
+.dashboard-layout .bento-6 { grid-column: span 6; }
+.dashboard-layout .bento-8 { grid-column: span 8; }
+.dashboard-layout .bento-12 { grid-column: span 12; }
+
+.dashboard-layout .page-header { margin: 0 0 22px; }
+.dashboard-layout .page-title { margin: 0 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.8px; }
+.dashboard-layout .page-subtitle { margin: 0; font-size: 14px; color: var(--ww-muted); }
+
+/* --------------------------------------------------------------------------
+   9. FORMS & SEARCHABLE DROPDOWNS (POS INTELLIGENCE)
+   -------------------------------------------------------------------------- */
+.dashboard-layout .form-grid {
+    display: grid; grid-template-columns: repeat(12, 1fr); align-items: start; gap: 20px;
+}
+.dashboard-layout .col-3  { grid-column: span 3; }
+.dashboard-layout .col-4  { grid-column: span 4; }
+.dashboard-layout .col-6  { grid-column: span 6; }
+.dashboard-layout .col-8  { grid-column: span 8; }
+.dashboard-layout .col-12 { grid-column: span 12; }
+
+body.dashboard-layout .field,
+body.dashboard-layout .form-group { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+body.dashboard-layout .field label,
+body.dashboard-layout .form-group label { margin: 0; font-size: 13px; font-weight: 700; color: var(--ww-ink); }
+.dashboard-layout .label-optional { margin-left: 4px; font-size: 11.5px; font-weight: 500; color: var(--ww-muted); }
+
+body.dashboard-layout .field input,
+body.dashboard-layout .field select,
+body.dashboard-layout .form-group input,
+body.dashboard-layout .form-group select {
+    width: 100%; height: 48px; padding: 0 16px; border: 1px solid rgba(42, 157, 143, 0.28);
+    border-radius: 14px; background: rgba(255, 255, 255, 0.75); color: var(--ww-ink); font-family: inherit; font-size: 14px;
+    box-shadow: inset 0 1px 2px rgba(16, 68, 62, 0.05); transition: all 0.2s ease;
+}
+body.dashboard-layout .field input:focus,
+body.dashboard-layout .field select:focus,
+body.dashboard-layout .form-group input:focus,
+body.dashboard-layout .form-group select:focus { outline: none; border-color: var(--ww-primary); background: #ffffff; box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.18); }
+
+body.dashboard-layout .field select,
+body.dashboard-layout .form-group select {
+    padding-right: 42px; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231b6b61'%3E%3Cpath d='M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; cursor: pointer;
+}
+
+.dashboard-layout .input-affix { position: relative; }
+body.dashboard-layout .input-affix input { padding-right: 48px; }
+.dashboard-layout .input-affix .affix { position: absolute; top: 50%; right: 16px; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: var(--ww-muted); pointer-events: none; }
+
+/* Inline Searchable Dropdown CSS (For Orders POS) */
+.relative-dropdown { position: relative; }
+.searchable-list { position: absolute; top: calc(100% + 4px); left: 0; width: 100%; max-height: 200px; overflow-y: auto; background: #ffffff; border: 1px solid var(--ww-primary); border-radius: 12px; box-shadow: 0 10px 25px rgba(20, 92, 84, 0.2); z-index: 1000; }
+.searchable-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid rgba(42, 157, 143, 0.1); transition: background 0.2s ease; }
+.searchable-item:hover { background: rgba(42, 157, 143, 0.1); }
+.searchable-item strong { font-size: 14px; color: var(--ww-ink); }
+.searchable-item span { font-size: 12px; color: var(--ww-muted); }
+.searchable-empty { padding: 16px; text-align: center; font-size: 13px; color: var(--ww-muted); }
+.searchable-empty a { color: var(--ww-primary); font-weight: 700; text-decoration: none; }
+
+/* --------------------------------------------------------------------------
+   10. TABLES (dashboard overrides)
+   -------------------------------------------------------------------------- */
+.dashboard-layout .table-card,
+body.dashboard-layout .table-wrap {
+    margin: 0; overflow-x: auto; border: 1px solid rgba(42, 157, 143, 0.14); border-radius: 20px; background: rgba(255, 255, 255, 0.55);
+}
+body.dashboard-layout .data-table { width: 100%; margin: 0; border-collapse: collapse; }
+body.dashboard-layout .data-table thead th { padding: 14px 20px; border: none; background: rgba(42, 157, 143, 0.08); color: var(--ww-muted); font-size: 11px; font-weight: 800; text-align: left; text-transform: uppercase; }
+body.dashboard-layout .data-table tbody td { padding: 15px 20px; border-bottom: 1px solid rgba(42, 157, 143, 0.1); font-size: 13.5px; color: var(--ww-ink); }
+body.dashboard-layout .data-table tbody tr:last-child td { border-bottom: none; }
+body.dashboard-layout .data-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.45); }
+body.dashboard-layout .data-table tbody tr:hover td { background: rgba(42, 157, 143, 0.08); }
+
+.dashboard-layout .cell-id { font-weight: 800; color: var(--ww-primary-dark); white-space: nowrap; }
+.dashboard-layout .cell-strong { font-weight: 600; }
+.dashboard-layout .cell-bold { font-weight: 700; }
+.dashboard-layout .cell-muted { color: var(--ww-muted); }
+.dashboard-layout .cell-nowrap { white-space: nowrap; }
+.dashboard-layout .cell-capitalize { text-transform: capitalize; }
+.dashboard-layout .cell-money { font-weight: 800; white-space: nowrap; }
+.dashboard-layout .cell-actions { text-align: right; }
+body.dashboard-layout .data-table .table-empty { padding: 44px 20px; text-align: center; color: var(--ww-muted); }
+
+.dashboard-layout .table-search {
+    display: flex; align-items: center; gap: 8px; width: 240px; max-width: 100%; margin: 0; padding: 0 14px;
+    border: 1px solid rgba(42, 157, 143, 0.28); border-radius: 999px; background: rgba(255, 255, 255, 0.75); color: var(--ww-muted);
+}
+.dashboard-layout .table-search:focus-within { border-color: var(--ww-primary); box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.18); }
+body.dashboard-layout .table-search input { width: 100%; height: 40px; padding: 0; border: none; background: transparent; color: var(--ww-ink); font-family: inherit; font-size: 13.5px; outline: none; }
+
+/* --------------------------------------------------------------------------
+   11. STATUS PILLS
+   (Flash alerts stay in common.css — used by auth too)
+   -------------------------------------------------------------------------- */
+.dashboard-layout .status { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--ww-primary-soft); color: var(--ww-primary-dark); font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.dashboard-layout .status-pending { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.dashboard-layout .status-in-progress { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+.dashboard-layout .status-completed { background: rgba(16, 185, 129, 0.14); color: #0b8a62; }
+.dashboard-layout .status-cancelled { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+
+/* --------------------------------------------------------------------------
+   12. ORDER SUMMARY TILE (POS LIVE COMPUTATION)
+   -------------------------------------------------------------------------- */
+.dashboard-layout .summary-tile { justify-content: space-between; gap: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.85) 0%, rgba(214, 239, 233, 0.7) 100%); }
+.dashboard-layout .eyebrow { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px; color: var(--ww-primary-dark); }
+.dashboard-layout .total-display { display: flex; align-items: baseline; gap: 6px; }
+.dashboard-layout .total-currency { font-size: 28px; font-weight: 700; color: var(--ww-muted); }
+body.dashboard-layout .total-display .total-input { width: 100%; height: auto; padding: 0; border: none; background: transparent; color: var(--ww-ink); font-size: 46px; font-weight: 800; letter-spacing: -2px; cursor: default; }
+body.dashboard-layout .total-display .total-input:focus { outline: none; box-shadow: none; }
+.dashboard-layout .summary-lines { padding: 14px 0 0; border-top: 1px dashed rgba(42, 157, 143, 0.3); margin: 0; }
+.dashboard-layout .summary-lines > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13px; }
+.dashboard-layout .summary-lines dt { color: var(--ww-muted); }
+.dashboard-layout .summary-lines dd { font-weight: 700; text-align: right; margin: 0; }
+
+/* --------------------------------------------------------------------------
+   13. SPECIFIC DASHBOARD COMPONENTS (Cards, Machine, Tasks, Services)
+   -------------------------------------------------------------------------- */
+body.dashboard-layout .dashboard-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 24px; }
+body.dashboard-layout .dashboard-card { padding: 22px; border-radius: 24px; transition: transform 0.28s ease, box-shadow 0.28s ease; }
+body.dashboard-layout .dashboard-card:hover { transform: translateY(-4px); }
+.dashboard-layout .kpi-assigned { --kpi-color: var(--ww-primary); --kpi-soft: rgba(42, 157, 143, 0.14); }
+.dashboard-layout .kpi-pending  { --kpi-color: var(--ww-amber);   --kpi-soft: rgba(245, 158, 11, 0.16); }
+.dashboard-layout .kpi-progress { --kpi-color: var(--ww-blue);    --kpi-soft: rgba(59, 130, 246, 0.14); }
+.dashboard-layout .kpi-done     { --kpi-color: var(--ww-green);   --kpi-soft: rgba(16, 185, 129, 0.14); }
+.dashboard-layout .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+body.dashboard-layout .dashboard-card h3 { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--ww-muted); margin: 0; }
+.dashboard-layout .kpi-icon { width: 42px; height: 42px; border-radius: 14px; background: var(--kpi-soft); color: var(--kpi-color); display: flex; align-items: center; justify-content: center; }
+body.dashboard-layout .dashboard-card p { margin: 14px 0 6px; font-size: 40px; font-weight: 800; color: var(--ww-ink); }
+body.dashboard-layout .dashboard-card .card-trend { font-size: 12.5px; font-weight: 600; color: var(--kpi-color); margin: 0; }
+
+body.dashboard-layout .analytics-row { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px; }
+body.dashboard-layout .analytics-grid-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+.dashboard-layout .live-indicator { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #0b8a62; font-size: 12px; font-weight: 700; }
+.dashboard-layout .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ww-green); animation: wwPulse 2s ease-in-out infinite; }
+@keyframes wwPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); } 50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); } }
+
+body.dashboard-layout .machine-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+body.dashboard-layout .machine-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 10px 14px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 20px; background: rgba(255, 255, 255, 0.6); }
+body.dashboard-layout .machine-circle-wrapper { position: relative; width: 76px; height: 76px; }
+body.dashboard-layout .machine-circle { width: 100%; height: 100%; transform: rotate(-90deg); }
+body.dashboard-layout .machine-circle .circle-bg { fill: none; stroke: rgba(42, 157, 143, 0.15); stroke-width: 7; }
+body.dashboard-layout .machine-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; }
+body.dashboard-layout .machine-badge { padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+body.dashboard-layout .machine-badge.idle { background: rgba(100, 116, 139, 0.12); color: #64748b; }
+
+body.dashboard-layout .recent-list { padding: 0; }
+body.dashboard-layout .empty-text { padding: 28px 0; text-align: center; font-size: 14px; color: var(--ww-muted); margin: 0; }
+.dashboard-layout .task-list { margin: 0; padding: 0; list-style: none; }
+.dashboard-layout .task-list li { border-bottom: 1px solid rgba(42, 157, 143, 0.1); }
+.dashboard-layout .task-item { display: flex; align-items: center; gap: 12px; padding: 13px 0; font-size: 14px; cursor: pointer; }
+
+body.dashboard-layout .service-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+body.dashboard-layout .service-card { display: flex; flex-direction: column; padding: 0; border-radius: 28px; transition: transform 0.35s ease, box-shadow 0.35s ease; }
+body.dashboard-layout .service-card:hover { transform: translateY(-6px); }
+.dashboard-layout .service-media { position: relative; height: 190px; background: rgba(42, 157, 143, 0.1); overflow: hidden; }
+body.dashboard-layout .service-media .service-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+body.dashboard-layout .service-card:hover .service-img { transform: scale(1.08); }
+.dashboard-layout .service-tag { position: absolute; top: 14px; left: 14px; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px; background: rgba(255, 255, 255, 0.85); color: #0b8a62; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.dashboard-layout .service-body { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px 22px; }
+body.dashboard-layout .service-body h2 { font-size: 19px; font-weight: 800; margin: 0; }
+body.dashboard-layout .service-body .price { font-size: 26px; font-weight: 800; color: var(--ww-primary-dark); margin: 0 0 12px; }
+.dashboard-layout .price-unit { font-size: 14px; font-weight: 600; color: var(--ww-muted); }
+
+body.dashboard-layout .confirm-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 30, 30, 0.5); backdrop-filter: blur(6px); }
+body.dashboard-layout .confirm-overlay .modal-box { width: 100%; max-width: 440px; border: var(--ww-glass-border); border-radius: 28px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 30px 70px -12px rgba(10, 30, 30, 0.4), inset 0 1.5px 0 #ffffff; animation: wwModalIn 0.25s ease; }
+@keyframes wwModalIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+body.dashboard-layout .confirm-overlay .modal-header { padding: 22px 24px; background: var(--ww-primary-soft); border: none; display: flex; justify-content: center; }
+body.dashboard-layout .confirm-overlay .modal-header h2 { font-size: 18px; font-weight: 800; color: var(--ww-primary-dark); margin: 0; }
+body.dashboard-layout .confirm-overlay .modal-body { padding: 26px 28px 8px; text-align: center; }
+.dashboard-layout .modal-text { margin: 0 0 12px; font-size: 15px; color: var(--ww-muted); }
+.dashboard-layout .confirm-detail { padding: 12px 16px; border-radius: 14px; background: rgba(42, 157, 143, 0.08); font-size: 17px; font-weight: 800; color: var(--ww-primary-dark); margin: 0; }
+body.dashboard-layout .confirm-overlay .modal-footer { padding: 20px 28px 26px; border: none; display: flex; justify-content: center; gap: 12px; }
+body.dashboard-layout .btn-cancel, body.dashboard-layout .btn-confirm { flex: 1; padding: 13px 20px; border-radius: 999px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+body.dashboard-layout .btn-cancel { border: 1px solid rgba(42, 157, 143, 0.3); background: rgba(255, 255, 255, 0.8); color: var(--ww-muted); }
+body.dashboard-layout .btn-cancel:hover { background: #ffffff; color: var(--ww-ink); }
+body.dashboard-layout .btn-confirm { border: none; background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%); color: #ffffff; }
+
+/* --------------------------------------------------------------------------
+   14. FOOTER
+   -------------------------------------------------------------------------- */
+body.dashboard-layout .app-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: auto 0 0px; padding: 12px 24px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ww-muted); }
+.dashboard-layout .footer-status { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.dashboard-layout .footer-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ww-green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+
+/* --------------------------------------------------------------------------
+   15. RESPONSIVE MEDIA QUERIES
+   -------------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+    .dashboard-layout .bento-4, .dashboard-layout .bento-8 { grid-column: span 12; }
+    body.dashboard-layout .analytics-row { grid-template-columns: 1fr; }
+    body.dashboard-layout .machine-grid { grid-template-columns: repeat(4, 1fr); }
+    body.dashboard-layout .service-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 1024px) {
+    body.dashboard-layout .sidebar { transform: translateX(calc(-100% - 24px)); }
+    body.dashboard-layout .sidebar.open { transform: translateX(0); }
+    body.dashboard-layout .sidebar-toggle { display: none; }
+    body.dashboard-layout .main-content { margin-left: 0; padding: 0 var(--page-gap); }
+    .dashboard-layout .hamburger-btn { display: flex; }
+    body.dashboard-layout .dashboard-cards { grid-template-columns: repeat(2, 1fr); }
+        /* Gawing rounded rectangle imbes na pill kapag maliit ang screen */
+    body.dashboard-layout .topbar {
+        border-radius: 24px;
+        padding: 12px 20px; 
+    }
+
+    /* Itago ang orasan para makalibre ng space */
+    .dashboard-layout .header-clock {
+        display: none;
+    }
+
+    /* Gawing icon na lang (+) ang "New Order" button */
+    .dashboard-layout .topbar-right .btn-primary.btn-sm span {
+        display: none;
+    }
+    .dashboard-layout .topbar-right .btn-primary.btn-sm {
+        padding: 10px 12px;
+    }
+
+    /* Itago ang pangalan ng user, yung avatar lang ang matira */
+    .dashboard-layout .profile-text,
+    .dashboard-layout .profile-caret {
+        display: none;
+    }
+    body.dashboard-layout .profile-btn {
+        padding: 5px;
+    }
+}
+
+@media (max-width: 720px) {
+    .dashboard-layout .col-3, .dashboard-layout .col-4, .dashboard-layout .col-6, .dashboard-layout .col-8 { grid-column: span 12; }
+    body.dashboard-layout .analytics-grid-3 { grid-template-columns: 1fr; }
+    body.dashboard-layout .machine-grid { grid-template-columns: repeat(2, 1fr); }
+    body.dashboard-layout .panel, body.dashboard-layout .analytics-panel { padding: 20px; border-radius: 24px; }
+    .dashboard-layout .header-clock, .dashboard-layout .profile-text, .dashboard-layout .profile-caret { display: none; }
+    body.dashboard-layout .profile-btn { padding: 5px; }
+    .dashboard-layout .table-search { width: 100%; }
+    body.dashboard-layout .service-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Migrated from common.css Round 4 ----
+   Same content as before, at the same breakpoints, kept to preserve
+   exact mobile visuals at 900px and 600px width. */
+
+@media (max-width: 900px) {
+    .dashboard-cards,
+    .service-grid,
+    .analytics-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .sidebar {
+        width: 80px;
+        padding: 20px 10px;
+    }
+
+    .sidebar .logo span,
+    .sidebar-nav span {
+        display: none;
+    }
+
+    .sidebar-nav a {
+        justify-content: center;
+        padding: 12px;
+    }
+
+    .sidebar-header {
+        padding-left: 0;
+        display: flex;
+        justify-content: center;
+    }
+
+    .main-content header {
+        padding: 20px;
+        flex-direction: column;
+        gap: 15px;
+    }
+}
+
+@media (max-width: 600px) {
+    .dashboard-cards,
+    .service-grid,
+    .analytics-row {
+        grid-template-columns: 1fr;
+    }
+
+    .order-process {
+        flex-direction: column;
+    }
+
+    .process-line {
+        width: 3px;
+        height: 20px;
+        flex: none;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .sidebar {
+        width: 70px;
+    }
+
+    .main-content header h2 {
+        font-size: 20px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   16. SMALL PHONES (existing)
+   -------------------------------------------------------------------------- */
+@media (max-width: 480px) {
+    body.dashboard-layout .dashboard-cards {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .dashboard-layout .topbar-right {
+        gap: 12px;
+    }
+
+    .dashboard-layout .topbar-right .btn-primary.btn-sm span {
+        display: none;
+    }
+
+    .dashboard-layout .topbar-right .btn-primary.btn-sm {
+        padding: 10px 12px;
+    }
+
+    body.dashboard-layout .app-footer {
+        border-radius: 24px;
+        justify-content: center;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   17. REDUCED MOTION
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-layout .bg-orb, .dashboard-layout .live-dot, body.dashboard-layout .confirm-overlay .modal-box { animation: none; }
+    body.dashboard-layout .sidebar, body.dashboard-layout .main-content, body.dashboard-layout .btn-primary, body.dashboard-layout .dashboard-card, body.dashboard-layout .service-card { transition: none; }
+}

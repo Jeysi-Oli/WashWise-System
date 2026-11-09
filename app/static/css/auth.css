@@ -1,0 +1,468 @@
+/* ==========================================================================
+   WASHWISE - AUTHENTICATION STYLES (Round 2)
+   --------------------------------------------------------------------------
+   Loaded by:  login.html, register.html, forgot_password.html,
+               reset_password.html, base_auth.html
+   Loaded AFTER common.css.
+
+   Contains all rules specific to the login / register / password reset
+   flow. Depends on common.css for: reset, body base, buttons base,
+   inputs base, `#loginMessage`, `[hidden]`, and the shared
+   `@keyframes fadeIn` / `@keyframes slideUp` keyframes.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. PAGE
+   -------------------------------------------------------------------------- */
+.login-page {
+    min-height: 100vh;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    position: relative;
+    overflow-y: auto;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #e6f3ef 0%, #d4ece6 50%, #b8e0d8 100%) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. CARD
+   -------------------------------------------------------------------------- */
+.login-box {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    padding: 50px 40px 40px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 20px 60px rgba(20, 92, 84, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    color: #1e3a3a;
+    z-index: 10;
+}
+
+/* --------------------------------------------------------------------------
+   3. AVATAR / BRANDING
+   -------------------------------------------------------------------------- */
+.login-avatar {
+    position: absolute;
+    top: -35px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2a9d8f, #1e7a70);
+    box-shadow: 0 10px 30px rgba(20, 92, 84, 0.25),
+                inset 0 -4px 10px rgba(0, 0, 0, 0.1),
+                inset 0 4px 10px rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+}
+
+.login-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* --------------------------------------------------------------------------
+   4. HEADINGS & COPY
+   -------------------------------------------------------------------------- */
+.login-box h1 {
+    text-align: center;
+    color: #1e3a3a !important;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.login-box > p {
+    text-align: center;
+    color: #5f7a78 !important;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+/* --------------------------------------------------------------------------
+   5. INPUT GROUPS (with left icon + optional right toggle)
+   -------------------------------------------------------------------------- */
+.input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(42, 157, 143, 0.3);
+    border-radius: 12px;
+    padding: 0;
+    transition: all 0.3s ease;
+}
+
+.input-group:focus-within {
+    border-color: #2a9d8f;
+    box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.15);
+    background: #ffffff;
+}
+
+.input-icon {
+    position: relative;
+    color: #5f7a78;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    height: 46px;
+    flex-shrink: 0;
+}
+
+.input-icon::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 50%;
+    width: 1.5px;
+    background-color: rgba(42, 157, 143, 0.25);
+    border-radius: 2px;
+}
+
+.input-group input,
+.input-group select {
+    flex: 1;
+    outline: none;
+    background: transparent !important;
+    border: none !important;
+    padding: 14px 16px;
+    font-size: 15px;
+    color: #1e3a3a !important;
+    font-family: inherit;
+    box-shadow: none;
+    transition: all 0.3s ease;
+}
+
+.input-group input::placeholder {
+    color: rgba(30, 58, 58, 0.45) !important;
+    opacity: 1;
+}
+
+.toggle-pass {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    padding: 6px;
+    background: transparent !important;
+    border: none !important;
+    color: #5f7a78;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: color 0.2s;
+    box-shadow: none !important;
+}
+
+.toggle-pass:hover {
+    color: #2a9d8f;
+    background: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. BUTTONS
+   -------------------------------------------------------------------------- */
+.login-submit {
+    width: 100%;
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #ffffff;
+    background: linear-gradient(135deg, #2a9d8f, #1e7a70);
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 10px 25px rgba(20, 92, 84, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.login-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 35px rgba(20, 92, 84, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.btn-outline {
+    background: transparent;
+    color: #5f7a78;
+    border: 2px solid rgba(42, 157, 143, 0.3);
+    box-shadow: none;
+}
+
+.btn-outline:hover {
+    background: rgba(42, 157, 143, 0.05);
+    border-color: #2a9d8f;
+    color: #2a9d8f;
+    transform: translateY(-2px);
+}
+
+/* --------------------------------------------------------------------------
+   7. DIVIDER & SOCIAL
+   -------------------------------------------------------------------------- */
+.or-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 24px 0 18px;
+    color: #5f7a78;
+    font-size: 13px;
+}
+
+.or-divider::before,
+.or-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(42, 157, 143, 0.2), transparent);
+}
+
+.or-divider span {
+    padding: 0 14px;
+}
+
+.social-login {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+}
+
+.social-btn {
+    width: 46px;
+    height: 46px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(42, 157, 143, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 2px 8px rgba(20, 92, 84, 0.08);
+}
+
+.social-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(20, 92, 84, 0.18);
+    border-color: #2a9d8f;
+}
+
+/* --------------------------------------------------------------------------
+   8. BIOMETRIC ELEMENTS (login + register)
+   -------------------------------------------------------------------------- */
+.biometric-btn {
+    width: 100%;
+    padding: 13px 16px;
+    background: rgba(255, 255, 255, 0.85);
+    color: #1e3a3a;
+    border: 1px solid rgba(42, 157, 143, 0.3);
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.25s ease;
+    box-shadow: 0 2px 8px rgba(20, 92, 84, 0.05);
+}
+
+.biometric-btn svg {
+    color: #2a9d8f;
+}
+
+.biometric-btn:hover {
+    background: #ffffff;
+    border-color: #2a9d8f;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(20, 92, 84, 0.15);
+}
+
+.biometric-scan-btn {
+    width: 100%;
+    padding: 13px 16px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+}
+
+.biometric-scan-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(16, 185, 129, 0.35);
+}
+
+.biometric-setup-box {
+    margin: 20px 0;
+    padding: 24px;
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(42, 157, 143, 0.3);
+    border-radius: 16px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.biometric-title {
+    color: #1e3a3a;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.biometric-title svg {
+    color: #2a9d8f;
+}
+
+.biometric-desc {
+    color: #5f7a78;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.biometric-feed,
+.biometric-preview {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 12px;
+    border: 2px solid rgba(42, 157, 143, 0.4);
+    background-color: rgba(30, 58, 58, 0.05);
+    margin-bottom: 16px;
+    box-shadow: 0 4px 12px rgba(20, 92, 84, 0.1);
+    display: none;
+    overflow: hidden;
+    transform: scaleX(-1);
+}
+
+.biometric-preview {
+    border-color: #10b981;
+}
+
+.biometric-controls {
+    display: flex;
+    gap: 12px;
+}
+
+.biometric-msg {
+    font-size: 13px;
+    margin-top: 12px;
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   9. WIZARD (register.html step flow)
+   Uses the shared `@keyframes fadeIn` from common.css.
+   -------------------------------------------------------------------------- */
+.wizard-step {
+    display: none;
+    animation: fadeIn 0.4s ease-in-out;
+}
+
+.wizard-step.active {
+    display: block;
+}
+
+.wizard-progress {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.progress-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(42, 157, 143, 0.2);
+    transition: all 0.3s ease;
+}
+
+.progress-dot.active {
+    background: #2a9d8f;
+    transform: scale(1.3);
+    box-shadow: 0 0 10px rgba(42, 157, 143, 0.4);
+}
+
+.wizard-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.wizard-buttons button {
+    flex: 1;
+    margin-top: 0;
+}
+
+/* --------------------------------------------------------------------------
+   10. ANIMATED BACKGROUND BUBBLES
+   -------------------------------------------------------------------------- */
+.bg-bubbles-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #a8e6df, #5caea3);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    animation: float-bubble infinite ease-in-out;
+}
+
+.bubble-1 { width: 120px; height: 120px; bottom: 15%; right: 15%; animation-duration: 6s; }
+.bubble-2 { width: 80px; height: 80px; top: 20%; left: 10%; animation-duration: 8s; animation-delay: -2s; }
+.bubble-3 { width: 200px; height: 200px; top: -50px; right: -50px; opacity: 0.4; filter: blur(8px); animation-duration: 12s; }
+.bubble-4 { width: 50px; height: 50px; bottom: 30%; left: 20%; opacity: 0.8; animation-duration: 5s; animation-delay: -1s; }
+.bubble-5 { width: 40px; height: 40px; top: 40%; right: 30%; background: radial-gradient(circle at 30% 30%, #ffffff, #88c9c0); animation-duration: 7s; animation-delay: -3s; }
+
+@keyframes float-bubble {
+    0%   { transform: translateY(0px) translateX(0px); }
+    50%  { transform: translateY(-20px) translateX(10px); }
+    100% { transform: translateY(0px) translateX(0px); }
+}
