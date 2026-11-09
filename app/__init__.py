@@ -1,50 +1,52 @@
 """
 ==============================================================================
-MODULE: __init__.py (Application Factory & Configuration)
-DESCRIPTION: Initializes the Flask application, loads environment variables,
-and configures third-party integrations (OAuth, SMTP).
+MODULE: app/__init__.py
+DESCRIPTION: Application factory. Initializes Flask, extensions, OAuth,
+blueprints, and global error handlers.
 ==============================================================================
 """
 
-import os
-from flask import Flask
-from dotenv import load_dotenv
+from flask import Flask, render_template
 from authlib.integrations.flask_client import OAuth
 from flask_mail import Mail
+from config import Config
 
-# Securely load environment variables from the .env vault
-load_dotenv()
+# Extension singletons — created once, bound to app inside create_app().
+# This avoids circular imports and is the standard Flask pattern.
+oauth = OAuth()
+mail = Mail()
 
-# Initialize the Flask application instance
-app = Flask(__name__)
 
-# Cryptographic key for session management and token generation
-app.secret_key = os.getenv('SECRET_KEY', 'default-dev-key-change-in-production')
+def create_app(config_class=Config):
+    """Builds and configures the Flask application instance."""
+    app = Flask(__name__)
+    app.config.from_object(config_class)
 
-# NOTE: Database credentials (DB_HOST, DB_USER, etc.) are now exclusively 
-# managed inside db.py via Connection Pooling for optimal performance.
+    # --- Bind Extensions ---
+    oauth.init_app(app)
+    mail.init_app(app)
 
-# --- OAUTH 2.0 INTEGRATION (Google Sign-In) ---
-oauth = OAuth(app)
-oauth.register(
-    name='google',
-    client_id=os.getenv('GOOGLE_CLIENT_ID'),
-    client_secret=os.getenv('GOOGLE_CLIENT_SECRET'),
-    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
-    client_kwargs={'scope': 'openid email profile'}
-)
+    # --- Register Google OAuth 2.0 Provider ---
+    # client_id and client_secret are required; without them Google login fails.
+    oauth.register(
+        name='google',
+        client_id=app.config['GOOGLE_CLIENT_ID'],
+        client_secret=app.config['GOOGLE_CLIENT_SECRET'],
+        server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+        client_kwargs={'scope': 'openid email profile'}
+    )
 
-# --- SMTP MAILER INTEGRATION (Flask-Mail) ---
-app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER')
-app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
-app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS') == 'True'
-app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME')
-app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD')
-app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_USERNAME')
+    # --- Register Blueprints ---
+    from app.routes import init_app as init_routes
+    init_routes(app)
 
-# Initialize the mail server instance
-mail = Mail(app)
+    # --- Global Error Handlers ---
+    @app.errorhandler(404)
+    def not_found(error):
+        return render_template('errors/404.html'), 404
 
-# --- APPLICATION ROUTING REGISTRY ---
-# Imported at the bottom to prevent circular dependency errors
-from app import routes
+    @app.errorhandler(500)
+    def server_error(error):
+        return render_template('errors/500.html'), 500
+
+    return app
