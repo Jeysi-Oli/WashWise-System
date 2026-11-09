@@ -15,8 +15,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Main stylesheet for the whole system (landing page styles are inside) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Shared base styles + landing-specific styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
 </head>
 <body class="ww-landing-3d">
 
@@ -61,13 +62,13 @@
             <!-- Buttons change depending on whether the user is signed in -->
             <div class="nav-actions">
                 {% if session.get('user_id') %}
-                    <a href="{{ url_for('index') }}" class="btn-hero-3d">
+                    <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d">
                         <span>Go to Dashboard</span>
                         <span class="arrow-circle" aria-hidden="true">&rarr;</span>
                     </a>
                 {% else %}
-                    <a href="{{ url_for('login') }}" class="btn-ghost-3d">Sign In</a>
-                    <a href="{{ url_for('register') }}" class="btn-hero-3d">
+                    <a href="{{ url_for('auth.login') }}" class="btn-ghost-3d">Sign In</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn-hero-3d">
                         <span>Register</span>
                         <span class="arrow-circle" aria-hidden="true">&rarr;</span>
                     </a>
@@ -103,7 +104,7 @@
                     <!-- Sign-up button is hidden for users who are already signed in -->
                     <div class="hero-cta-wrap">
                         {% if not session.get('user_id') %}
-                            <a href="{{ url_for('register') }}" class="btn-hero-3d-large">
+                            <a href="{{ url_for('auth.register') }}" class="btn-hero-3d-large">
                                 <span>Get Started for Free</span>
                                 <span class="arrow-circle" aria-hidden="true">&rarr;</span>
                             </a>
@@ -302,7 +303,7 @@
                 </div>
             </section>
 
-            <!-- 5. ABOUT: closing message, contact details, and sign-up button -->
+            <!-- 5. ABOUT + CONTACT: closing message, contact details, and sign-up button -->
             <section id="about" class="bottom-bento section-full">
 
                 <!-- Left side: message and contact details -->
@@ -317,7 +318,7 @@
                     </p>
 
                     <!-- Who to contact for help -->
-                    <div class="developer-contact">
+                    <div class="developer-contact" id="contact">
                         <div class="contact-header">
                             <h4>Questions or Need Help?</h4>
                             <p>Contact the WashWise team for setup, support, or any questions.</p>
@@ -338,15 +339,15 @@
                 <!-- Right side: buttons change depending on whether the user is signed in -->
                 <div class="bottom-cta-panel">
                     {% if not session.get('user_id') %}
-                        <a href="{{ url_for('register') }}" class="btn-hero-3d">
+                        <a href="{{ url_for('auth.register') }}" class="btn-hero-3d">
                             <span>Create Free Account</span>
                             <span class="arrow-circle" aria-hidden="true">&rarr;</span>
                         </a>
                         <span class="login-text-link">
-                            Already registered? <a href="{{ url_for('login') }}">Sign in here</a>
+                            Already registered? <a href="{{ url_for('auth.login') }}">Sign in here</a>
                         </span>
                     {% else %}
-                        <a href="{{ url_for('index') }}" class="btn-hero-3d">
+                        <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d">
                             <span>Open My Dashboard</span>
                             <span class="arrow-circle" aria-hidden="true">&rarr;</span>
                         </a>
@@ -362,7 +363,8 @@
         </footer>
     </div>
 
-    <!-- Page behavior (scripts) -->
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <!-- Shared utilities + landing-specific behavior -->
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
 </body>
 </html>
