@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>WashWise - {% block page_title %}Sign In{% endblock %}</title>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+        {% block extra_css %}{% endblock %}
+    </head>
+
+    <body class="auth-layout">
+
+        <a href="#authMain" class="skip-link">Skip to content</a>
+
+        <div class="auth-orb-bg" aria-hidden="true">
+            <div class="auth-orb auth-orb-a"></div>
+            <div class="auth-orb auth-orb-b"></div>
+        </div>
+
+        <div class="auth-shell">
+            <a href="{{ url_for('public.index') }}" class="auth-brand" aria-label="WashWise home">
+                <img
+                    src="{{ url_for('static', filename='images/logo.png') }}"
+                    alt="WashWise Logo"
+                    class="auth-brand-logo"
+                />
+                <span class="auth-brand-name">WashWise</span>
+            </a>
+
+            <main class="auth-card" id="authMain">
+                {% block card_header %}{% endblock %}
+
+                {% include 'components/_messages.html' %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="auth-footer">
+                <span>&copy; 2026 WashWise System</span>
+                <span class="auth-footer-sep">•</span>
+                <a href="{{ url_for('public.about') }}">About</a>
+                <span class="auth-footer-sep">•</span>
+                <a href="{{ url_for('public.contact') }}">Contact</a>
+            </footer>
+        </div>
+
+        {% block modals %}{% endblock %}
+
+        <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+        {% block scripts %}{% endblock %}
+    </body>
+</html>
