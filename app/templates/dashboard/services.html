@@ -4,59 +4,190 @@
 {% block breadcrumb %}Services{% endblock %}
 
 {% block page_header %}
-<div class="page-header">
-    <h1 class="page-title">Services</h1>
-    <p class="page-subtitle">Browse the laundry service catalog offered by WashWise Laundry Shop.</p>
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+    <div>
+        <h1 class="page-title">Services Catalog</h1>
+        <p class="page-subtitle">View the available laundry services and current pricing.</p>
+    </div>
+    {% if session.get('role') == 'Owner' %}
+    <button type="button" class="btn-primary" id="openAddServiceModal" style="margin-top: 10px;">+ Add New Service</button>
+    {% endif %}
 </div>
 {% endblock %}
 
 {% block content %}
-
-    <!-- Service Images Dictionary Map (hyphenated filenames match /static/images/) -->
-    {% set service_images = {
-        'Wash': 'wash-service.jpg',
-        'Wash and Dry': 'wash-and-dry-service.jpg',
-        'Dry Clean': 'dry-clean-service.jpg'
-    } %}
-
     <div class="service-grid">
         {% for service in services_data %}
-        {% set image_file = service_images.get(service.service_name) %}
-
         <article class="service-card">
-
-            <div class="service-media {{ '' if image_file else 'service-media-fallback' }}">
-                <img src="{{ url_for('static', filename='images/' ~ (image_file or 'logo.png')) }}" alt="{{ service.service_name }}" class="service-img" />
-                <span class="service-tag">Available</span>
-            </div>
-
-            <div class="service-body">
-                <h2>{{ service.service_name }}</h2>
-                <p class="price">
-                    ₱{{ "%.2f" | format(service.price) }}
-                    <span class="price-unit">
-                        {% if service.service_type == 'per_kg' %}/ kg
-                        {% elif service.service_type == 'per_piece' %}/ piece
-                        {% else %}fixed
+            <div class="service-card-inner">
+                
+                <!-- FRONT SIDE -->
+                <div class="service-card-front">
+                    <div class="service-media">
+                        <!-- BAGONG IMAGE LOGIC -->
+                        {% if service.image_path %}
+                            <img src="{{ url_for('static', filename='images/services/' ~ service.image_path) }}" alt="{{ service.service_name }}" class="service-img" />
+                        {% else %}
+                            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="No Image" class="service-img" style="object-fit: contain; padding: 20px; background: #f8fafc;" />
                         {% endif %}
-                    </span>
-                </p>
+                        <span class="service-tag">Available</span>
+                    </div>
+                    <div class="service-body" style="padding: 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <h2>{{ service.service_name }}</h2>
+                            <p class="price" style="margin-top: 10px;">
+                                ₱{{ "%.2f" | format(service.price) }}
+                                <span class="price-unit">
+                                    {% if service.service_type == 'per_kg' %}/ kg
+                                    {% elif service.service_type == 'per_piece' %}/ piece
+                                    {% else %}fixed
+                                    {% endif %}
+                                </span>
+                            </p>
+                        </div>
+                        <button type="button" class="btn-primary btn-block flip-btn" style="margin-top: 15px;">View Details</button>
+                    </div>
+                </div>
 
-                {% if session.get('role') == 'Owner' %}
-                <button
-                    type="button"
-                    class="btn-cancel btn-block"
-                    style="margin-top: 8px; font-size: 12px; padding: 10px;"
-                    onclick="alert('Price editing feature coming soon.')">
-                    Edit Price
-                </button>
-                {% endif %}
+                <!-- BACK SIDE -->
+                <div class="service-card-back">
+                    <h3 style="color: #0f172a; margin-bottom: 10px;">{{ service.service_name }}</h3>
+                    <p style="font-size: 14px; color: #475569; margin-bottom: 20px; line-height: 1.5; flex-grow: 1;">
+                        {{ service.description or "Standard laundry service." }}
+                    </p>
+                    <div style="background: #e0f2fe; padding: 10px; border-radius: 8px; margin-bottom: 15px; width: 100%;">
+                        <span style="font-size: 12px; font-weight: bold; color: #0284c7;">ESTIMATED TIME</span>
+                        <p style="font-size: 13px; color: #0369a1; margin-top: 2px;">24 - 48 Hours</p>
+                    </div>
+                    {% if session.get('role') == 'Owner' %}
+                    <div style="display: flex; gap: 8px; width: 100%; margin-bottom: 10px;">
+                        <button type="button" class="btn-cancel btn-block edit-service-btn" style="font-size: 12px; padding: 8px;"
+                            data-id="{{ service.service_id }}" data-name="{{ service.service_name }}" data-price="{{ service.price }}" data-unit="{{ service.unit_label }}" data-desc="{{ service.description or '' }}">
+                            Edit
+                        </button>
+                        <form id="deactivateForm-{{ service.service_id }}" action="{{ url_for('services.deactivate_service', service_id=service.service_id) }}" method="POST" style="flex: 1; margin: 0;">
+                            <button type="button" class="btn-cancel btn-block deactivate-service-btn" 
+                                    data-id="{{ service.service_id }}" 
+                                    data-name="{{ service.service_name }}"
+                                    style="font-size: 12px; padding: 8px; color: #dc2626; border-color: #fca5a5;">
+                                Deactivate
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                    <button type="button" class="btn-cancel btn-block flip-back-btn" style="font-size: 12px; padding: 8px;">← Back</button>
+                </div>
             </div>
         </article>
-
         {% else %}
         <p class="empty-text service-empty">No services are available yet.</p>
         {% endfor %}
     </div>
 
+    <!-- Add Service Modal (Owner Only) -->
+    {% if session.get('role') == 'Owner' %}
+    <div class="confirm-overlay" id="addServiceModal" hidden>
+        <div class="confirm-box modal-box" role="dialog" aria-modal="true">
+            <header class="modal-header">
+                <h2>Add New Service</h2>
+            </header>
+            <!-- IMPORTANTE: enctype="multipart/form-data" para makapag-upload ng file -->
+            <form method="POST" action="{{ url_for('services.add_service') }}" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Service Name</label>
+                        <input type="text" name="service_name" required placeholder="e.g., Ironing">
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Service Image</label>
+                        <input type="file" name="service_image" accept="image/*" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px;">
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Pricing Type</label>
+                        <select name="service_type" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                            <option value="per_kg">Per Kilogram (kg)</option>
+                            <option value="per_piece">Per Piece</option>
+                            <option value="fixed">Fixed Price</option>
+                        </select>
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Price (₱)</label>
+                        <input type="number" name="price" step="0.01" min="0" required placeholder="0.00">
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Unit Label (e.g., kg, piece, item)</label>
+                        <input type="text" name="unit_label" required placeholder="kg">
+                    </div>
+                    <div class="field" style="text-align: left;">
+                        <label>Description (Optional)</label>
+                        <textarea name="description" rows="2" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-family: inherit;"></textarea>
+                    </div>
+                </div>
+                <footer class="modal-footer">
+                    <button type="button" class="btn-cancel" id="closeAddModal">Cancel</button>
+                    <button type="submit" class="btn-confirm">Add Service</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Service Modal (Owner Only) -->
+    <div class="confirm-overlay" id="editServiceModal" hidden>
+        <div class="confirm-box modal-box" role="dialog" aria-modal="true">
+            <header class="modal-header">
+                <h2>Edit Service</h2>
+            </header>
+            <!-- IMPORTANTE: enctype="multipart/form-data" -->
+            <form method="POST" id="editServiceForm" action="" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <p class="modal-text" style="margin-bottom: 15px;">
+                        Editing: <strong id="editServiceName" style="color: #2563eb;"></strong>
+                    </p>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Update Image (Leave blank to keep current)</label>
+                        <input type="file" name="service_image" accept="image/*" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px;">
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Price (₱)</label>
+                        <input type="number" name="price" id="editServicePrice" step="0.01" min="0" required>
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Unit Label</label>
+                        <input type="text" name="unit_label" id="editServiceUnit" required>
+                    </div>
+                    <div class="field" style="text-align: left;">
+                        <label>Description</label>
+                        <textarea name="description" id="editServiceDesc" rows="2" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-family: inherit;"></textarea>
+                    </div>
+                </div>
+                <footer class="modal-footer">
+                    <button type="button" class="btn-cancel" id="closeEditServiceModal">Cancel</button>
+                    <button type="submit" class="btn-confirm">Save Changes</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+        <!-- Deactivate Service Confirmation Modal -->
+    <div class="confirm-overlay" id="deactivateServiceModal" hidden>
+        <div class="confirm-box modal-box" role="dialog" aria-modal="true">
+            <header class="modal-header">
+                <h2>Deactivate Service</h2>
+            </header>
+            <div class="modal-body">
+                <p class="modal-text">Are you sure you want to deactivate:</p>
+                <p class="confirm-detail" id="deactivateServiceName" style="font-size: 16px; font-weight: 800; color: #dc2626;"></p>
+                <p class="modal-text" style="margin-top: 12px; font-size: 13px;">This service will no longer appear in the order form.</p>
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn-cancel" id="closeDeactivateModal">Cancel</button>
+                <button type="button" class="btn-confirm" id="confirmDeactivateBtn" style="background: #dc2626;">Yes, Deactivate</button>
+            </footer>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/services.js') }}"></script>
 {% endblock %}

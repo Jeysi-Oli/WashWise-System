@@ -150,7 +150,11 @@
                             <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">{{ (order.status or '')|upper }}</span>
                         </td>
                         <td class="cell-actions">
-                            <button type="button" class="btn-small" onclick="alert('Status update feature coming soon.')">Update</button>
+                            <button type="button" class="btn-small update-status-btn"
+                                    data-update-url="{{ url_for('orders.update_status', order_id=order.order_id) }}"
+                                    data-order-num="{{ order.order_number }}">
+                                Update
+                            </button>
                         </td>
                     </tr>
                     {% else %}
@@ -166,6 +170,40 @@
             </table>
         </div>
     </section>
+
+        <!-- Update Status Modal -->
+    <div class="confirm-overlay" id="updateStatusModal" hidden>
+        <div class="confirm-box modal-box" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
+            <header class="modal-header">
+                <h2 id="statusModalTitle">Update Order Status</h2>
+            </header>
+
+            <form method="POST" id="updateStatusForm" action="">
+                <div class="modal-body">
+                    <p class="modal-text" style="margin-bottom: 15px;">
+                        Updating Order: <strong id="modalOrderNum" style="color: #2563eb;"></strong>
+                    </p>
+                    
+                    <div class="field" style="text-align: left;">
+                        <label for="newStatusSelect">New Status</label>
+                        <select name="status" id="newStatusSelect" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                            <option value="in process">In Process (Washing/Drying)</option>
+                            <option value="ready">Ready (For Pickup)</option>
+                            <option value="completed">Completed (Claimed by Customer)</option>
+                            {% if session.get('role') == 'Owner' %}
+                            <option value="cancelled" style="color: #dc2626;">Cancel / Void Order</option>
+                            {% endif %}
+                        </select>
+                    </div>
+                </div>
+
+                <footer class="modal-footer">
+                    <button type="button" class="btn-cancel" id="closeStatusModal">Cancel</button>
+                    <button type="submit" class="btn-confirm">Save Changes</button>
+                </footer>
+            </form>
+        </div>
+    </div>
 
 {% endblock %}
 

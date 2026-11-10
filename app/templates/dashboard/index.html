@@ -12,7 +12,89 @@
 
 {% block content %}
 
-    <!-- KPI Summary Cards -->
+    <!-- ========================================== -->
+    <!-- OWNER EXCLUSIVE SECTION: User Management   -->
+    <!-- ========================================== -->
+    {% if session.get('role') == 'Owner' %}
+    <section class="analytics-panel" style="margin-bottom: 24px;">
+        <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h3>User Management</h3>
+            
+            <!-- Registration Toggle Switch -->
+            <form action="{{ url_for('dashboard.toggle_registration') }}" method="POST" style="margin: 0;">
+                <button type="submit" class="btn-small {{ 'btn-cancel' if registration_open else 'btn-primary' }}">
+                    Registration: {{ 'OPEN (Click to Close)' if registration_open else 'CLOSED (Click to Open)' }}
+                </button>
+            </form>
+        </div>
+
+        <!-- SMS Template Setting (Owner Only) -->
+        <section class="analytics-panel" style="margin-bottom: 24px;">
+            <div class="panel-header">
+                <h3>SMS Notification Settings</h3>
+            </div>
+            <form action="{{ url_for('dashboard.update_sms_template') }}" method="POST" style="padding: 0 20px 20px;">
+                <div class="field" style="text-align: left; margin-bottom: 10px;">
+                    <label>Message Template</label>
+                    <textarea name="sms_template" rows="3" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;" required>{{ sms_template }}</textarea>
+                    <small style="color: #64748b; margin-top: 5px; display: block;">
+                        Use <strong>{name}</strong> for Customer Name and <strong>{order_num}</strong> for Order Number.
+                    </small>
+                </div>
+                <button type="submit" class="btn-primary btn-small">Save Template</button>
+            </form>
+        </section>
+
+        <!-- Pending Approvals Table -->
+        {% if pending_users %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Requested Role</th>
+                        <th>Date Requested</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in pending_users %}
+                    <tr>
+                        <td class="cell-strong">{{ user.first_name }} {{ user.last_name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="status status-{{ 'pending' if user.role == 'Owner' else 'in-process' }}">
+                                {{ user.role }}
+                            </span>
+                        </td>
+                        <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td class="cell-actions" style="display: flex; gap: 8px;">
+                            <!-- Approve Button -->
+                            <form action="{{ url_for('dashboard.approve_user', user_id=user.user_id) }}" method="POST" style="margin: 0;">
+                                <button type="submit" class="btn-primary btn-small">Approve</button>
+                            </form>
+                            <!-- Reject Button -->
+                            <form action="{{ url_for('dashboard.reject_user', user_id=user.user_id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Reject this user?');">
+                                <button type="submit" class="btn-cancel btn-small">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <!-- Kapag walang pending users -->
+        <p class="empty-text" style="padding: 20px;">No pending account requests.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+
+
+    <!-- ========================================== -->
+    <!-- GENERAL SECTION: KPI Summary Cards         -->
+    <!-- ========================================== -->
     <section class="dashboard-cards" aria-label="Today's summary">
 
         <article class="dashboard-card kpi-assigned">
@@ -68,7 +150,9 @@
         </article>
     </section>
 
-    <!-- Main Analytics Row: Recent Orders & Machine Status -->
+    <!-- ========================================== -->
+    <!-- MAIN ANALYTICS: Recent Orders & Machines   -->
+    <!-- ========================================== -->
     <section class="analytics-row">
 
         <!-- Recent Orders Data Table -->
@@ -97,7 +181,9 @@
                             <td>{{ order.service_name or '—' }}</td>
                             <td class="cell-muted">{{ order.address }}</td>
                             <td>
-                                <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">{{ (order.status or '')|upper }}</span>
+                                <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">
+                                    {{ (order.status or '')|upper }}
+                                </span>
                             </td>
                         </tr>
                         {% else %}
@@ -118,6 +204,7 @@
             </div>
 
             <div class="machine-grid">
+                <!-- Washer #1 -->
                 <div class="machine-card">
                     <h4>Washer #1</h4>
                     <div class="machine-circle-wrapper">
@@ -133,6 +220,7 @@
                     <span class="machine-badge idle">Idle</span>
                 </div>
 
+                <!-- Washer #2 -->
                 <div class="machine-card">
                     <h4>Washer #2</h4>
                     <div class="machine-circle-wrapper">
@@ -148,6 +236,7 @@
                     <span class="machine-badge idle">Idle</span>
                 </div>
 
+                <!-- Dryer #1 -->
                 <div class="machine-card">
                     <h4>Dryer #1</h4>
                     <div class="machine-circle-wrapper">
@@ -163,6 +252,7 @@
                     <span class="machine-badge idle">Idle</span>
                 </div>
 
+                <!-- Dryer #2 -->
                 <div class="machine-card">
                     <h4>Dryer #2</h4>
                     <div class="machine-circle-wrapper">
@@ -181,7 +271,9 @@
         </div>
     </section>
 
-    <!-- Secondary Analytics Row: Notifications & Checklist -->
+    <!-- ========================================== -->
+    <!-- SECONDARY ANALYTICS: Notifications & Tasks -->
+    <!-- ========================================== -->
     <section class="analytics-grid-3">
         <div class="analytics-panel">
             <div class="panel-header">

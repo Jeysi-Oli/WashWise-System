@@ -70,28 +70,88 @@
                         <th scope="col">Full Name</th>
                         <th scope="col">Contact Number</th>
                         <th scope="col">Address</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                                <tbody>
                     {% for cust in customers %}
                     <tr>
                         <td class="cell-id">CUST-{{ cust.customer_id }}</td>
                         <td class="cell-strong">{{ cust.first_name }} {{ cust.last_name }}</td>
                         <td>{{ cust.contact_number }}</td>
                         <td class="cell-muted">{{ cust.address }}</td>
+                        <!-- Nasa LOOB na ng <tr> ang actions -->
+                        <td class="cell-actions">
+                            <button type="button" class="btn-small edit-cust-btn" 
+                                    data-id="{{ cust.customer_id }}"
+                                    data-fname="{{ cust.first_name }}"
+                                    data-lname="{{ cust.last_name }}"
+                                    data-contact="{{ cust.contact_number }}"
+                                    data-address="{{ cust.address }}">
+                                Edit
+                            </button>
+                            
+                            {% if session.get('role') == 'Owner' %}
+                            <form action="{{ url_for('customers.deactivate_customer', customer_id=cust.customer_id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to deactivate this customer?');">
+                                <button type="submit" class="btn-cancel btn-small">Deactivate</button>
+                            </form>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% else %}
+                    <!-- Binago ko ang colspan mula 4 to 5 dahil may bago tayong Actions column -->
                     <tr class="table-empty-row">
-                        <td colspan="4" class="table-empty">No customers registered yet.</td>
+                        <td colspan="5" class="table-empty">No customers registered yet.</td>
                     </tr>
                     {% endfor %}
 
                     <tr class="table-no-match" hidden>
-                        <td colspan="4" class="table-empty">No customers match your search.</td>
+                        <td colspan="5" class="table-empty">No customers match your search.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </section>
 
+        <!-- Edit Customer Modal -->
+    <div class="confirm-overlay" id="editCustomerModal" hidden>
+        <div class="confirm-box modal-box" role="dialog" aria-modal="true">
+            <header class="modal-header">
+                <h2>Edit Customer</h2>
+            </header>
+
+            <form method="POST" id="editCustomerForm" action="">
+                <div class="modal-body">
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>First Name</label>
+                        <input type="text" name="first_name" id="editCustFname" required 
+                               {% if session.get('role') != 'Owner' %} readonly style="background:#e2e8f0; color:#64748b;" {% endif %}>
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Last Name</label>
+                        <input type="text" name="last_name" id="editCustLname" required
+                               {% if session.get('role') != 'Owner' %} readonly style="background:#e2e8f0; color:#64748b;" {% endif %}>
+                    </div>
+                    <div class="field" style="text-align: left; margin-bottom: 10px;">
+                        <label>Contact Number</label>
+                        <input type="text" name="contact_number" id="editCustContact" required>
+                    </div>
+                    <div class="field" style="text-align: left;">
+                        <label>Address</label>
+                        <input type="text" name="address" id="editCustAddress" required>
+                    </div>
+                </div>
+
+                <footer class="modal-footer">
+                    <button type="button" class="btn-cancel" id="closeEditModal">Cancel</button>
+                    <button type="submit" class="btn-confirm">Save Changes</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/customers.js') }}"></script>
 {% endblock %}
