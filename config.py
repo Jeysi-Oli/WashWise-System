@@ -1,9 +1,6 @@
 """
-==============================================================================
 MODULE: config.py
 DESCRIPTION: Central configuration loaded from environment variables.
-All secrets must be defined in the .env file at the project root.
-==============================================================================
 """
 
 import os

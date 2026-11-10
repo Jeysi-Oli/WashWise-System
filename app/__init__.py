@@ -1,11 +1,3 @@
-"""
-==============================================================================
-MODULE: app/__init__.py
-DESCRIPTION: Application factory. Initializes Flask, extensions, OAuth,
-blueprints, and global error handlers.
-==============================================================================
-"""
-
 from flask import Flask, render_template
 from authlib.integrations.flask_client import OAuth
 from flask_mail import Mail

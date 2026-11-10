@@ -1,10 +1,3 @@
-"""
-==============================================================================
-MODULE: app/routes/customers.py
-DESCRIPTION: Customer directory management (list + add).
-==============================================================================
-"""
-
 from flask import (
     Blueprint, render_template, request, redirect, url_for, flash
 )

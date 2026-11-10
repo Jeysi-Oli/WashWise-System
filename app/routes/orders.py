@@ -1,11 +1,3 @@
-"""
-==============================================================================
-MODULE: app/routes/orders.py
-DESCRIPTION: Order creation and listing. Writes to both orders and order_items
-to support multi-service receipts and historical pricing snapshots.
-==============================================================================
-"""
-
 from flask import (
     Blueprint, render_template, request, redirect, url_for, flash, session
 )

@@ -1,10 +1,3 @@
-"""
-==============================================================================
-MODULE: app/utils.py
-DESCRIPTION: Shared middleware and helper functions (decorators).
-==============================================================================
-"""
-
 from functools import wraps
 from flask import session, flash, redirect, url_for
 

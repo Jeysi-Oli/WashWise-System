@@ -1,11 +1,3 @@
-"""
-==============================================================================
-MODULE: app/routes/analytics.py
-DESCRIPTION: Sales analytics page plus JSON endpoints consumed by Chart.js.
-All endpoints return data in {labels, values} format.
-==============================================================================
-"""
-
 from flask import Blueprint, render_template, request, jsonify
 from app.db import get_db_cursor
 from app.utils import login_required

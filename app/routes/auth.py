@@ -1,11 +1,3 @@
-"""
-==============================================================================
-MODULE: app/routes/auth.py
-DESCRIPTION: Authentication & e-KYC routes. Handles registration, login
-(standard + biometric + Google OAuth), password reset, and logout.
-==============================================================================
-"""
-
 from flask import (
     Blueprint, render_template, request, redirect,
     url_for, session, flash, current_app

@@ -1,9 +1,7 @@
 """
-==============================================================================
 MODULE: run.py
 DESCRIPTION: Main executable entry point. Instantiates the Flask app via
 the application factory pattern and starts the development server.
-==============================================================================
 """
 
 import os

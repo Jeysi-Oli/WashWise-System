@@ -1,13 +1,3 @@
-"""
-==============================================================================
-MODULE: app/routes/public.py
-DESCRIPTION: Public-facing routes. The landing page is a single-page scroll
-experience — all sections (hero, features, workflow, about, contact) live in
-landing.html. Legacy /about and /contact URLs redirect to the corresponding
-anchors for backward compatibility.
-==============================================================================
-"""
-
 from flask import Blueprint, render_template, session, redirect, url_for
 
 bp = Blueprint('public', __name__)

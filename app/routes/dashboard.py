@@ -1,10 +1,3 @@
-"""
-==============================================================================
-MODULE: app/routes/dashboard.py
-DESCRIPTION: Main dashboard view with KPI cards and recent orders.
-==============================================================================
-"""
-
 from flask import Blueprint, render_template, session
 from app.utils import login_required
 from app.db import get_db_cursor

@@ -1,8 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/services.py
 DESCRIPTION: Laundry service catalog view.
-==============================================================================
 """
 
 from flask import Blueprint, render_template

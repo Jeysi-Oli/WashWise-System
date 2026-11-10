@@ -1,11 +1,3 @@
-"""
-==============================================================================
-MODULE: app/db.py
-DESCRIPTION: Thread-safe MySQL connection pool with a context manager that
-handles commit, rollback, and connection recycling automatically.
-==============================================================================
-"""
-
 import os
 from contextlib import contextmanager
 from dotenv import load_dotenv

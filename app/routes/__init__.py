@@ -1,12 +1,3 @@
-"""
-==============================================================================
-MODULE: app/routes/__init__.py
-DESCRIPTION: Central blueprint registration. Imports are kept inside the
-function to avoid circular dependency errors.
-==============================================================================
-"""
-
-
 def init_app(app):
     from .public import bp as public_bp
     from .auth import bp as auth_bp
