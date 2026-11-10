@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WASHWISE - ORDERS PAGE SCRIPT (Round 5)
+   WASHWISE - ORDERS PAGE SCRIPT (Round 6 - with Update Status)
    --------------------------------------------------------------------------
    Loaded by:  dashboard/orders.html
    Loaded AFTER common.js.
@@ -9,12 +9,7 @@
      2. Searchable service dropdown (type service name)
      3. Live price computation (service price × weight)
      4. Pre-select a service from the URL (?service_id=...)
-
-   The searchable dropdown is a small inline widget. Each instance has:
-     - A visible text input  id="<prefix>_search"
-     - A hidden input        id="<prefix>_id"    (carries the DB id)
-     - A list container      id="<prefix>_list"  (holds .searchable-item rows)
-     - An optional .searchable-empty message for "No matches found"
+     5. Update Status Modal (for Staff and Owner)
    ========================================================================== */
 
 (function () {
@@ -25,14 +20,6 @@
         // -------------------------------------------------------------------
         // 1. SEARCHABLE DROPDOWN WIDGET
         // -------------------------------------------------------------------
-        /**
-         * Wire up a searchable dropdown.
-         *
-         * @param {string}   inputId     Visible text input id
-         * @param {string}   listId      Container id holding .searchable-item rows
-         * @param {string}   hiddenId    Hidden input id that stores the picked id
-         * @param {Function} [onSelect]  Optional callback(item) after a pick
-         */
         function setupSearchableDropdown(inputId, listId, hiddenId, onSelect) {
             const input       = document.getElementById(inputId);
             const list        = document.getElementById(listId);
@@ -42,12 +29,10 @@
             const items    = list.querySelectorAll('.searchable-item');
             const emptyMsg = list.querySelector('.searchable-empty');
 
-            // Show the list when the input gets focus
             input.addEventListener('focus', function () {
                 list.hidden = false;
             });
 
-            // Filter rows on each keystroke
             input.addEventListener('input', function (e) {
                 list.hidden = false;
                 const query = e.target.value.toLowerCase();
@@ -66,7 +51,6 @@
                 if (emptyMsg) emptyMsg.hidden = matches > 0;
             });
 
-            // Pick a row
             items.forEach(function (item) {
                 item.addEventListener('click', function () {
                     input.value       = item.dataset.name;
@@ -76,7 +60,6 @@
                 });
             });
 
-            // Close on outside click; clear the text if nothing was picked
             document.addEventListener('click', function (e) {
                 if (!input.contains(e.target) && !list.contains(e.target)) {
                     list.hidden = true;
@@ -86,7 +69,7 @@
         }
 
         // -------------------------------------------------------------------
-        // 2. CUSTOMER DROPDOWN (no computation to update — just fills the id)
+        // 2. CUSTOMER DROPDOWN
         // -------------------------------------------------------------------
         setupSearchableDropdown('customer_search', 'customer_list', 'customer_id', null);
 
@@ -103,10 +86,6 @@
         const summaryRate    = document.getElementById('summaryRate');
         const summaryWeight  = document.getElementById('summaryWeight');
 
-        /**
-         * Recompute the total and update the summary tile.
-         * Called on weight change and after picking a service.
-         */
         function updateTotal() {
             const weight = parseFloat(weightInput && weightInput.value) || 0;
             const total  = (currentServicePrice * weight).toFixed(2);
@@ -143,10 +122,6 @@
 
         // -------------------------------------------------------------------
         // 4. PRE-SELECT FROM URL  (?service_id=...)
-        // Reached via services.html "Yes, Continue" button.
-        // Simulates a click on the matching .searchable-item so it takes
-        // exactly the same code path as a manual pick (fills hidden input,
-        // updates summary, recomputes total).
         // -------------------------------------------------------------------
         const chosenService = new URLSearchParams(window.location.search).get('service_id');
         if (chosenService) {
@@ -158,5 +133,39 @@
                 if (targetItem) targetItem.click();
             }
         }
+
+        // -------------------------------------------------------------------
+        // 5. UPDATE STATUS MODAL
+        // -------------------------------------------------------------------
+        const updateBtns    = document.querySelectorAll('.update-status-btn');
+        const statusModal   = document.getElementById('updateStatusModal');
+        const updateForm    = document.getElementById('updateStatusForm');
+        const modalOrderNum = document.getElementById('modalOrderNum');
+        const closeModalBtn = document.getElementById('closeStatusModal');
+
+        if (updateBtns.length > 0 && statusModal) {
+            updateBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const updateUrl = btn.dataset.updateUrl;
+                    const orderNum  = btn.dataset.orderNum;
+                    
+                    modalOrderNum.textContent = orderNum;
+                    updateForm.action = updateUrl;
+                    
+                    statusModal.hidden = false;
+                });
+            });
+
+            if (closeModalBtn) {
+                closeModalBtn.addEventListener('click', function () {
+                    statusModal.hidden = true;
+                });
+            }
+
+            statusModal.addEventListener('click', function (e) {
+                if (e.target === statusModal) statusModal.hidden = true;
+            });
+        }
+
     });
 })();
