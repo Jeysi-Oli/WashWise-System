@@ -1,7 +1,6 @@
--- ============================================================================
 -- WashWise Database Schema
 -- Integrated Web-based Laundry Order Management and Sales Analytics System
--- ============================================================================
+
 
 CREATE DATABASE washwise_db
     CHARACTER SET utf8mb4
@@ -273,11 +272,9 @@ CREATE TABLE audit_log (
     INDEX idx_audit_entity (entity_type, entity_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================================
 -- MINIMAL BOOTSTRAP SEED
 -- Enough data to log in and start encoding orders.
 -- Additional demo data (customers, orders, payments) belongs in seed.sql.
--- ============================================================================
 
 INSERT INTO services (service_name, service_type, price, unit_label, description, is_active) VALUES
 ('Wash', 'per_kg', 40.00, 'kg', 'Regular wash service per kilogram', TRUE),
