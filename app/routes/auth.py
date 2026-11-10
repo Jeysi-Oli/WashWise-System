@@ -94,28 +94,46 @@ def _record_login(user_id):
 def register():
     """
     Creates a new user account with mandatory biometric (e-KYC) enrollment.
-    Supports both local registration and Google OAuth registration flow.
+    Handles Registration Status, Google OAuth flow, and Role Approval logic.
     """
-    # If arriving from direct navigation (not from Google), clear OAuth session.
+    with get_db_cursor() as cursor:
+        cursor.execute("SELECT setting_value FROM system_settings WHERE setting_key = 'registration_open'")
+        res = cursor.fetchone()
+        is_open = res['setting_value'] == 'true' if res else False
+
+    if not is_open and request.method == 'GET':
+        flash("Registration is currently closed. Please contact the Owner.", "error")
+        return redirect(url_for('auth.login'))
+
+    # ---------------------------------------------------------
+    # Google OAuth Session Handling
+    # ---------------------------------------------------------
     if request.method == 'GET' and request.args.get('from_google') != '1':
         for key in ('google_email', 'google_fname', 'google_lname', 'google_id'):
             session.pop(key, None)
 
     is_google_flow = 'google_email' in session
 
+    # ---------------------------------------------------------
+    # Form Submission (POST Request)
+    # ---------------------------------------------------------
     if request.method == 'POST':
+        if not is_open:
+            flash("Registration is closed.", "error")
+            return redirect(url_for('auth.login'))
+
         # --- Collect Form Data ---
         first_name = request.form['first_name'].strip()
         middle_name = request.form.get('middle_name', '').strip() or None
         last_name = request.form['last_name'].strip()
         username = request.form['username'].strip()
+        requested_role = request.form.get('role', 'Staff')
 
         if is_google_flow:
             email = session['google_email'].lower()
             google_id = session.get('google_id')
             auth_provider = 'google'
             email_verified = True
-            # Password still required by HTML form — store whatever was submitted.
             password = request.form.get('password', '').strip() or None
         else:
             email = request.form['email'].strip().lower()
@@ -139,21 +157,32 @@ def register():
 
         hashed_password = generate_password_hash(password) if password else None
 
-        # --- Biometric Enrollment (mandatory for all users) ---
+        # ---------------------------------------------------------
+        # Biometric Enrollment
+        # ---------------------------------------------------------
         face_encoding = _extract_face_encoding(request.form.get('face_image_data'))
         if face_encoding is None:
             flash("Registration failed: Face scan is mandatory for e-KYC.", "error")
             return redirect(url_for('auth.register'))
 
-        # --- Role Assignment (security: no privilege escalation via form) ---
-        # First user in the system becomes Owner. All subsequent users are Staff.
-        # An existing Owner can promote a Staff member later via SQL if needed.
+        # ---------------------------------------------------------
+        # Role & Account Status Logic
+        # ---------------------------------------------------------
         with get_db_cursor() as cursor:
             cursor.execute("SELECT COUNT(*) AS cnt FROM users")
             user_count = cursor.fetchone()['cnt']
-        role = 'Owner' if user_count == 0 else 'Staff'
 
-        # --- Persist User ---
+        # First user = Owner and automatically Active. New users = Pending.
+        if user_count == 0:
+            final_role = 'Owner'
+            is_active = True
+        else:
+            final_role = requested_role
+            is_active = False
+
+        # ---------------------------------------------------------
+        # Persist User to Database
+        # ---------------------------------------------------------
         try:
             with get_db_cursor(commit=True) as cursor:
                 cursor.execute("""
@@ -161,22 +190,23 @@ def register():
                     (first_name, middle_name, last_name, email, username,
                      password, role, auth_provider, google_id, email_verified,
                      face_encoding, is_active)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """, (
                     first_name, middle_name, last_name, email, username,
-                    hashed_password, role, auth_provider, google_id,
-                    email_verified, json.dumps(face_encoding)
+                    hashed_password, final_role, auth_provider, google_id,
+                    email_verified, json.dumps(face_encoding), is_active
                 ))
 
             # Clear Google OAuth session data post-registration
-            for key in ('google_email', 'google_fname', 'google_lname', 'google_id'):
-                session.pop(key, None)
+            if is_google_flow:
+                for key in ('google_email', 'google_fname', 'google_lname', 'google_id'):
+                    session.pop(key, None)
 
-            flash(
-                f"Registration successful! You are registered as {role}. "
-                "You may now log in.",
-                "success"
-            )
+            if is_active:
+                flash("Registration successful! You are registered as Owner. You may now log in.", "success")
+            else:
+                flash("Registration submitted! Your account is pending approval from the Owner.", "success")
+                
             return redirect(url_for('auth.login'))
 
         except mysql.connector.Error as e:
@@ -187,6 +217,9 @@ def register():
                 flash("Server error. Please try again.", "error")
             return redirect(url_for('auth.register'))
 
+    # ---------------------------------------------------------
+    # Render Page (GET Request)
+    # ---------------------------------------------------------
     return render_template(
         'auth/register.html',
         prefill={
@@ -196,7 +229,6 @@ def register():
             'email': session.get('google_email', ''),
         }
     )
-
 
 # ==============================================================================
 # LOGIN
@@ -214,7 +246,9 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
 
-        # --- Modality 1: Biometric ---
+        # ---------------------------------------------------------
+        # Modality 1: Biometric Login
+        # ---------------------------------------------------------
         if face_image_login:
             encoding = _extract_face_encoding(face_image_login)
             if encoding is None:
@@ -233,19 +267,17 @@ def login():
                 _start_session(match)
                 _record_login(match['user_id'])
                 flash(
-                    f"Welcome back, {match['first_name']}! "
-                    "Biometric login successful.",
+                    f"Welcome back, {match['first_name']}! Biometric login successful.",
                     "success"
                 )
                 return redirect(url_for('public.index'))
 
-            flash(
-                "Biometric match failed. Try standard credentials.",
-                "error"
-            )
+            flash("Biometric match failed. Try standard credentials.", "error")
             return redirect(url_for('auth.login'))
 
-        # --- Modality 2: Username + Password ---
+        # ---------------------------------------------------------
+        # Modality 2: Username + Password Login
+        # ---------------------------------------------------------
         if username and password:
             with get_db_cursor() as cursor:
                 cursor.execute(
@@ -254,11 +286,10 @@ def login():
                 )
                 user = cursor.fetchone()
 
-            if user and user['password'] and check_password_hash(
-                user['password'], password
-            ):
+            if user and user['password'] and check_password_hash(user['password'], password):
+                
                 if not user['is_active']:
-                    flash("Your account has been deactivated.", "error")
+                    flash("Your account is pending approval. Please wait for the Owner to activate it.", "error")
                     return redirect(url_for('auth.login'))
 
                 _start_session(user)
