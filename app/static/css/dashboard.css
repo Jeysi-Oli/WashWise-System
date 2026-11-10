@@ -1,90 +1,3 @@
-/* ==========================================================================
-   WASHWISE DASHBOARD - 3D GLASSMORPHISM & BENTO BOX THEME
-   Save as: static/css/dashboard.css
-   ========================================================================== */
-
-/* ==========================================================================
-   PRESERVED QUIRKS — do not "fix" these without visual review
-   --------------------------------------------------------------------------
-   1. SIDEBAR TOGGLE STATE IS DUPLICATED:
-      - .sidebar.collapsed  (visual state, drives width/icon-only CSS)
-      - html.sidebar-is-collapsed  (mirrored by common.js so the anti-glitch
-        inline <script> in base.html can apply the state BEFORE first paint)
-      Both must stay in sync. common.js toggles both on every click.
-
-   2. .notif-dropdown USES AN ANIMATION, NOT opacity/visibility:
-      The original design used opacity:0 + visibility:hidden + a .show class
-      that the JS never actually added (bug). Replaced with @keyframes
-      notifFadeIn triggered via :not([hidden]). The animation restarts on
-      every open because [hidden] toggles display. Do NOT change to
-      opacity-based hide — it will break the toggle.
-
-   3. .sidebar HAS overflow: visible WHILE .sidebar-inner HAS overflow-y: auto:
-      The outer must NOT clip so the arrow toggle button (positioned
-      right: -15px, half outside the sidebar) stays visible. The inner
-      wrapper handles scrolling. If you add overflow: hidden to .sidebar,
-      the toggle arrow disappears.
-
-   4. SIDEBAR IS FLUSH LEFT (--sb-gap: 0px, border-radius: 0 28px 28px 0):
-      This deviates from an earlier floating-sidebar design that used
-      --sb-gap: 16px with rounded corners on all sides. Do not "restore"
-      the floating look unless the layout is being redone.
-
-   5. .main-content MARGIN-LEFT HAS HARDCODED +20px:
-      margin-left: calc(var(--sb-width) + var(--sb-gap) + 20px)
-      The +20px is a visual gutter that is NOT exposed as a variable.
-      Changing it will shift the whole workspace.
-
-   6. NAV ICON FILTER USES A COMPLEX INVERT/HUE-ROTATE CHAIN:
-      The base .nav-icon filter (from migrated Section 3) converts black
-      PNG icons into teal. Active state overrides with brightness(0) invert(1).
-      If icon PNGs change color, this filter may need adjustment.
-
-   7. TOPBAR IS POSITION: STICKY WITH top: 16px:
-      Not flush to viewport top. The sticky offset + the topbar's own
-      16px top margin together produce the current visual gap. Both must
-      change together to stay consistent.
-
-   8. BASE .main-content header (0,1,1) EXISTS BUT IS OVERRIDDEN BY
-      body.dashboard-layout .topbar (0,2,1):
-      The base supplies height:auto, background:transparent,
-      border-bottom:none, box-shadow:none, max-width:1150px — none of
-      which the topbar rule overrides. Do not delete the base rule.
-
-   9. SERVICE GRID BREAKPOINTS ARE STRICT (3 → 2 → 1):
-      Desktop: 3 columns
-      ≤1280px: 2 columns (body.dashboard-layout .service-grid override)
-      ≤720px:  1 column  (body.dashboard-layout .service-grid override)
-      The base .service-grid in common.css used to be 3/2/1 too but with
-      LOWER specificity — its rules are effectively dead on dashboard and
-      have been migrated here for exact cascade parity.
-
-  10. FLASH MESSAGES STAY IN common.css (_messages.html is rendered on
-      BOTH auth and dashboard). Do not move .alert-stack / .alert here.
-
-  11. `.data-table tbody tr:nth-child(even) td` sets a background that
-      OVERRIDES the base .table-wrap rgba() background on even rows. Do
-      not "clean up" — it's what makes zebra striping visible through
-      the glass surface.
-
-  12. The "base" rules in the MIGRATED section (below) are ALREADY
-      overridden by later rules in this same file via body.dashboard-layout
-      specificity. They are preserved because:
-        (a) The cascade order (migrated → original) matches the old
-            (common.css → dashboard.css) order exactly.
-        (b) A handful of properties (e.g. .main-content flex:1,
-            .notif-btn margin:0) are NOT overridden anywhere else and
-            removing them would shift layout by a few pixels.
-      If you refactor, extract the non-redundant properties first.
-   ========================================================================== */
-
-/* ==========================================================================
-   0. MIGRATED FROM COMMON.CSS (Round 4)
-   These blocks were Sections 2, 3, 4, 5, 6, 7, 8, 11, 12 of the old
-   common.css. Placed BEFORE the original dashboard rules so the cascade
-   order (base → override) is preserved byte-for-byte.
-   ========================================================================== */
-
 /* 0.1  Dashboard layout base */
 body.dashboard-layout {
     display: flex;
@@ -287,9 +200,9 @@ footer p {
     background: rgba(42, 157, 143, 0.08);
 }
 
-/* 0.4  Notifications base (margin:0 on .notif-btn cancels common.css
-        `button { margin-top: 15px }` — critical, otherwise the bell icon
-        jumps 15px down in the topbar) */
+/* 0.4  Notifications base (margin:0 on .notif-btn cancels common.css 
+`button { margin-top: 15px }` — critical, otherwise the bell icon
+jumps 15px down in the topbar) */
 .notif-wrap {
     position: relative;
     display: flex;
@@ -713,16 +626,7 @@ td button {
     color: #5f7a78;
 }
 
-/* ==========================================================================
-   END OF MIGRATED SECTION
-   Everything below is the original dashboard.css content. It cascades AFTER
-   the migrated rules, so its higher-specificity body.dashboard-layout
-   selectors correctly override the base look.
-   ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   1. DESIGN TOKENS
-   -------------------------------------------------------------------------- */
+/* -- DESIGN TOKENS-- */
 body.dashboard-layout {
     --ww-bg-top: #eef8f6;
     --ww-bg-mid: #d6efe9;
@@ -757,9 +661,7 @@ body.dashboard-layout {
     --header-height: 72px;
 }
 
-/* --------------------------------------------------------------------------
-   2. PAGE BACKGROUND & BASE RULES
-   -------------------------------------------------------------------------- */
+/* --PAGE BACKGROUND & BASE RULES-- */
 body.dashboard-layout {
     display: block;
     margin: 0;
@@ -838,9 +740,7 @@ body.dashboard-layout button:focus-visible {
     box-shadow: var(--ww-shadow-3d);
 }
 
-/* --------------------------------------------------------------------------
-   4. SIDEBAR + EDGE TOGGLE BUTTON (Flush Left Layout)
-   -------------------------------------------------------------------------- */
+/* --SIDEBAR + EDGE TOGGLE BUTTON (Flush Left Layout)-- */
 body.dashboard-layout .sidebar {
     position: fixed;
     top: 0;
@@ -1025,9 +925,7 @@ body.dashboard-layout #toggleIcon {
     background: rgba(10, 30, 30, 0.45); backdrop-filter: blur(3px);
 }
 
-/* --------------------------------------------------------------------------
-   5. MAIN AREA LAYOUT & HEADER (Wide and Flush Layout)
-   -------------------------------------------------------------------------- */
+/* --MAIN AREA LAYOUT & HEADER (Wide and Flush Layout)-- */
 body.dashboard-layout .main-content {
     position: relative;
     z-index: 2;
@@ -1053,12 +951,12 @@ body.dashboard-layout .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap; /* Papayagan bumaba ang items kung puno */
-    row-gap: 12px;   /* Space kapag nag-umpisa nang bumaba ang items */
+    flex-wrap: wrap;
+    row-gap: 12px;
     min-height: var(--header-height);
-    height: auto;    /* Hahayaan tumaas ang header kung mag-wrap */
+    height: auto;
     margin: 16px auto 0;
-    padding: 8px 12px 8px 26px; /* Inadjust nang bahagya ang vertical padding */
+    padding: 8px 12px 8px 26px;
     border-radius: 999px;
     width: 100%;
     max-width: 1440px;
@@ -1161,9 +1059,7 @@ body.dashboard-layout .profile-btn:hover { background: #ffffff; }
 .dashboard-layout .profile-text small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ww-primary); }
 .dashboard-layout .profile-caret { color: var(--ww-muted); }
 
-/* --------------------------------------------------------------------------
-   6. DROPDOWNS
-   -------------------------------------------------------------------------- */
+/* -- DROPDOWNS-- */
 body.dashboard-layout .notif-dropdown,
 body.dashboard-layout .profile-dropdown {
     position: absolute;
@@ -1203,9 +1099,7 @@ body.dashboard-layout .link-button:hover { text-decoration: underline; }
 .dashboard-layout .dropdown-item-danger:hover { background: rgba(239, 68, 68, 0.12); color: #c0392b; }
 .dashboard-layout .dropdown-icon { width: 18px; height: 18px; object-fit: contain; }
 
-/* --------------------------------------------------------------------------
-   7. BUTTONS (dashboard overrides — base stays in common.css)
-   -------------------------------------------------------------------------- */
+/* --BUTTONS (dashboard overrides — base stays in common.css)-- */
 body.dashboard-layout .btn-primary {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     padding: 13px 26px; border: none; border-radius: 999px;
@@ -1229,9 +1123,7 @@ body.dashboard-layout .btn-small {
 }
 body.dashboard-layout .btn-small:hover { background: var(--ww-primary); color: #ffffff; }
 
-/* --------------------------------------------------------------------------
-   8. PANELS & BENTO GRID
-   -------------------------------------------------------------------------- */
+/* --PANELS & BENTO GRID-- */
 .dashboard-layout .page {
     flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px 0;
 }
@@ -1267,9 +1159,7 @@ body.dashboard-layout .analytics-panel .panel-header h3 {
 .dashboard-layout .page-title { margin: 0 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.8px; }
 .dashboard-layout .page-subtitle { margin: 0; font-size: 14px; color: var(--ww-muted); }
 
-/* --------------------------------------------------------------------------
-   9. FORMS & SEARCHABLE DROPDOWNS (POS INTELLIGENCE)
-   -------------------------------------------------------------------------- */
+/* --FORMS & SEARCHABLE DROPDOWNS (POS INTELLIGENCE)-- */
 .dashboard-layout .form-grid {
     display: grid; grid-template-columns: repeat(12, 1fr); align-items: start; gap: 20px;
 }
@@ -1319,9 +1209,7 @@ body.dashboard-layout .input-affix input { padding-right: 48px; }
 .searchable-empty { padding: 16px; text-align: center; font-size: 13px; color: var(--ww-muted); }
 .searchable-empty a { color: var(--ww-primary); font-weight: 700; text-decoration: none; }
 
-/* --------------------------------------------------------------------------
-   10. TABLES (dashboard overrides)
-   -------------------------------------------------------------------------- */
+/* --TABLES (dashboard overrides)-- */
 .dashboard-layout .table-card,
 body.dashboard-layout .table-wrap {
     margin: 0; overflow-x: auto; border: 1px solid rgba(42, 157, 143, 0.14); border-radius: 20px; background: rgba(255, 255, 255, 0.55);
@@ -1350,19 +1238,14 @@ body.dashboard-layout .data-table .table-empty { padding: 44px 20px; text-align:
 .dashboard-layout .table-search:focus-within { border-color: var(--ww-primary); box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.18); }
 body.dashboard-layout .table-search input { width: 100%; height: 40px; padding: 0; border: none; background: transparent; color: var(--ww-ink); font-family: inherit; font-size: 13.5px; outline: none; }
 
-/* --------------------------------------------------------------------------
-   11. STATUS PILLS
-   (Flash alerts stay in common.css — used by auth too)
-   -------------------------------------------------------------------------- */
+/* -- STATUS PILLS (Flash alerts stay in common.css — used by auth too)-- */
 .dashboard-layout .status { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--ww-primary-soft); color: var(--ww-primary-dark); font-size: 11px; font-weight: 800; text-transform: uppercase; }
 .dashboard-layout .status-pending { background: rgba(245, 158, 11, 0.16); color: #b45309; }
 .dashboard-layout .status-in-progress { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
 .dashboard-layout .status-completed { background: rgba(16, 185, 129, 0.14); color: #0b8a62; }
 .dashboard-layout .status-cancelled { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
 
-/* --------------------------------------------------------------------------
-   12. ORDER SUMMARY TILE (POS LIVE COMPUTATION)
-   -------------------------------------------------------------------------- */
+/* --ORDER SUMMARY TILE (POS LIVE COMPUTATION)-- */
 .dashboard-layout .summary-tile { justify-content: space-between; gap: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.85) 0%, rgba(214, 239, 233, 0.7) 100%); }
 .dashboard-layout .eyebrow { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px; color: var(--ww-primary-dark); }
 .dashboard-layout .total-display { display: flex; align-items: baseline; gap: 6px; }
@@ -1374,9 +1257,7 @@ body.dashboard-layout .total-display .total-input:focus { outline: none; box-sha
 .dashboard-layout .summary-lines dt { color: var(--ww-muted); }
 .dashboard-layout .summary-lines dd { font-weight: 700; text-align: right; margin: 0; }
 
-/* --------------------------------------------------------------------------
-   13. SPECIFIC DASHBOARD COMPONENTS (Cards, Machine, Tasks, Services)
-   -------------------------------------------------------------------------- */
+/* --SPECIFIC DASHBOARD COMPONENTS (Cards, Machine, Tasks, Services)-- */
 body.dashboard-layout .dashboard-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 24px; }
 body.dashboard-layout .dashboard-card { padding: 22px; border-radius: 24px; transition: transform 0.28s ease, box-shadow 0.28s ease; }
 body.dashboard-layout .dashboard-card:hover { transform: translateY(-4px); }
@@ -1438,16 +1319,12 @@ body.dashboard-layout .btn-cancel { border: 1px solid rgba(42, 157, 143, 0.3); b
 body.dashboard-layout .btn-cancel:hover { background: #ffffff; color: var(--ww-ink); }
 body.dashboard-layout .btn-confirm { border: none; background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%); color: #ffffff; }
 
-/* --------------------------------------------------------------------------
-   14. FOOTER
-   -------------------------------------------------------------------------- */
+/* --FOOTER-- */
 body.dashboard-layout .app-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: auto 0 0px; padding: 12px 24px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ww-muted); }
 .dashboard-layout .footer-status { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .dashboard-layout .footer-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ww-green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
 
-/* --------------------------------------------------------------------------
-   15. RESPONSIVE MEDIA QUERIES
-   -------------------------------------------------------------------------- */
+/* --RESPONSIVE MEDIA QUERIES-- */
 @media (max-width: 1280px) {
     .dashboard-layout .bento-4, .dashboard-layout .bento-8 { grid-column: span 12; }
     body.dashboard-layout .analytics-row { grid-template-columns: 1fr; }
@@ -1573,9 +1450,7 @@ body.dashboard-layout .app-footer { display: flex; align-items: center; justify-
     }
 }
 
-/* --------------------------------------------------------------------------
-   16. SMALL PHONES (existing)
-   -------------------------------------------------------------------------- */
+/* --SMALL PHONES (existing)-- */
 @media (max-width: 480px) {
     body.dashboard-layout .dashboard-cards {
         grid-template-columns: 1fr;
@@ -1600,9 +1475,7 @@ body.dashboard-layout .app-footer { display: flex; align-items: center; justify-
     }
 }
 
-/* --------------------------------------------------------------------------
-   17. REDUCED MOTION
-   -------------------------------------------------------------------------- */
+/* --REDUCED MOTION-- */
 @media (prefers-reduced-motion: reduce) {
     .dashboard-layout .bg-orb, .dashboard-layout .live-dot, body.dashboard-layout .confirm-overlay .modal-box { animation: none; }
     body.dashboard-layout .sidebar, body.dashboard-layout .main-content, body.dashboard-layout .btn-primary, body.dashboard-layout .dashboard-card, body.dashboard-layout .service-card { transition: none; }

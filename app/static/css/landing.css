@@ -1,17 +1,4 @@
-/* ==========================================================================
-   WASHWISE - LANDING PAGE STYLES (Round 3)
-   --------------------------------------------------------------------------
-   Loaded by:  public/landing.html
-   Loaded AFTER common.css.
-
-   Depends on common.css for: reset (*, body base), [hidden],
-   html { scroll-behavior: smooth }, and @keyframes fadeIn / slideUp
-   (shared with modals — not used on this page but harmless).
-   ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   1. DESIGN TOKENS
-   -------------------------------------------------------------------------- */
+/* --DESIGN TOKENS-- */
 :root {
     --ww-bg-top: #eef8f6;
     --ww-bg-mid: #d6efe9;
@@ -36,9 +23,7 @@ html {
     scroll-padding-top: 110px;
 }
 
-/* --------------------------------------------------------------------------
-   2. ACCESSIBILITY: SKIP LINK
-   -------------------------------------------------------------------------- */
+/* --ACCESSIBILITY: SKIP LINK-- */
 .skip-link {
     position: fixed;
     top: -60px;
@@ -58,9 +43,7 @@ html {
     top: 16px;
 }
 
-/* --------------------------------------------------------------------------
-   3. PAGE BACKGROUND & BASE
-   -------------------------------------------------------------------------- */
+/* --PAGE BACKGROUND & BASE-- */
 body.ww-landing-3d {
     margin: 0;
     font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
@@ -85,9 +68,7 @@ body.ww-landing-3d a:focus-visible {
     outline-offset: 3px;
 }
 
-/* --------------------------------------------------------------------------
-   4. BACKGROUND DECORATION
-   -------------------------------------------------------------------------- */
+/* --BACKGROUND DECORATION-- */
 .ambient-scene {
     position: fixed;
     inset: 0;
@@ -137,9 +118,7 @@ body.ww-landing-3d a:focus-visible {
     50% { transform: translate3d(0, -22px, 0) scale(1.03); }
 }
 
-/* --------------------------------------------------------------------------
-   5. PAGE LAYOUT
-   -------------------------------------------------------------------------- */
+/* --PAGE LAYOUT-- */
 .page-shell {
     position: relative;
     z-index: 2;
@@ -160,9 +139,7 @@ body.ww-landing-3d a:focus-visible {
     justify-content: center;
 }
 
-/* --------------------------------------------------------------------------
-   6. TOP MENU BAR
-   -------------------------------------------------------------------------- */
+/* --TOP MENU BAR-- */
 .landing-header {
     position: fixed;
     top: 0;
@@ -258,9 +235,7 @@ body.ww-landing-3d a:focus-visible {
     align-items: center;
 }
 
-/* --------------------------------------------------------------------------
-   7. BUTTONS
-   -------------------------------------------------------------------------- */
+/* --BUTTONS-- */
 .btn-ghost-3d {
     text-decoration: none;
     color: var(--ww-primary-dark);
@@ -322,9 +297,7 @@ body.ww-landing-3d a:focus-visible {
     font-size: 12px;
 }
 
-/* --------------------------------------------------------------------------
-   8. HERO SECTION
-   -------------------------------------------------------------------------- */
+/* --HERO SECTION-- */
 .hero-stage {
     padding: 56px 52px;
     border-radius: 36px;
@@ -486,9 +459,7 @@ body.ww-landing-3d a:focus-visible {
     font-weight: 600;
 }
 
-/* --------------------------------------------------------------------------
-   9. FEATURES (photo cards + bento boxes)
-   -------------------------------------------------------------------------- */
+/* --FEATURES (photo cards + bento boxes)-- */
 .features-wrapper {
     width: 100%;
     display: flex;
@@ -719,9 +690,7 @@ body.ww-landing-3d a:focus-visible {
     font-weight: 700;
 }
 
-/* --------------------------------------------------------------------------
-   10. QUICK FACTS STRIP
-   -------------------------------------------------------------------------- */
+/* --QUICK FACTS STRIP-- */
 .metrics-ribbon {
     display: flex;
     flex-wrap: wrap;
@@ -756,9 +725,7 @@ body.ww-landing-3d a:focus-visible {
     letter-spacing: 0.5px;
 }
 
-/* --------------------------------------------------------------------------
-   11. HOW IT WORKS
-   -------------------------------------------------------------------------- */
+/* --HOW IT WORKS-- */
 .glass-section {
     padding: 40px;
     border-radius: 32px;
@@ -830,9 +797,7 @@ body.ww-landing-3d a:focus-visible {
     line-height: 1.5;
 }
 
-/* --------------------------------------------------------------------------
-   12. ABOUT + CONTACT + CTA
-   -------------------------------------------------------------------------- */
+/* --ABOUT + CONTACT + CTA-- */
 .bottom-bento {
     padding: 50px 54px;
     border-radius: 32px;
@@ -946,9 +911,7 @@ body.ww-landing-3d a:focus-visible {
     text-decoration: none;
 }
 
-/* --------------------------------------------------------------------------
-   13. FOOTER
-   -------------------------------------------------------------------------- */
+/* --FOOTER-- */
 .minimal-footer {
     padding: 16px 12px;
     display: flex;
@@ -959,9 +922,7 @@ body.ww-landing-3d a:focus-visible {
     color: var(--ww-muted);
 }
 
-/* --------------------------------------------------------------------------
-   14. RESPONSIVE — TABLET (≤ 980px)
-   -------------------------------------------------------------------------- */
+/* --RESPONSIVE — TABLET (≤ 980px)-- */
 @media (max-width: 980px) {
     .page-shell {
         margin-top: 90px;
@@ -1013,9 +974,7 @@ body.ww-landing-3d a:focus-visible {
     }
 }
 
-/* --------------------------------------------------------------------------
-   15. RESPONSIVE — PHONE (≤ 600px)
-   -------------------------------------------------------------------------- */
+/* --RESPONSIVE — PHONE (≤ 600px)-- */
 @media (max-width: 600px) {
     .landing-header {
         padding: 12px 12px;
@@ -1075,9 +1034,7 @@ body.ww-landing-3d a:focus-visible {
     }
 }
 
-/* --------------------------------------------------------------------------
-   16. REDUCED MOTION
-   -------------------------------------------------------------------------- */
+/* --REDUCED MOTION-- */
 @media (prefers-reduced-motion: reduce) {
     .orb,
     .float-chip {

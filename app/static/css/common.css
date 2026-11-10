@@ -1,28 +1,4 @@
-/* ==========================================================================
-   WASHWISE - COMMON STYLES (Final - Round 4)
-   --------------------------------------------------------------------------
-   Loaded by EVERY page (base.html, base_auth.html, landing.html,
-   and the 4 standalone auth templates).
-
-   Round 4 change: all dashboard-specific base rules (old Sections 2-12)
-   moved into dashboard.css. This file now contains only rules that are
-   genuinely shared by more than one domain.
-
-   Sections in this file:
-     1. Reset & base
-     2. Forms base (shared with auth — protected by !important in auth.css)
-     3. Buttons base (shared with auth — bare `button` element selector
-        supplies margin-top to auth buttons like .biometric-btn)
-     4. Modals base (used by dashboard/services.html)
-     5. Flash alerts (used by _messages.html on every page)
-     6. Shared keyframes (fadeIn used by auth .wizard-step; slideUp used
-        by common.css .modal-box)
-     7. Global reduced motion
-   ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   1. RESET & BASE
-   -------------------------------------------------------------------------- */
+/* --RESET & BASE-- */
 * {
     box-sizing: border-box;
     margin: 0;
@@ -45,10 +21,8 @@ body {
     display: none !important;
 }
 
-/* --------------------------------------------------------------------------
-   2. FORMS BASE (shared: dashboard uses .field/.form-group overrides,
-                  auth uses .input-group input with !important overrides)
-   -------------------------------------------------------------------------- */
+/* --FORMS BASE (shared: dashboard uses .field/.form-group overrides,
+    auth uses .input-group input with !important overrides)-- */
 form {
     display: flex;
     flex-direction: column;
@@ -113,11 +87,8 @@ select option:hover {
     color: #ffffff;
 }
 
-/* --------------------------------------------------------------------------
-   3. BUTTONS BASE (shared: bare `button` element supplies base look and
-                  margin-top: 15px that auth biometric buttons rely on.
-                  Dashboard overrides .btn-primary via body.dashboard-layout.)
-   -------------------------------------------------------------------------- */
+/* --BUTTONS BASE (shared: bare `button` element supplies base look and margin-top: 15px that auth biometric buttons rely on.
+   Dashboard overrides .btn-primary via body.dashboard-layout.)-- */
 button,
 .btn,
 .btn-primary,
@@ -189,10 +160,7 @@ button:hover,
     color: #5f7a78;
 }
 
-/* --------------------------------------------------------------------------
-   4. MODALS BASE (used by dashboard/services.html confirm dialog;
-                  dashboard.css overrides colors/shape via body.dashboard-layout)
-   -------------------------------------------------------------------------- */
+/* -- MODALS BASE (used by dashboard/services.html confirm dialog; dashboard.css overrides colors/shape via body.dashboard-layout)-- */
 .modal-overlay,
 .confirm-overlay {
     position: fixed;
@@ -326,11 +294,8 @@ button:hover,
     border: none;
 }
 
-/* --------------------------------------------------------------------------
-   5. FLASH ALERTS (used by components/_messages.html on ANY page —
-                  must stay common so both auth and dashboard get the same
-                  rendered flash message)
-   -------------------------------------------------------------------------- */
+/* --FLASH ALERTS (used by components/_messages.html on ANY page — must stay common so both auth and dashboard get the same
+    rendered flash message)-- */
 .alert-stack {
     display: flex;
     flex-direction: column;
@@ -387,11 +352,8 @@ button:hover,
     background: #ef4444;
 }
 
-/* --------------------------------------------------------------------------
-   6. SHARED KEYFRAMES
-   fadeIn → used by .wizard-step (auth.css) and .modal-overlay (this file)
-   slideUp → used by .modal-box (this file)
-   -------------------------------------------------------------------------- */
+/* --SHARED KEYFRAMES fadeIn → used by .wizard-step (auth.css) and .modal-overlay (this file)
+slideUp → used by .modal-box (this file)-- */
 @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -402,10 +364,7 @@ button:hover,
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* --------------------------------------------------------------------------
-   7. GLOBAL REDUCED MOTION
-   (Domain-specific reduced-motion rules live in auth/landing/dashboard.css)
-   -------------------------------------------------------------------------- */
+/* --GLOBAL REDUCED MOTION (Domain-specific reduced-motion rules live in auth/landing/dashboard.css)-- */
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;

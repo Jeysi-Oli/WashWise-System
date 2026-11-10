@@ -1,19 +1,4 @@
-/* ==========================================================================
-   WASHWISE - AUTHENTICATION STYLES (Round 2)
-   --------------------------------------------------------------------------
-   Loaded by:  login.html, register.html, forgot_password.html,
-               reset_password.html, base_auth.html
-   Loaded AFTER common.css.
-
-   Contains all rules specific to the login / register / password reset
-   flow. Depends on common.css for: reset, body base, buttons base,
-   inputs base, `#loginMessage`, `[hidden]`, and the shared
-   `@keyframes fadeIn` / `@keyframes slideUp` keyframes.
-   ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   1. PAGE
-   -------------------------------------------------------------------------- */
+/* --PAGE-- */
 .login-page {
     min-height: 100vh;
     height: auto;
@@ -27,9 +12,7 @@
     background: linear-gradient(135deg, #e6f3ef 0%, #d4ece6 50%, #b8e0d8 100%) !important;
 }
 
-/* --------------------------------------------------------------------------
-   2. CARD
-   -------------------------------------------------------------------------- */
+/* --CARD-- */
 .login-box {
     position: relative;
     width: 100%;
@@ -45,9 +28,7 @@
     z-index: 10;
 }
 
-/* --------------------------------------------------------------------------
-   3. AVATAR / BRANDING
-   -------------------------------------------------------------------------- */
+/* --AVATAR / BRANDING--- */
 .login-avatar {
     position: absolute;
     top: -35px;
@@ -74,9 +55,7 @@
     border-radius: 50%;
 }
 
-/* --------------------------------------------------------------------------
-   4. HEADINGS & COPY
-   -------------------------------------------------------------------------- */
+/* --HEADINGS & COPY-- */
 .login-box h1 {
     text-align: center;
     color: #1e3a3a !important;
@@ -92,9 +71,7 @@
     margin-bottom: 28px;
 }
 
-/* --------------------------------------------------------------------------
-   5. INPUT GROUPS (with left icon + optional right toggle)
-   -------------------------------------------------------------------------- */
+/* --INPUT GROUPS (with left icon + optional right toggle)-- */
 .input-group {
     position: relative;
     display: flex;
@@ -179,9 +156,7 @@
     background: transparent !important;
 }
 
-/* --------------------------------------------------------------------------
-   6. BUTTONS
-   -------------------------------------------------------------------------- */
+/* --BUTTONS-- */
 .login-submit {
     width: 100%;
     margin-top: 20px;
@@ -220,9 +195,7 @@
     transform: translateY(-2px);
 }
 
-/* --------------------------------------------------------------------------
-   7. DIVIDER & SOCIAL
-   -------------------------------------------------------------------------- */
+/* --DIVIDER & SOCIAL-- */
 .or-divider {
     display: flex;
     align-items: center;
@@ -272,9 +245,7 @@
     border-color: #2a9d8f;
 }
 
-/* --------------------------------------------------------------------------
-   8. BIOMETRIC ELEMENTS (login + register)
-   -------------------------------------------------------------------------- */
+/* --BIOMETRIC ELEMENTS (login + register)-- */
 .biometric-btn {
     width: 100%;
     padding: 13px 16px;
@@ -388,10 +359,8 @@
     font-weight: 600;
 }
 
-/* --------------------------------------------------------------------------
-   9. WIZARD (register.html step flow)
-   Uses the shared `@keyframes fadeIn` from common.css.
-   -------------------------------------------------------------------------- */
+/* --WIZARD (register.html step flow)
+   Uses the shared `@keyframes fadeIn` from common.css.-- */
 .wizard-step {
     display: none;
     animation: fadeIn 0.4s ease-in-out;
@@ -433,9 +402,7 @@
     margin-top: 0;
 }
 
-/* --------------------------------------------------------------------------
-   10. ANIMATED BACKGROUND BUBBLES
-   -------------------------------------------------------------------------- */
+/* --ANIMATED BACKGROUND BUBBLES-- */
 .bg-bubbles-container {
     position: fixed;
     top: 0;
