@@ -3,9 +3,9 @@ from flask import (
 )
 from app.db import get_db_cursor
 from app.utils import login_required
+from flask import session
 
 bp = Blueprint('customers', __name__)
-
 
 @bp.route('/customer', methods=['GET', 'POST'])
 @login_required
@@ -47,3 +47,45 @@ def customer():
         'dashboard/customers.html',
         customers=all_customers
     )
+
+from app.utils import login_required, role_required
+
+@bp.route('/customer/edit/<int:customer_id>', methods=['POST'])
+@login_required
+def edit_customer(customer_id):
+    """Updates customer details. Enforces field-level security."""
+    contact_number = request.form['contact_number'].strip()
+    address = request.form['address'].strip()
+    
+    # Owner: All fields can be updated
+    if session.get('role') == 'Owner':
+        first_name = request.form['first_name'].strip()
+        last_name = request.form['last_name'].strip()
+        
+        with get_db_cursor(commit=True) as cursor:
+            cursor.execute("""
+                UPDATE customers 
+                SET first_name = %s, last_name = %s, contact_number = %s, address = %s
+                WHERE customer_id = %s
+            """, (first_name, last_name, contact_number, address, customer_id))
+    else:
+        # Staff: Only contact_number and address can be updated
+        with get_db_cursor(commit=True) as cursor:
+            cursor.execute("""
+                UPDATE customers 
+                SET contact_number = %s, address = %s
+                WHERE customer_id = %s
+            """, (contact_number, address, customer_id))
+            
+    flash("Customer details updated successfully.", "success")
+    return redirect(url_for('customers.customer'))
+
+@bp.route('/customer/deactivate/<int:customer_id>', methods=['POST'])
+@login_required
+@role_required('Owner') # Owner only!
+def deactivate_customer(customer_id):
+    """Soft-deletes a customer."""
+    with get_db_cursor(commit=True) as cursor:
+        cursor.execute("UPDATE customers SET is_active = FALSE WHERE customer_id = %s", (customer_id,))
+    flash("Customer deactivated. They will no longer appear in the order list.", "success")
+    return redirect(url_for('customers.customer'))
