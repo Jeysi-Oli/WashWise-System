@@ -1,10 +1,11 @@
 /* ==========================================================================
    WashWise dashboard stylesheet
+
    Layout shell (sidebar, topbar, footer), glass surfaces, forms, tables,
-   and the page components used by the dashboard, services, customers,
+   and page components used by the dashboard, services, customers,
    orders, and payments pages.
 
-   Sections
+   Sections:
     1. Design tokens
     2. Base rules and accessibility
     3. Glass surface
@@ -25,9 +26,9 @@
    18. Reduced motion
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   1. Design tokens
-   -------------------------------------------------------------------------- */
+
+/* Design tokens
+   ============================================ */
 body.dashboard-layout {
     /* Page background gradient stops */
     --ww-bg-top: #eef8f6;
@@ -71,9 +72,9 @@ body.dashboard-layout {
     --topbar-offset: 16px;
 }
 
-/* --------------------------------------------------------------------------
-   2. Base rules and accessibility
-   -------------------------------------------------------------------------- */
+
+/* Base rules and accessibility
+   ============================================ */
 
 /* The page itself does not scroll; .main-content is the scroll container */
 body.dashboard-layout {
@@ -142,10 +143,10 @@ body.dashboard-layout button:focus-visible {
     top: 16px;
 }
 
-/* --------------------------------------------------------------------------
-   3. Glass surface
+
+/* Glass surface
    Shared translucent look for panels, bars, and dropdowns
-   -------------------------------------------------------------------------- */
+   ============================================ */
 .dashboard-layout .sidebar,
 .dashboard-layout .topbar,
 .dashboard-layout .panel,
@@ -177,11 +178,11 @@ body.dashboard-layout button:focus-visible {
     color: #1e3a3a;
 }
 
-/* --------------------------------------------------------------------------
-   4. Sidebar and edge toggle
+
+/* Sidebar and edge toggle
    Fixed glass panel attached to the left edge. The panel keeps overflow
    visible so the toggle can extend past its border; .sidebar-inner scrolls.
-   -------------------------------------------------------------------------- */
+   ============================================ */
 body.dashboard-layout .sidebar {
     position: fixed;
     top: 0;
@@ -393,9 +394,8 @@ body.dashboard-layout #toggleIcon {
     backdrop-filter: blur(3px);
 }
 
-/* --------------------------------------------------------------------------
-   5. Main area and topbar
-   -------------------------------------------------------------------------- */
+
+/* Main area and topbar */
 
 /* Scroll container to the right of the sidebar */
 body.dashboard-layout .main-content {
@@ -419,7 +419,7 @@ body.dashboard-layout .main-content {
 
 /* Sticky glass topbar that fills the width of the main area */
 body.dashboard-layout .topbar {
-    position: sticky;
+    position: re[lative];
     top: var(--topbar-offset);
     z-index: 50;
     display: flex;
@@ -615,9 +615,9 @@ body.dashboard-layout .profile-btn:hover {
     color: var(--ww-muted);
 }
 
-/* --------------------------------------------------------------------------
-   6. Dropdowns
-   -------------------------------------------------------------------------- */
+
+/* Dropdowns
+   ============================================ */
 body.dashboard-layout .notif-dropdown,
 body.dashboard-layout .profile-dropdown {
     position: absolute;
@@ -738,9 +738,9 @@ body.dashboard-layout .link-button:hover {
     object-fit: contain;
 }
 
-/* --------------------------------------------------------------------------
-   7. Buttons
-   -------------------------------------------------------------------------- */
+
+/* Buttons
+   ============================================ */
 body.dashboard-layout .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -794,9 +794,9 @@ body.dashboard-layout .btn-small:hover {
     color: #ffffff;
 }
 
-/* --------------------------------------------------------------------------
-   8. Panels, bento grid, and page header
-   -------------------------------------------------------------------------- */
+
+/* Panels, bento grid, and page header
+   ============================================ */
 
 /* Page content area, filling the width left of the sidebar */
 .dashboard-layout .page {
@@ -918,9 +918,9 @@ body.dashboard-layout .analytics-panel .panel-header h3 {
     color: var(--ww-muted);
 }
 
-/* --------------------------------------------------------------------------
-   9. Forms and searchable dropdown
-   -------------------------------------------------------------------------- */
+
+/* Forms and searchable dropdown
+   ============================================ */
 
 /* 12-column field grid; fields span 3, 4, 6, 8, or 12 columns */
 .dashboard-layout .form-grid {
@@ -1093,11 +1093,11 @@ body.dashboard-layout .input-affix input {
     text-decoration: none;
 }
 
-/* --------------------------------------------------------------------------
-   10. Tables
+
+/* Tables
    Rounded wrapper, borderless cells with a thin row divider, striped rows,
    and a hover highlight. Cell text is left-aligned to match the headings.
-   -------------------------------------------------------------------------- */
+   ============================================ */
 body.dashboard-layout .table-wrap,
 .dashboard-layout .table-card {
     margin: 0;
@@ -1228,9 +1228,9 @@ body.dashboard-layout .table-search input {
     outline: none;
 }
 
-/* --------------------------------------------------------------------------
-   11. Status pills
-   -------------------------------------------------------------------------- */
+
+/* Status pills
+   ============================================ */
 .dashboard-layout .status {
     display: inline-block;
     padding: 5px 12px;
@@ -1262,10 +1262,10 @@ body.dashboard-layout .table-search input {
     color: #dc2626;
 }
 
-/* --------------------------------------------------------------------------
-   12. Order summary tile
+
+/* Order summary tile
    Live total shown beside the New Order form
-   -------------------------------------------------------------------------- */
+   ============================================ */
 .dashboard-layout .summary-tile {
     justify-content: space-between;
     gap: 18px;
@@ -1339,9 +1339,9 @@ body.dashboard-layout .total-display .total-input:focus {
     text-align: right;
 }
 
-/* --------------------------------------------------------------------------
-   13. Dashboard components
-   -------------------------------------------------------------------------- */
+
+/* Dashboard components
+   ============================================ */
 
 /* Summary cards */
 body.dashboard-layout .dashboard-cards {
@@ -1692,17 +1692,17 @@ body.dashboard-layout .empty-text {
     color: #5f7a78;
 }
 
-/* --------------------------------------------------------------------------
-   14. Services flip cards
+
+/* Services flip cards
    The front and back faces share one grid cell; the card height follows the
    square photo plus the text below it. The is-flipped class turns the card.
-   -------------------------------------------------------------------------- */
+   ============================================ */
 body.dashboard-layout .service-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 24px;
     width: 100%;
-    max-width: 960px; 
+    max-width: 960px;
     margin: 20px auto 0;
     padding: 0;
 }
@@ -1753,7 +1753,7 @@ body.dashboard-layout .service-card {
     flex-direction: column;
 }
 
-/* FRONT & BACK IMAGE LOGIC */
+/* Front and back image logic */
 .dashboard-layout .service-media {
     position: relative;
     flex-shrink: 0;
@@ -1819,16 +1819,16 @@ body.dashboard-layout .service-body .price {
     color: var(--ww-muted);
 }
 
-/* --- BACK OF THE CARD FIX --- */
+/* Back of the card */
 .dashboard-layout .service-card-back {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start; 
+    justify-content: flex-start;
     padding: 20px;
     overflow-y: auto;
     background: #f8fafc;
     transform: rotateY(180deg);
-    gap: 12px; 
+    gap: 12px;
 }
 
 .dashboard-layout .service-card-back h3 {
@@ -1896,9 +1896,9 @@ body.dashboard-layout .service-body .price {
     }
 }
 
-/* --------------------------------------------------------------------------
-   15. Confirmation modal
-   -------------------------------------------------------------------------- */
+
+/* Confirmation modal
+   ============================================ */
 body.dashboard-layout .confirm-overlay {
     position: fixed;
     inset: 0;
@@ -2006,10 +2006,10 @@ body.dashboard-layout .btn-confirm {
     color: #ffffff;
 }
 
-/* --------------------------------------------------------------------------
-   16. Footer
+
+/* Footer
    Glass pill pinned to the bottom of the main area
-   -------------------------------------------------------------------------- */
+   ============================================ */
 body.dashboard-layout .app-footer {
     display: flex;
     align-items: center;
@@ -2040,9 +2040,8 @@ body.dashboard-layout .app-footer {
     box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
 }
 
-/* --------------------------------------------------------------------------
-   17. Responsive rules
-   -------------------------------------------------------------------------- */
+
+/* Responsive rules */
 
 /* Small desktops and landscape tablets */
 @media (max-width: 1280px) {
@@ -2195,9 +2194,8 @@ body.dashboard-layout .app-footer {
     }
 }
 
-/* --------------------------------------------------------------------------
-   18. Reduced motion
-   -------------------------------------------------------------------------- */
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
     .dashboard-layout .bg-orb,
     .dashboard-layout .live-dot,
@@ -2214,4 +2212,46 @@ body.dashboard-layout .app-footer {
     body.dashboard-layout .service-img {
         transition: none;
     }
+}
+
+/* --- Sidebar --- */
+/* Flat sidebar  */
+body.dashboard-layout .sidebar {
+    border-radius: 0 !important;
+    border-right: 1px solid rgba(42, 157, 143, 0.15);
+}
+
+.dashboard-layout .sidebar-header {
+    padding: 0 16px 0 20px !important; 
+    justify-content: flex-start !important; 
+    gap: 12px;
+}
+
+.dashboard-layout .logo-tile {
+    width: 48px !important;
+    height: 48px !important;
+    padding: 4px !important;
+}
+
+.dashboard-layout .sidebar .logo-name {
+    font-size: 21px !important;
+    letter-spacing: -0.5px;
+}
+
+.dashboard-layout .sidebar-nav a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 14px; 
+    padding: 12px 16px;
+}
+
+.dashboard-layout .sidebar .sidebar-text {
+    display: inline-block !important;
+}
+
+.dashboard-layout .sidebar-nav .nav-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
 }
