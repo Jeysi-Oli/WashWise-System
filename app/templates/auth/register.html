@@ -4,15 +4,11 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - Register</title>
-
-        <!-- Core Application Stylesheet -->
         <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
-        <!-- Auth Pages Stylesheet -->
         <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
     </head>
     <body class="login-page">
 
-        <!-- Animated Background Bubbles -->
         <div class="bg-bubbles-container">
             <div class="bubble bubble-1"></div>
             <div class="bubble bubble-2"></div>
@@ -22,176 +18,115 @@
         </div>
 
         <div class="login-box">
-            <!-- Application Branding -->
             <div class="login-avatar">
-                <img
-                    src="{{ url_for('static', filename='images/logo.png') }}"
-                    alt="WashWise Logo"
-                />
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="WashWise Logo" />
             </div>
 
             <h1>Register</h1>
             <p>Create your WashWise account</p>
 
-            <!-- --- SYSTEM NOTIFICATIONS (Flash Messages) --- -->
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
                     {% for category, message in messages %}
-                        <div
-                            style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold;
-                                        {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
-                                        {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}"
-                        >
+                        <div style="padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center; font-weight: bold;
+                                    {% if category == 'error' %} background-color: #ffe6e6; color: #d93025; border: 1px solid #d93025;
+                                    {% else %} background-color: #e6f4ea; color: #1e8e3e; border: 1px solid #1e8e3e; {% endif %}">
                             {{ message }}
                         </div>
                     {% endfor %}
                 {% endif %}
             {% endwith %}
 
-            <form action="{{ url_for('auth.register') }}" method="POST" id="registerForm">
+            <form action="{{ url_for('auth.register') }}" method="POST" id="registerForm" enctype="multipart/form-data">
 
-                <!-- PROGRESS INDICATOR -->
                 <div class="wizard-progress">
                     <div class="progress-dot active" id="dot1"></div>
                     <div class="progress-dot" id="dot2"></div>
                 </div>
 
-                <!-- ================= STEP 1: ACCOUNT DETAILS ================= -->
+                <!-- STEP 1: ACCOUNT DETAILS -->
                 <div class="wizard-step active" id="step1">
                     <div class="input-group">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
-                        </span>
-                        <input type="text" name="first_name" id="regFirstName" placeholder="First Name" value="{{ session.get('google_fname', '') }}" required />
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+                        <input type="text" name="first_name" value="{{ session.get('google_fname', '') }}" placeholder="First Name" required />
                     </div>
-
                     <div class="input-group">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
-                        </span>
-                        <input type="text" name="middle_name" id="regMiddleName" placeholder="Middle Name (Optional)" />
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+                        <input type="text" name="last_name" value="{{ session.get('google_lname', '') }}" placeholder="Last Name" required />
                     </div>
-
                     <div class="input-group">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
-                        </span>
-                        <input type="text" name="last_name" id="regLastName" placeholder="Last Name" value="{{ session.get('google_lname', '') }}" required />
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></span>
+                        <input type="email" name="email" value="{{ session.get('google_email', '') }}" {% if session.get('google_email') %} readonly {% endif %} placeholder="Email Address" required />
                     </div>
-
                     <div class="input-group">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                        </span>
-                        <input type="email" name="email" id="regEmail" placeholder="Email Address" value="{{ session.get('google_email', '') }}" {% if session.get('google_email') %} readonly style="background-color: #f1f5f9; color: #64748b; cursor: not-allowed;" {% endif %} required />
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" /></svg></span>
+                        <input type="text" name="username" placeholder="Username" required />
                     </div>
-
                     <div class="input-group">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" /></svg>
-                        </span>
-                        <input type="text" name="username" id="regUsername" placeholder="Username" required />
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z" /></svg></span>
+                        <input type="password" name="password" minlength="8" placeholder="Password (min 8 chars)" {% if not session.get('google_email') %} required {% endif %} />
                     </div>
-
                     <div class="input-group">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z" /></svg>
-                        </span>
-                        <input type="password" name="password" id="regPassword" placeholder="Password (min 8 chars)" required />
-                    </div>
-
-                                        <div class="input-group">
-                        <span class="input-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
-                        </span>
-                        <select name="role" id="regRole" required>
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg></span>
+                        <select name="role" required>
                             <option value="">Select Desired Role</option>
                             <option value="Staff">Staff</option>
                             <option value="Owner">Co-Owner</option>
                         </select>
                     </div>
-                    <p style="font-size: 12px; color: #64748b; margin-bottom: 15px; text-align: center;">
-                        All new accounts require Owner approval before login.
-                    </p>
-
-                    <!-- Next Button triggers JS, not form submission -->
-                    <button type="button" class="login-submit" id="nextBtn">
-                        Next: Biometric Setup
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style="margin-left: 5px;">
-                            <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
-                        </svg>
-                    </button>
+                    <button type="button" class="login-submit" id="nextBtn">Next: Biometric Setup &rarr;</button>
                 </div>
 
-                <!-- ================= STEP 2: BIOMETRIC SETUP ================= -->
+                <!-- STEP 2: BIOMETRICS & VALID ID UPLOAD -->
                 <div class="wizard-step" id="step2">
-                    <div class="biometric-setup-box">
-                        <h3 class="biometric-title">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                    <div class="biometric-setup-box" style="text-align: center; padding: 15px;">
+                        <h3 style="color: #1e293b; margin-bottom: 10px; font-size: 18px;">3-Angle Biometric Scan</h3>
+
+                        <p id="scanInstruction" style="font-weight: bold; color: #2563eb; font-size: 14px; margin-bottom: 15px; min-height: 20px;">
+                            Click "Start Scan" to begin.
+                        </p>
+
+                        <div style="position: relative; width: 100%; max-width: 300px; margin: 0 auto; overflow: hidden; border-radius: 12px; background: #000;">
+                            <video id="videoFeed" width="100%" height="auto" autoplay playsinline style="display: block; transform: scaleX(-1);"></video>
+                            <svg viewBox="0 0 100 100" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+                                <ellipse cx="50" cy="50" rx="30" ry="40" fill="none" stroke="rgba(37, 99, 235, 0.8)" stroke-width="2" stroke-dasharray="5,5" id="faceGuideOval"/>
                             </svg>
-                            Biometric Registration
-                        </h3>
-                        <p class="biometric-desc">Set up your face scan for secure and faster login.</p>
-
-                        <video id="videoFeed" width="100%" height="240" autoplay playsinline class="biometric-feed"></video>
-                        <canvas id="canvas" width="320" height="240" style="display: none"></canvas>
-                        <img id="capturedPhoto" src="" class="biometric-preview" />
-
-                        <!-- Hidden field — validated manually before submit -->
-                        <input type="hidden" name="face_image_data" id="faceImageInput" />
-
-                        <div class="biometric-controls">
-                            <button type="button" id="startCameraBtn" class="biometric-btn" style="width: 100%;">Open Camera</button>
-                            <button type="button" id="captureBtn" class="biometric-scan-btn" style="width: 100%;">Take Photo</button>
                         </div>
-                        <p id="cameraMessage" class="biometric-msg"></p>
+
+                        <canvas id="canvas" style="display: none"></canvas>
+
+                        <!-- Hidden Inputs for the 3 Captured Base64 Frames -->
+                        <input type="hidden" name="face_image_front" id="faceFront" />
+                        <input type="hidden" name="face_image_right" id="faceRight" />
+                        <input type="hidden" name="face_image_left" id="faceLeft" />
+
+                        <div class="input-group" style="margin-top: 20px; text-align: left;">
+                            <label style="font-size: 13px; font-weight: bold; margin-bottom: 5px; display: block; color: #1e293b;">Upload Valid ID (JPG or PNG)</label>
+                            <input type="file" name="id_image" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; width: 100%; background: #fff;" />
+                        </div>
+
+                        <div class="biometric-controls" style="margin-top: 15px;">
+                            <button type="button" id="startCameraBtn" class="biometric-btn" style="width: 100%;">Start Scan</button>
+                        </div>
                     </div>
 
-                    <div class="wizard-buttons">
-                        <button type="button" class="login-submit btn-outline" id="backBtn">
-                            Back
-                        </button>
-                        <button type="submit" class="login-submit" id="registerBtn">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
-                            Complete Registration
-                        </button>
+                    <div class="wizard-buttons" style="display: flex; gap: 10px; margin-top: 15px;">
+                        <button type="button" class="login-submit btn-outline" id="backBtn" style="width: 30%;">Back</button>
+                        <!-- Disabled initially until all 3 biometric angles are captured -->
+                        <button type="submit" class="login-submit" id="registerBtn" style="width: 70%; opacity: 0.5; pointer-events: none;" disabled>Complete Registration</button>
                     </div>
                 </div>
             </form>
 
-            <div class="or-divider">
-                <span>Or Register With</span>
-            </div>
-
-            <!-- --- THIRD-PARTY OAUTH (Google Register) --- -->
-            <div class="social-login">
-                <button
-                    type="button"
-                    class="social-btn"
-                    aria-label="Register with Google"
-                    onclick="window.location.href='{{ url_for('auth.google_login') }}'"
-                >
-                    <svg viewBox="0 0 24 24" width="20" height="20">
-                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Existing Account Navigation -->
             <p id="registerMessage" style="text-align: center; margin-top: 20px; font-size: 14px; color: #64748b;">
-                Already have an account?
-                <a href="{{ url_for('auth.login') }}" style="color: #2563eb; font-weight: bold">Login here</a>
+                Already have an account? <a href="{{ url_for('auth.login') }}" style="color: #2563eb; font-weight: bold">Login here</a>
             </p>
         </div>
 
-                <!-- Core Application Logic Script -->
         <script src="{{ url_for('static', filename='js/common.js') }}"></script>
-
-        <!-- --- CLIENT-SIDE BIOMETRIC CAPTURE + WIZARD NAVIGATION --- -->
+        <script src="{{ url_for('static', filename='js/mediapipe/camera_utils.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/mediapipe/face_mesh/face_mesh.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/face_liveness.js') }}"></script>
         <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
     </body>
 </html>
