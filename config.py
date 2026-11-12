@@ -6,9 +6,7 @@ DESCRIPTION: Central configuration loaded from environment variables.
 import os
 from dotenv import load_dotenv
 
-# Load .env file from project root
 load_dotenv()
-
 
 class Config:
     """Base configuration shared across all environments."""
@@ -44,12 +42,7 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SECURE = os.environ.get('FLASK_ENV') == 'production'
-    PERMANENT_SESSION_LIFETIME = 3600  # 1 hour in seconds
+    PERMANENT_SESSION_LIFETIME = 3600
 
-    # --- Semaphore SMS (future use) ---
-    SEMAPHORE_API_KEY = os.environ.get('SEMAPHORE_API_KEY', '')
-    SEMAPHORE_SENDER_NAME = os.environ.get('SEMAPHORE_SENDER_NAME', 'WashWise')
-
-    # --- PayMongo (future use) ---
-    PAYMONGO_SECRET_KEY = os.environ.get('PAYMONGO_SECRET_KEY', '')
-    PAYMONGO_PUBLIC_KEY = os.environ.get('PAYMONGO_PUBLIC_KEY', '')
+    # --- Biometric Encryption ---
+    FERNET_KEY = os.environ.get('FERNET_KEY', '')
