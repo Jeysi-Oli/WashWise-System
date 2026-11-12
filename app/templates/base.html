@@ -73,6 +73,14 @@
                         <img src="{{ url_for('static', filename='images/payment.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Payments</span>
                     </a>
+
+                    <!-- SMS Settings -->
+                    <a href="#" title="SMS Settings">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon" aria-hidden="true">
+                            <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 11H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z"/>
+                        </svg>
+                        <span class="sidebar-text">SMS Settings</span>
+                    </a>
                 </nav>
 
                 <nav class="sidebar-nav sidebar-bottom" aria-label="Settings">
@@ -91,12 +99,8 @@
 
             <header class="topbar">
 
+                <!-- ITO ANG NAWALA KANINA: topbar-left wrapper -->
                 <div class="topbar-left">
-                    <button id="hamburgerBtn" class="hamburger-btn" type="button" aria-label="Open menu" aria-controls="mainSidebar" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
-                        </svg>
-                    </button>
                     <div class="header-breadcrumb">
                         WashWise <span class="separator">/</span> <span class="accent">{% block breadcrumb %}{% endblock %}</span>
                     </div>
