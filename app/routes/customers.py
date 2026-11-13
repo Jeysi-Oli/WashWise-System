@@ -1,38 +1,45 @@
+"""
+==============================================================================
+MODULE: app/routes/customers.py
+DESCRIPTION: Customer registration, editing (with RBAC field security), and
+             soft-deactivation to preserve historical order integrity.
+==============================================================================
+"""
+
 from flask import (
-    Blueprint, render_template, request, redirect, url_for, flash
+    Blueprint, render_template, request, redirect, url_for, flash, session
 )
 from app.db import get_db_cursor
-from app.utils import login_required
-from flask import session
+from app.utils import login_required, role_required
 
 bp = Blueprint('customers', __name__)
+
 
 @bp.route('/customer', methods=['GET', 'POST'])
 @login_required
 def customer():
     """
     GET:  Lists all active customers.
-    POST: Creates a new customer.
+    POST: Creates a new customer record.
     """
     if request.method == 'POST':
-        first_name = request.form['first_name'].strip()
-        last_name = request.form['last_name'].strip()
-        contact_number = request.form['contact_number'].strip()
-        email = request.form.get('email', '').strip() or None
-        address = request.form['address'].strip()
+        first_name = request.form.get('first_name', '').strip()
+        last_name = request.form.get('last_name', '').strip()
+        contact_number = request.form.get('contact_number', '').strip()
+        address = request.form.get('address', '').strip()
 
         if not (first_name and last_name and contact_number and address):
-            flash("All required fields must be filled.", "error")
+            flash("Please fill in all customer fields.", "error")
             return redirect(url_for('customers.customer'))
 
         with get_db_cursor(commit=True) as cursor:
             cursor.execute("""
                 INSERT INTO customers
-                (first_name, last_name, contact_number, email, address)
-                VALUES (%s, %s, %s, %s, %s)
-            """, (first_name, last_name, contact_number, email, address))
+                (first_name, last_name, contact_number, address)
+                VALUES (%s, %s, %s, %s)
+            """, (first_name, last_name, contact_number, address))
 
-        flash("Customer added successfully.", "success")
+        flash(f"Customer {first_name} {last_name} saved!", "success")
         return redirect(url_for('customers.customer'))
 
     with get_db_cursor() as cursor:
@@ -48,44 +55,45 @@ def customer():
         customers=all_customers
     )
 
-from app.utils import login_required, role_required
 
 @bp.route('/customer/edit/<int:customer_id>', methods=['POST'])
 @login_required
 def edit_customer(customer_id):
-    """Updates customer details. Enforces field-level security."""
-    contact_number = request.form['contact_number'].strip()
-    address = request.form['address'].strip()
-    
-    # Owner: All fields can be updated
+    """Updates customer details. Enforces RBAC so only Owners can edit names."""
+    contact_number = request.form.get('contact_number', '').strip()
+    address = request.form.get('address', '').strip()
+
     if session.get('role') == 'Owner':
-        first_name = request.form['first_name'].strip()
-        last_name = request.form['last_name'].strip()
-        
+        first_name = request.form.get('first_name', '').strip()
+        last_name = request.form.get('last_name', '').strip()
+
         with get_db_cursor(commit=True) as cursor:
             cursor.execute("""
-                UPDATE customers 
+                UPDATE customers
                 SET first_name = %s, last_name = %s, contact_number = %s, address = %s
                 WHERE customer_id = %s
             """, (first_name, last_name, contact_number, address, customer_id))
     else:
-        # Staff: Only contact_number and address can be updated
         with get_db_cursor(commit=True) as cursor:
             cursor.execute("""
-                UPDATE customers 
+                UPDATE customers
                 SET contact_number = %s, address = %s
                 WHERE customer_id = %s
             """, (contact_number, address, customer_id))
-            
-    flash("Customer details updated successfully.", "success")
+
+    flash("Customer details updated.", "success")
     return redirect(url_for('customers.customer'))
+
 
 @bp.route('/customer/deactivate/<int:customer_id>', methods=['POST'])
 @login_required
-@role_required('Owner') # Owner only!
+@role_required('Owner')
 def deactivate_customer(customer_id):
-    """Soft-deletes a customer."""
+    """Soft-deactivates a customer so past orders and sales analytics remain intact."""
     with get_db_cursor(commit=True) as cursor:
-        cursor.execute("UPDATE customers SET is_active = FALSE WHERE customer_id = %s", (customer_id,))
-    flash("Customer deactivated. They will no longer appear in the order list.", "success")
+        cursor.execute(
+            "UPDATE customers SET is_active = FALSE WHERE customer_id = %s",
+            (customer_id,)
+        )
+    flash("Customer deactivated.", "success")
     return redirect(url_for('customers.customer'))

@@ -3,56 +3,68 @@
 {% block page_title %}Payments{% endblock %}
 {% block breadcrumb %}Payments{% endblock %}
 
-{% block page_header %}
-<div class="page-header">
-    <h1 class="page-title">Payments</h1>
-    <p class="page-subtitle">Record payments for unpaid orders and review the financial history.</p>
-</div>
-{% endblock %}
-
 {% block content %}
 
-    <!-- Record Payment Panel -->
+    <!-- Record Payment Panel (2x2 Grid with Amount Received & Change Calculator) -->
     <section class="analytics-panel">
         <header class="panel-header">
             <h3>Record Payment <span class="count-chip">{{ pending_orders|length }} unpaid</span></h3>
         </header>
 
-        <form action="{{ url_for('payments.payments') }}" method="POST" class="panel-form">
+        <form action="{{ url_for('payments.payments') }}" method="POST" class="panel-form" id="paymentForm">
 
             <div class="form-grid">
 
+                <!-- Upper Left: Unpaid Order -->
                 <div class="field col-6">
-                    <label for="order_id">Pending Order</label>
+                    <label for="order_id">Unpaid Order</label>
                     <select name="order_id" id="order_id" required>
-                        <option value="">-- Choose an Order to Pay --</option>
+                        <option value="" data-amount="0">Select an Order to Pay</option>
                         {% for po in pending_orders %}
-                        <option value="{{ po.order_id }}">
-                            {{ po.order_number }} | {{ po.last_name }}, {{ po.first_name }} - ₱{{ "%.2f" | format(po.total_amount) }}
+                        <option value="{{ po.order_id }}" data-amount="{{ '%.2f'|format(po.total_amount) }}">
+                            {{ po.order_number }} | {{ po.first_name }} {{ po.last_name }} — ₱{{ "%.2f" | format(po.total_amount) }}
                         </option>
                         {% endfor %}
                     </select>
                 </div>
 
-                <div class="field col-3">
+                <!-- Upper Right: Payment Method (Cash, GCash, Maya Only) -->
+                <div class="field col-6">
                     <label for="payment_method">Payment Method</label>
                     <select name="payment_method" id="payment_method" required>
                         <option value="">Select method</option>
                         <option value="cash">Cash</option>
                         <option value="gcash">GCash</option>
                         <option value="maya">Maya</option>
-                        <option value="bank_transfer">Bank Transfer</option>
                     </select>
                 </div>
 
-                <div class="field col-3">
-                    <label for="transaction_reference">Reference No. <span class="label-optional">e-wallet only</span></label>
-                    <input type="text" name="transaction_reference" id="transaction_reference" placeholder="e.g. 102938475" />
+                <!-- Lower Left: Amount Received + Live Change -->
+                <div class="field col-6">
+                    <div class="form-grid">
+                        <div class="field col-6">
+                            <label for="amount_tendered">Amount Received (₱)</label>
+                            <input type="number" name="amount_tendered" id="amount_tendered" min="0" step="0.01" placeholder="0.00" required />
+                        </div>
+                        <div class="field col-6">
+                            <label for="change_display">Change (₱)</label>
+                            <input type="text" id="change_display" class="input-readonly" value="₱0.00" readonly />
+                        </div>
+                    </div>
                 </div>
+
+                <!-- Lower Right: Reference No. (For GCash & Maya) -->
+                <div class="field col-6">
+                    <label for="transaction_reference">
+                        Reference No. <span class="label-optional" id="refHint">GCash / Maya</span>
+                    </label>
+                    <input type="text" name="transaction_reference" id="transaction_reference" placeholder="Select payment method first" />
+                </div>
+
             </div>
 
-            <div class="form-actions" style="margin-top: 24px;">
-                <button type="submit" id="paymentBtn" class="btn-primary">Record Payment</button>
+            <div class="form-actions">
+                <button type="submit" id="paymentBtn" class="btn-primary">Confirm Payment</button>
             </div>
         </form>
     </section>
@@ -74,53 +86,97 @@
             <table class="data-table" id="paymentTable">
                 <thead>
                     <tr>
-                        <th scope="col">Payment ID</th>
+                        <th scope="col">Receipt ID</th>
                         <th scope="col">Order Number</th>
                         <th scope="col">Customer</th>
                         <th scope="col">Amount Paid</th>
                         <th scope="col">Method</th>
                         <th scope="col">Date Paid</th>
+                        <th scope="col" class="th-actions">E-Receipt</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for payment in payments %}
                     <tr>
-                        <td class="cell-muted cell-bold">PAY-{{ payment.payment_id }}</td>
+                        <td class="cell-id">PAY-{{ payment.payment_id }}</td>
                         <td class="cell-strong">{{ payment.order_number }}</td>
                         <td>{{ payment.first_name }} {{ payment.last_name }}</td>
                         <td class="cell-money">₱{{ "%.2f" | format(payment.amount) }}</td>
-                        <td class="cell-capitalize">{{ payment.payment_method|replace('_', ' ') }}</td>
-                        <td class="cell-nowrap">{{ payment.paid_at.strftime('%Y-%m-%d %H:%M') if payment.paid_at else 'N/A' }}</td>
+                        <td>
+                            <span class="status {{ 'status-completed' if payment.payment_method == 'cash' else 'status-in-process' }}">
+                                {{ payment.payment_method|upper }}
+                            </span>
+                        </td>
+                        <td class="cell-nowrap">{{ payment.paid_at.strftime('%Y-%m-%d %I:%M %p') if payment.paid_at else 'N/A' }}</td>
+                        <td class="cell-actions">
+                            <div class="action-btn-group">
+                                <button type="button" class="btn-small view-receipt-btn"
+                                        data-receipt-id="PAY-{{ payment.payment_id }}"
+                                        data-order-num="{{ payment.order_number }}"
+                                        data-customer="{{ payment.first_name }} {{ payment.last_name }}"
+                                        data-phone="{{ payment.contact_number or '—' }}"
+                                        data-service="{{ payment.service_name or 'Laundry Service' }}"
+                                        data-weight="{{ payment.total_weight_kg or 0 }} kg"
+                                        data-amount="₱{{ '%.2f'|format(payment.amount) }}"
+                                        data-method="{{ payment.payment_method|upper }}"
+                                        data-ref="{{ payment.transaction_reference or 'N/A' }}"
+                                        data-cashier="{{ (payment.cashier_fname or 'Staff') ~ ' ' ~ (payment.cashier_lname or '') }}"
+                                        data-date="{{ payment.paid_at.strftime('%b %d, %Y %I:%M %p') if payment.paid_at else 'N/A' }}">
+                                    View Receipt
+                                </button>
+                            </div>
+                        </td>
                     </tr>
                     {% else %}
                     <tr class="table-empty-row">
-                        <td colspan="6" class="table-empty">No payments recorded yet.</td>
+                        <td colspan="7" class="table-empty">No payments recorded yet.</td>
                     </tr>
                     {% endfor %}
 
                     <tr class="table-no-match" hidden>
-                        <td colspan="6" class="table-empty">No payments match your search.</td>
+                        <td colspan="7" class="table-empty">No payments match your search.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </section>
 
-{% endblock %}
+    <!-- Digital E-Receipt Modal (View-Only, No Print Button) -->
+    <div class="confirm-overlay" id="eReceiptModal" hidden>
+        <div class="confirm-box modal-box receipt-modal-box" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+            <header class="modal-header">
+                <h2 id="receiptModalTitle">Official E-Receipt</h2>
+            </header>
 
-{% block scripts %}
-<script>
-    document.addEventListener("DOMContentLoaded", () => {
-        const methodSelect = document.getElementById('payment_method');
-        const referenceInput = document.getElementById('transaction_reference');
+            <div class="modal-body">
+                <div class="receipt-brand-head">
+                    <strong>BM's Laundry Shop</strong>
+                    <span>Official Digital Payment Receipt</span>
+                </div>
 
-        if (!methodSelect || !referenceInput) return;
+                <dl class="receipt-details-list">
+                    <div><dt>Receipt No.</dt><dd id="rcptId">—</dd></div>
+                    <div><dt>Order Number</dt><dd id="rcptOrderNum">—</dd></div>
+                    <div><dt>Date &amp; Time</dt><dd id="rcptDate">—</dd></div>
+                    <div><dt>Customer</dt><dd id="rcptCustomer">—</dd></div>
+                    <div><dt>Contact No.</dt><dd id="rcptPhone">—</dd></div>
+                    <div><dt>Service</dt><dd id="rcptService">—</dd></div>
+                    <div><dt>Weight / Qty</dt><dd id="rcptWeight">—</dd></div>
+                    <div><dt>Payment Method</dt><dd id="rcptMethod">—</dd></div>
+                    <div><dt>Reference No.</dt><dd id="rcptRef">—</dd></div>
+                    <div><dt>Cashier</dt><dd id="rcptCashier">—</dd></div>
+                </dl>
 
-        // Reference number is required for e-wallet and bank transfer methods
-        methodSelect.addEventListener('change', () => {
-            const needsReference = ['gcash', 'maya', 'bank_transfer'].includes(methodSelect.value);
-            referenceInput.required = needsReference;
-        });
-    });
-</script>
+                <div class="receipt-total-bar">
+                    <span>Total Paid</span>
+                    <strong id="rcptAmount">₱0.00</strong>
+                </div>
+            </div>
+
+            <footer class="modal-footer">
+                <button type="button" class="btn-primary btn-block" id="closeReceiptModal">Close</button>
+            </footer>
+        </div>
+    </div>
+
 {% endblock %}

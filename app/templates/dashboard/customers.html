@@ -3,16 +3,9 @@
 {% block page_title %}Customers{% endblock %}
 {% block breadcrumb %}Customers{% endblock %}
 
-{% block page_header %}
-<div class="page-header">
-    <h1 class="page-title">Customers</h1>
-    <p class="page-subtitle">Add new customers and view the registry of WashWise Laundry Shop.</p>
-</div>
-{% endblock %}
-
 {% block content %}
 
-    <!-- New Customer Registration Panel -->
+    <!-- New Customer Registration Panel (2x2 Symmetrical Grid) -->
     <section class="analytics-panel">
         <header class="panel-header">
             <h3>Add New Customer</h3>
@@ -31,19 +24,19 @@
                     <input type="text" name="last_name" id="last_name" placeholder="Enter last name" required />
                 </div>
 
-                <div class="field col-4">
+                <div class="field col-6">
                     <label for="contact_number">Contact Number</label>
                     <input type="text" name="contact_number" id="contact_number" placeholder="e.g. 0912 345 6789" inputmode="tel" required />
                 </div>
 
-                <div class="field col-8">
+                <div class="field col-6">
                     <label for="address">Complete Address</label>
                     <input type="text" name="address" id="address" placeholder="House no., street, barangay, city" required />
                 </div>
 
             </div>
 
-            <div class="form-actions" style="margin-top: 24px;">
+            <div class="form-actions">
                 <button type="submit" class="btn-primary">Save Customer</button>
             </div>
         </form>
@@ -70,36 +63,39 @@
                         <th scope="col">Full Name</th>
                         <th scope="col">Contact Number</th>
                         <th scope="col">Address</th>
-                        <th scope="col">Actions</th>
+                        <th scope="col" class="th-actions">Actions</th>
                     </tr>
                 </thead>
-                                <tbody>
+                <tbody>
                     {% for cust in customers %}
                     <tr>
                         <td class="cell-id">CUST-{{ cust.customer_id }}</td>
                         <td class="cell-strong">{{ cust.first_name }} {{ cust.last_name }}</td>
                         <td>{{ cust.contact_number }}</td>
                         <td class="cell-muted">{{ cust.address }}</td>
-                        <!-- Nasa LOOB na ng <tr> ang actions -->
                         <td class="cell-actions">
-                            <button type="button" class="btn-small edit-cust-btn" 
-                                    data-id="{{ cust.customer_id }}"
-                                    data-fname="{{ cust.first_name }}"
-                                    data-lname="{{ cust.last_name }}"
-                                    data-contact="{{ cust.contact_number }}"
-                                    data-address="{{ cust.address }}">
-                                Edit
-                            </button>
-                            
-                            {% if session.get('role') == 'Owner' %}
-                            <form action="{{ url_for('customers.deactivate_customer', customer_id=cust.customer_id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to deactivate this customer?');">
-                                <button type="submit" class="btn-cancel btn-small">Deactivate</button>
-                            </form>
-                            {% endif %}
+                            <div class="action-btn-group">
+                                <button type="button" class="btn-small edit-cust-btn"
+                                        data-id="{{ cust.customer_id }}"
+                                        data-fname="{{ cust.first_name }}"
+                                        data-lname="{{ cust.last_name }}"
+                                        data-contact="{{ cust.contact_number }}"
+                                        data-address="{{ cust.address }}">
+                                    Edit
+                                </button>
+
+                                {% if session.get('role') == 'Owner' %}
+                                <button type="button" class="btn-danger-soft btn-small deactivate-cust-btn"
+                                        data-id="{{ cust.customer_id }}"
+                                        data-name="{{ cust.first_name }} {{ cust.last_name }}">
+                                    Deactivate
+                                </button>
+                                <form id="deactivateCustForm-{{ cust.customer_id }}" action="{{ url_for('customers.deactivate_customer', customer_id=cust.customer_id) }}" method="POST" hidden></form>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% else %}
-                    <!-- Binago ko ang colspan mula 4 to 5 dahil may bago tayong Actions column -->
                     <tr class="table-empty-row">
                         <td colspan="5" class="table-empty">No customers registered yet.</td>
                     </tr>
@@ -113,32 +109,32 @@
         </div>
     </section>
 
-        <!-- Edit Customer Modal -->
+    <!-- Edit Customer Modal -->
     <div class="confirm-overlay" id="editCustomerModal" hidden>
         <div class="confirm-box modal-box" role="dialog" aria-modal="true">
             <header class="modal-header">
-                <h2>Edit Customer</h2>
+                <h2>Edit Customer Details</h2>
             </header>
 
             <form method="POST" id="editCustomerForm" action="">
                 <div class="modal-body">
-                    <div class="field" style="text-align: left; margin-bottom: 10px;">
-                        <label>First Name</label>
-                        <input type="text" name="first_name" id="editCustFname" required 
-                               {% if session.get('role') != 'Owner' %} readonly style="background:#e2e8f0; color:#64748b;" {% endif %}>
+                    <div class="field field-spaced">
+                        <label for="editCustFname">First Name</label>
+                        <input type="text" name="first_name" id="editCustFname" required
+                               {% if session.get('role') != 'Owner' %} readonly class="input-readonly" {% endif %} />
                     </div>
-                    <div class="field" style="text-align: left; margin-bottom: 10px;">
-                        <label>Last Name</label>
+                    <div class="field field-spaced">
+                        <label for="editCustLname">Last Name</label>
                         <input type="text" name="last_name" id="editCustLname" required
-                               {% if session.get('role') != 'Owner' %} readonly style="background:#e2e8f0; color:#64748b;" {% endif %}>
+                               {% if session.get('role') != 'Owner' %} readonly class="input-readonly" {% endif %} />
                     </div>
-                    <div class="field" style="text-align: left; margin-bottom: 10px;">
-                        <label>Contact Number</label>
-                        <input type="text" name="contact_number" id="editCustContact" required>
+                    <div class="field field-spaced">
+                        <label for="editCustContact">Contact Number</label>
+                        <input type="text" name="contact_number" id="editCustContact" required />
                     </div>
-                    <div class="field" style="text-align: left;">
-                        <label>Address</label>
-                        <input type="text" name="address" id="editCustAddress" required>
+                    <div class="field">
+                        <label for="editCustAddress">Address</label>
+                        <input type="text" name="address" id="editCustAddress" required />
                     </div>
                 </div>
 
@@ -149,6 +145,26 @@
             </form>
         </div>
     </div>
+
+    <!-- Deactivate Customer Confirmation Modal (Owner Only) -->
+    {% if session.get('role') == 'Owner' %}
+    <div class="confirm-overlay" id="deactivateCustomerModal" hidden>
+        <div class="confirm-box modal-box" role="dialog" aria-modal="true">
+            <header class="modal-header">
+                <h2>Deactivate Customer</h2>
+            </header>
+            <div class="modal-body modal-body-centered">
+                <p class="modal-text">Are you sure you want to deactivate this customer?</p>
+                <p class="confirm-detail" id="deactivateCustomerName"></p>
+                <p class="modal-text-sm">They will be hidden from new orders, while their past order history remains intact.</p>
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn-cancel" id="closeDeactivateCustModal">Cancel</button>
+                <button type="button" class="btn-danger-soft" id="confirmDeactivateCustBtn">Yes, Deactivate</button>
+            </footer>
+        </div>
+    </div>
+    {% endif %}
 
 {% endblock %}
 

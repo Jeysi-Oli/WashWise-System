@@ -1,3 +1,11 @@
+"""
+==============================================================================
+MODULE: app/routes/orders.py
+DESCRIPTION: Order creation, status lifecycle management (blocking unpaid
+             orders from completion), and Combined Semaphore SMS E-Receipt.
+==============================================================================
+"""
+
 from flask import (
     Blueprint, render_template, request, redirect, url_for, flash, session
 )
@@ -11,7 +19,7 @@ bp = Blueprint('orders', __name__)
 
 
 def _generate_order_number():
-    """Produces a nearly-unique order number: ORD-YYYYMMDD-HHMMSS-RRR."""
+    """Produces a unique tracking number: ORD-YYYYMMDD-HHMMSS-RRR."""
     ts = datetime.now().strftime('%Y%m%d-%H%M%S')
     return f"ORD-{ts}-{random.randint(100, 999)}"
 
@@ -19,24 +27,20 @@ def _generate_order_number():
 @bp.route('/orders', methods=['GET', 'POST'])
 @login_required
 def orders():
-    """
-    GET:  Lists customers, services, and recent orders.
-    POST: Creates an order plus one order_item (amount recomputed server-side).
-    """
     if request.method == 'POST':
         try:
             customer_id = int(request.form['customer_id'])
             service_id = int(request.form['service_id'])
             weight_kg = float(request.form['weight_kg'])
         except (KeyError, ValueError):
-            flash("Invalid input. Please check the form.", "error")
+            flash("Please select a customer, a service, and enter a valid weight.", "error")
             return redirect(url_for('orders.orders'))
 
         notes = request.form.get('notes', '').strip() or None
         user_id = session.get('user_id')
 
         if weight_kg <= 0:
-            flash("Quantity must be greater than zero.", "error")
+            flash("Weight or quantity must be greater than zero.", "error")
             return redirect(url_for('orders.orders'))
 
         order_number = None
@@ -50,7 +54,7 @@ def orders():
                     )
                     service = cursor.fetchone()
                     if not service:
-                        flash("Service unavailable.", "error")
+                        flash("Selected service is no longer available.", "error")
                         return redirect(url_for('orders.orders'))
 
                     rate_applied = float(service['price'])
@@ -90,15 +94,14 @@ def orders():
                     raise
                 continue
 
-        flash(f"Order {order_number} created successfully.", "success")
+        flash(f"Order {order_number} created!", "success")
         return redirect(url_for('orders.orders'))
 
-    # GET — load form lookups and order history (aliased to match template expectations)
     with get_db_cursor() as cursor:
         cursor.execute("""
             SELECT * FROM customers
             WHERE is_active = TRUE
-            ORDER BY last_name ASC
+            ORDER BY first_name ASC, last_name ASC
         """)
         customers_list = cursor.fetchall()
 
@@ -119,7 +122,11 @@ def orders():
                 c.first_name,
                 c.last_name,
                 GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name,
-                o.total_weight_kg AS weight_kg
+                o.total_weight_kg AS weight_kg,
+                EXISTS(
+                    SELECT 1 FROM payments p
+                    WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
+                ) AS is_paid
             FROM orders o
             JOIN customers c ON o.customer_id = c.customer_id
             LEFT JOIN order_items oi ON o.order_id = oi.order_id
@@ -136,6 +143,7 @@ def orders():
         orders=orders_list
     )
 
+
 @bp.route('/orders/update_status/<int:order_id>', methods=['POST'])
 @login_required
 def update_status(order_id):
@@ -143,15 +151,15 @@ def update_status(order_id):
     role = session.get('role')
 
     if new_status in ('cancelled', 'voided') and role != 'Owner':
-        flash("Only the Owner can cancel or void an order.", "error")
+        flash("Only the shop owner can cancel an order.", "error")
         return redirect(url_for('orders.orders'))
 
     valid_statuses = ['in process', 'ready', 'completed', 'cancelled', 'voided']
     if new_status not in valid_statuses:
-        flash("Invalid status update.", "error")
+        flash("Please select a valid order status.", "error")
         return redirect(url_for('orders.orders'))
 
-    order_info = None # Initialize order_info to None to avoid reference before assignment
+    order_info = None
 
     with get_db_cursor(commit=True) as cursor:
         cursor.execute("SELECT status, order_number FROM orders WHERE order_id = %s", (order_id,))
@@ -162,48 +170,86 @@ def update_status(order_id):
             return redirect(url_for('orders.orders'))
 
         if order['status'] in ('completed', 'cancelled', 'voided'):
-            flash("Cannot update a finalized or cancelled order.", "error")
+            flash("This order is already completed or cancelled.", "error")
             return redirect(url_for('orders.orders'))
 
-        # Update logic with timestamps
-        if new_status == 'ready':
-            cursor.execute("UPDATE orders SET status = %s, ready_at = NOW() WHERE order_id = %s", (new_status, order_id))
-            
-            # Fetch customer contact info for SMS notification.
+        # SECURITY RESTRICTION: Block 'completed' status if no paid record exists
+        if new_status == 'completed':
             cursor.execute("""
-                SELECT c.contact_number, c.first_name, c.customer_id, o.order_number 
+                SELECT payment_id FROM payments
+                WHERE order_id = %s AND payment_status = 'paid'
+                LIMIT 1
+            """, (order_id,))
+            paid_record = cursor.fetchone()
+            if not paid_record:
+                flash(f"Cannot mark {order['order_number']} as Completed yet. Please record the payment first.", "error")
+                return redirect(url_for('orders.orders'))
+
+            cursor.execute("UPDATE orders SET status = %s, claimed_at = NOW() WHERE order_id = %s", (new_status, order_id))
+
+        elif new_status == 'ready':
+            cursor.execute("UPDATE orders SET status = %s, ready_at = NOW() WHERE order_id = %s", (new_status, order_id))
+
+            # Query order, service, customer, and payment status for the combined SMS E-Receipt
+            cursor.execute("""
+                SELECT o.order_id, o.order_number, o.total_weight_kg, o.total_amount,
+                       c.customer_id, c.first_name, c.contact_number,
+                       GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name,
+                       p.payment_method, p.payment_status
                 FROM orders o
                 JOIN customers c ON o.customer_id = c.customer_id
+                LEFT JOIN order_items oi ON o.order_id = oi.order_id
+                LEFT JOIN payments p ON o.order_id = p.order_id AND p.payment_status = 'paid'
                 WHERE o.order_id = %s
+                GROUP BY o.order_id, p.payment_id
+                LIMIT 1
             """, (order_id,))
             order_info = cursor.fetchone()
-
-        elif new_status == 'completed':
-            cursor.execute("UPDATE orders SET status = %s, claimed_at = NOW() WHERE order_id = %s", (new_status, order_id))
         else:
             cursor.execute("UPDATE orders SET status = %s WHERE order_id = %s", (new_status, order_id))
 
-    flash(f"Order {order['order_number']} status updated to {new_status.upper()}.", "success")
+    flash(f"Order {order['order_number']} marked as {new_status.upper()}.", "success")
 
-    # --- SMS TRIGGER ---
+    # --- AUTOMATIC SEMAPHORE SMS (COMBINED READY STATUS + ITEMIZED E-RECEIPT) ---
     if new_status == 'ready' and order_info and order_info['contact_number']:
         from app.utils import send_sms_notification
-        
-        # Fetch the SMS template from system_settings. If not found, use a default message.
+
         with get_db_cursor() as cursor:
             cursor.execute("SELECT setting_value FROM system_settings WHERE setting_key = 'sms_template'")
             template_row = cursor.fetchone()
-            
-        # Use the template from the database or fallback to a default message if not set.
-        template = template_row['setting_value'] if template_row else "Hi {name}, your order {order_num} is ready!"
-        
-        # Format the message with the customer's first name and order number.
-        msg = template.format(
-            name=order_info['first_name'], 
-            order_num=order_info['order_number']
+
+        base_msg = (
+            template_row['setting_value'].strip()
+            if template_row and template_row.get('setting_value')
+            else "Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!"
         )
-        
+        clean_body = base_msg.replace("{name}", order_info['first_name']).replace("{order_num}", order_info['order_number']).strip()
+
+        service_label = order_info.get('service_name') or 'Laundry'
+        weight_val = float(order_info.get('total_weight_kg') or 0)
+        total_val = float(order_info.get('total_amount') or 0)
+
+        if order_info.get('payment_status') == 'paid':
+            method_str = (order_info.get('payment_method') or 'CASH').upper()
+            pay_status_str = f"PAID via {method_str}"
+        else:
+            pay_status_str = "UNPAID - Due on Pickup"
+
+        # Single SMS containing both the ready greeting and the E-Receipt details
+        combined_sms = (
+            f"BM's Laundry Shop E-Receipt\n"
+            f"Hi {order_info['first_name']}! {clean_body}\n"
+            f"Order: {order_info['order_number']}\n"
+            f"Service: {service_label} ({weight_val:g} kg)\n"
+            f"Total: PHP {total_val:.2f} ({pay_status_str})"
+        )
+
         phone = order_info['contact_number'].replace(" ", "").replace("-", "")
-        send_sms_notification(phone, msg, customer_id=order_info['customer_id'], order_id=order_id)
+        send_sms_notification(
+            phone,
+            combined_sms,
+            customer_id=order_info['customer_id'],
+            order_id=order_id
+        )
 
     return redirect(url_for('orders.orders'))

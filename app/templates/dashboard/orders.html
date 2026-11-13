@@ -3,21 +3,14 @@
 {% block page_title %}Orders{% endblock %}
 {% block breadcrumb %}Orders{% endblock %}
 
-{% block page_header %}
-<div class="page-header">
-    <h1 class="page-title">Orders</h1>
-    <p class="page-subtitle">Process new transactions and manage active laundry orders.</p>
-</div>
-{% endblock %}
-
 {% block content %}
 
-    <!-- New Order Form Panel (Bento Grid Layout) -->
+    <!-- New Order Form Panel (2x2 Symmetrical Input Grid + Summary Tile) -->
     <form action="{{ url_for('orders.orders') }}" method="POST" class="bento-grid">
 
         <section class="panel bento-8">
             <header class="panel-head">
-                <h2 class="panel-title">New <span class="accent">Order</span></h2>
+                <h2 class="panel-title">New Order</h2>
             </header>
 
             <div class="form-grid">
@@ -25,17 +18,18 @@
                 <div class="field col-6 relative-dropdown">
                     <label for="customer_search">Customer</label>
                     <div class="searchable-wrapper">
-                        <input type="text" id="customer_search" placeholder="Search name or number..." autocomplete="off" required />
+                        <input type="text" id="customer_search" placeholder="Search customer name or phone..." autocomplete="off" required />
                         <input type="hidden" name="customer_id" id="customer_id" required />
 
                         <div class="searchable-list" id="customer_list" hidden>
                             {% for c in customers %}
-                            <div class="searchable-item" data-id="{{ c.customer_id }}" data-name="{{ c.last_name }}, {{ c.first_name }}">
+                            <!-- Uses "First Name + Last Name" format -->
+                            <div class="searchable-item" data-id="{{ c.customer_id }}" data-name="{{ c.first_name }} {{ c.last_name }}">
                                 <strong>{{ c.first_name }} {{ c.last_name }}</strong>
                                 <span>{{ c.contact_number }}</span>
                             </div>
                             {% endfor %}
-                            <div class="searchable-empty" hidden>No matches found.</div>
+                            <div class="searchable-empty" hidden>No matching customer found.</div>
                         </div>
                     </div>
                 </div>
@@ -43,7 +37,7 @@
                 <div class="field col-6 relative-dropdown">
                     <label for="service_search">Service</label>
                     <div class="searchable-wrapper">
-                        <input type="text" id="service_search" placeholder="Search service..." autocomplete="off" required />
+                        <input type="text" id="service_search" placeholder="Select laundry service..." autocomplete="off" required />
                         <input type="hidden" name="service_id" id="service_id" required />
 
                         <div class="searchable-list" id="service_list" hidden>
@@ -63,22 +57,22 @@
                                 </span>
                             </div>
                             {% endfor %}
-                            <div class="searchable-empty" hidden>No matches found.</div>
+                            <div class="searchable-empty" hidden>No matching service found.</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="field col-4">
-                    <label for="weight_kg">Weight</label>
+                <div class="field col-6">
+                    <label for="weight_kg">Weight / Quantity</label>
                     <div class="input-affix">
-                        <input type="number" name="weight_kg" id="weight_kg" min="0.5" step="0.5" placeholder="0" required />
+                        <input type="number" name="weight_kg" id="weight_kg" min="0" step="0.5" value="0" placeholder="0" required />
                         <span class="affix">kg / pcs</span>
                     </div>
                 </div>
 
-                <div class="field col-8">
+                <div class="field col-6">
                     <label for="notes">Notes <span class="label-optional">optional</span></label>
-                    <input type="text" name="notes" id="notes" placeholder="e.g. Use fabric softener" />
+                    <input type="text" name="notes" id="notes" placeholder="e.g. Separate white clothes" />
                 </div>
             </div>
         </section>
@@ -114,7 +108,7 @@
     <section class="panel">
         <header class="panel-head">
             <h2 class="panel-title">
-                Active Orders <span class="count-chip">{{ orders|length }}</span>
+                Order List <span class="count-chip">{{ orders|length }}</span>
             </h2>
 
             <label class="table-search">
@@ -135,7 +129,7 @@
                         <th scope="col">Weight</th>
                         <th scope="col">Total</th>
                         <th scope="col">Status</th>
-                        <th scope="col"><span class="sr-only">Actions</span></th>
+                        <th scope="col" class="th-actions">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -150,28 +144,31 @@
                             <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">{{ (order.status or '')|upper }}</span>
                         </td>
                         <td class="cell-actions">
-                            <button type="button" class="btn-small update-status-btn"
-                                    data-update-url="{{ url_for('orders.update_status', order_id=order.order_id) }}"
-                                    data-order-num="{{ order.order_number }}">
-                                Update
-                            </button>
+                            <div class="action-btn-group">
+                                <button type="button" class="btn-small update-status-btn"
+                                        data-update-url="{{ url_for('orders.update_status', order_id=order.order_id) }}"
+                                        data-order-num="{{ order.order_number }}"
+                                        data-is-paid="{{ '1' if order.is_paid else '0' }}">
+                                    Update
+                                </button>
+                            </div>
                         </td>
                     </tr>
                     {% else %}
                     <tr class="table-empty-row">
-                        <td colspan="7" class="table-empty">No active orders yet.</td>
+                        <td colspan="7" class="table-empty">No orders recorded yet.</td>
                     </tr>
                     {% endfor %}
 
                     <tr class="table-no-match" hidden>
-                        <td colspan="7" class="table-empty">No matches found.</td>
+                        <td colspan="7" class="table-empty">No matching orders found.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </section>
 
-        <!-- Update Status Modal -->
+    <!-- Update Status Modal -->
     <div class="confirm-overlay" id="updateStatusModal" hidden>
         <div class="confirm-box modal-box" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
             <header class="modal-header">
@@ -180,26 +177,29 @@
 
             <form method="POST" id="updateStatusForm" action="">
                 <div class="modal-body">
-                    <p class="modal-text" style="margin-bottom: 15px;">
-                        Updating Order: <strong id="modalOrderNum" style="color: #2563eb;"></strong>
+                    <p class="modal-text">
+                        Order Number: <strong id="modalOrderNum" class="modal-highlight"></strong>
                     </p>
-                    
-                    <div class="field" style="text-align: left;">
-                        <label for="newStatusSelect">New Status</label>
-                        <select name="status" id="newStatusSelect" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
-                            <option value="in process">In Process (Washing/Drying)</option>
-                            <option value="ready">Ready (For Pickup)</option>
-                            <option value="completed">Completed (Claimed by Customer)</option>
+
+                    <div class="field">
+                        <label for="newStatusSelect">Select New Status</label>
+                        <select name="status" id="newStatusSelect" required>
+                            <option value="in process">In Process (Washing / Drying)</option>
+                            <option value="ready">Ready for Pickup (Sends SMS E-Receipt)</option>
+                            <option value="completed" id="completedStatusOption">Completed (Claimed by Customer)</option>
                             {% if session.get('role') == 'Owner' %}
-                            <option value="cancelled" style="color: #dc2626;">Cancel / Void Order</option>
+                            <option value="cancelled">Cancel Order</option>
                             {% endif %}
                         </select>
                     </div>
+                    <p class="modal-text-sm" id="unpaidOrderHint" hidden>
+                        Note: This order is still unpaid. Please record the payment on the Payments page to mark it as Completed.
+                    </p>
                 </div>
 
                 <footer class="modal-footer">
                     <button type="button" class="btn-cancel" id="closeStatusModal">Cancel</button>
-                    <button type="submit" class="btn-confirm">Save Changes</button>
+                    <button type="submit" class="btn-confirm">Save Status</button>
                 </footer>
             </form>
         </div>
