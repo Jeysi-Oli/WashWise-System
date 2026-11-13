@@ -1,3 +1,9 @@
+/* ==========================================================================
+   MODULE: app/static/css/common.css
+   DESCRIPTION: Shared base reset, form controls, modals, and Top-Center
+                auto-dismissing toast notifications across Auth and Dashboard.
+   ========================================================================== */
+
 /* --RESET & BASE-- */
 * {
     box-sizing: border-box;
@@ -10,7 +16,7 @@ html {
 }
 
 body {
-    font-family: 'Poppins', 'Segoe UI', Arial, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Poppins', 'Segoe UI', Arial, sans-serif;
     background: linear-gradient(135deg, #e6f3ef 0%, #d4ece6 50%, #b8e0d8 100%);
     background-attachment: fixed;
     color: #1e3a3a;
@@ -21,8 +27,7 @@ body {
     display: none !important;
 }
 
-/* --FORMS BASE (shared: dashboard uses .field/.form-group overrides,
-    auth uses .input-group input with !important overrides)-- */
+/* --FORMS BASE-- */
 form {
     display: flex;
     flex-direction: column;
@@ -63,7 +68,7 @@ textarea {
     background: rgba(255, 255, 255, 0.85);
     color: #1e3a3a;
     outline: none;
-    transition: all 0.25s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     font-family: inherit;
 }
 
@@ -87,8 +92,7 @@ select option:hover {
     color: #ffffff;
 }
 
-/* --BUTTONS BASE (shared: bare `button` element supplies base look and margin-top: 15px that auth biometric buttons rely on.
-   Dashboard overrides .btn-primary via body.dashboard-layout.)-- */
+/* --BUTTONS BASE (Avoids `transition: all` so buttons never pop/resize on page load)-- */
 button,
 .btn,
 .btn-primary,
@@ -106,7 +110,7 @@ button,
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: all 0.25s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     box-shadow: 0 6px 16px rgba(20, 92, 84, 0.2);
 }
 
@@ -151,16 +155,7 @@ button:hover,
     background: linear-gradient(135deg, #e04f4c, #c73f3c);
 }
 
-#customerMessage,
-#orderMessage,
-#paymentMessage,
-#loginMessage {
-    margin-top: 15px;
-    font-weight: bold;
-    color: #5f7a78;
-}
-
-/* -- MODALS BASE (used by dashboard/services.html confirm dialog; dashboard.css overrides colors/shape via body.dashboard-layout)-- */
+/* --MODALS BASE-- */
 .modal-overlay,
 .confirm-overlay {
     position: fixed;
@@ -208,72 +203,8 @@ button:hover,
     font-weight: 600;
 }
 
-.modal-close {
-    margin: 0;
-    padding: 0 10px;
-    background: transparent;
-    color: #1e3a3a;
-    font-size: 26px;
-    line-height: 1;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    box-shadow: none;
-}
-
-.modal-close:hover {
-    background: rgba(42, 157, 143, 0.1);
-}
-
 .modal-body {
     padding: 24px;
-}
-
-.modal-service {
-    margin-bottom: 10px;
-    font-size: 15px;
-    color: rgba(30, 58, 58, 0.9);
-}
-
-.modal-service strong {
-    color: #1e3a3a;
-    margin-right: 6px;
-}
-
-.modal-body label {
-    display: block;
-    margin-top: 18px;
-    margin-bottom: 8px;
-    font-weight: 500;
-    font-size: 13px;
-    color: rgba(30, 58, 58, 0.9);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.modal-total {
-    margin-top: 20px;
-    padding: 14px;
-    background: rgba(42, 157, 143, 0.08);
-    border: 1px solid rgba(42, 157, 143, 0.15);
-    border-radius: 10px;
-    text-align: center;
-    font-size: 18px;
-    color: #1e3a3a;
-}
-
-.modal-total span {
-    color: #2a9d8f;
-    font-weight: bold;
-    font-size: 20px;
-}
-
-.modal-message {
-    margin-top: 12px;
-    font-weight: 500;
-    text-align: center;
-    font-size: 14px;
-    color: #1e3a3a;
 }
 
 .modal-footer {
@@ -294,31 +225,50 @@ button:hover,
     border: none;
 }
 
-/* --FLASH ALERTS (used by components/_messages.html on ANY page — must stay common so both auth and dashboard get the same
-    rendered flash message)-- */
+/* ==========================================================================
+   TOP-CENTER FLOATING AUTO-DISMISS TOAST NOTIFICATIONS
+   ========================================================================== */
 .alert-stack {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 10px;
-    margin-bottom: 22px;
+    max-width: 440px;
+    width: calc(100vw - 32px);
+    pointer-events: none;
 }
 
 .alert {
-    display: flex;
+    pointer-events: auto;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 12px;
-    padding: 14px 20px;
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    border-radius: 18px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    font-size: 14px;
-    font-weight: 600;
-    box-shadow:
-        0 24px 48px -12px rgba(16, 68, 62, 0.14),
-        0 4px 12px -2px rgba(16, 68, 62, 0.06),
-        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
-        inset 0 -1px 0 0 rgba(42, 157, 143, 0.15);
+    width: 100%;
+    padding: 13px 20px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(42, 157, 143, 0.3);
+    font-size: 13.5px;
+    line-height: 1.4;
+    font-weight: 700;
+    text-align: center;
+    color: #102a2a;
+    box-shadow: 0 18px 38px -8px rgba(16, 68, 62, 0.22);
+    animation: toastDropDown 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.alert.is-hiding {
+    opacity: 0;
+    transform: translateY(-20px);
 }
 
 .alert-icon {
@@ -326,34 +276,48 @@ button:hover,
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 800;
+}
+
+.alert-text {
+    text-align: center;
 }
 
 .alert-success {
-    background: rgba(220, 250, 240, 0.85);
-    color: #0b7a57;
+    border-color: rgba(16, 185, 129, 0.45);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(236, 253, 245, 0.96) 100%);
+    color: #065f46;
 }
 
 .alert-success .alert-icon {
-    background: #10b981;
+    background: rgba(16, 185, 129, 0.18);
+    color: #059669;
 }
 
 .alert-error {
-    background: rgba(255, 232, 230, 0.88);
-    color: #c0392b;
+    border-color: rgba(239, 68, 68, 0.45);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(254, 242, 242, 0.96) 100%);
+    color: #991b1b;
 }
 
 .alert-error .alert-icon {
-    background: #ef4444;
+    background: rgba(239, 68, 68, 0.16);
+    color: #dc2626;
 }
 
-/* --SHARED KEYFRAMES fadeIn → used by .wizard-step (auth.css) and .modal-overlay (this file)
-slideUp → used by .modal-box (this file)-- */
+@keyframes toastDropDown {
+    from {
+        opacity: 0;
+        transform: translateY(-24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -362,11 +326,4 @@ slideUp → used by .modal-box (this file)-- */
 @keyframes slideUp {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
-}
-
-/* --GLOBAL REDUCED MOTION (Domain-specific reduced-motion rules live in auth/landing/dashboard.css)-- */
-@media (prefers-reduced-motion: reduce) {
-    html {
-        scroll-behavior: auto;
-    }
 }

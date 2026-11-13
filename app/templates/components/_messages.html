@@ -1,12 +1,19 @@
-<!-- COMPONENT: _messages.html -->
-<!--DESCRIPTION: Reusable flash message renderer.-->
-
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-        <div class="alert-stack" role="alert">
+        <div class="alert-stack" id="toastStack" role="region" aria-label="Notifications">
             {% for category, message in messages %}
-                <div class="alert {{ 'alert-error' if category == 'error' else 'alert-success' }}">
-                    <span class="alert-icon" aria-hidden="true">{{ '!' if category == 'error' else '✓' }}</span>
+                <div class="alert {% if category == 'error' %}alert-error{% else %}alert-success{% endif %}" role="alert">
+                    <span class="alert-icon" aria-hidden="true">
+                        {% if category == 'error' %}
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                            </svg>
+                        {% else %}
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15">
+                                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                            </svg>
+                        {% endif %}
+                    </span>
                     <span class="alert-text">{{ message }}</span>
                 </div>
             {% endfor %}

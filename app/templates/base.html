@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>WashWise - {% block page_title %}Dashboard{% endblock %}</title>
 
+        <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,7 +14,7 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
         {% block extra_css %}{% endblock %}
 
-        <!-- Anti-glitch: apply collapsed state before first paint -->
+        <!-- Apply saved collapsed sidebar state BEFORE first paint to prevent layout flash -->
         <script>
             if (localStorage.getItem('sidebarCollapsed') === 'true') {
                 document.documentElement.classList.add('sidebar-is-collapsed');
@@ -25,18 +26,20 @@
 
         <a href="#mainContent" class="skip-link">Skip to content</a>
 
-        <div class="bg-orbs" aria-hidden="true">
-            <div class="bg-orb bg-orb-a"></div>
-            <div class="bg-orb bg-orb-b"></div>
-            <div class="bg-orb bg-orb-c"></div>
-        </div>
-
         <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
-        <!-- Left sidebar navigation -->
+        <!-- ==================================================================
+             LEFT SIDEBAR NAVIGATION
+             Layout:
+               [Logo & Name]
+               (Small gap)
+               Dashboard -> Services -> Customers -> Orders -> Payments
+               (Large flexible space)
+               Settings
+             ================================================================== -->
         <aside class="sidebar" id="mainSidebar" aria-label="Sidebar">
             <div class="sidebar-header">
-                <a href="{{ url_for('public.index') }}" class="logo" aria-label="WashWise home">
+                <a href="{{ url_for('public.index') }}" class="logo" title="Back to Landing Page" aria-label="WashWise home">
                     <span class="logo-tile">
                         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="WashWise Logo" class="logo-img" />
                     </span>
@@ -55,59 +58,64 @@
                         <img src="{{ url_for('static', filename='images/dashboard.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Dashboard</span>
                     </a>
+
                     <a href="{{ url_for('services.services') }}" title="Services" class="{% if request.endpoint == 'services.services' %}active{% endif %}">
                         <img src="{{ url_for('static', filename='images/services.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Services</span>
                     </a>
+
                     <a href="{{ url_for('customers.customer') }}" title="Customers" class="{% if request.endpoint == 'customers.customer' %}active{% endif %}">
                         <img src="{{ url_for('static', filename='images/customer-service.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Customers</span>
                     </a>
+
                     <a href="{{ url_for('orders.orders') }}" title="Orders" class="{% if request.endpoint == 'orders.orders' %}active{% endif %}">
                         <img src="{{ url_for('static', filename='images/order.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Orders</span>
                     </a>
+
                     <a href="{{ url_for('payments.payments') }}" title="Payments" class="{% if request.endpoint == 'payments.payments' %}active{% endif %}">
                         <img src="{{ url_for('static', filename='images/payment.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Payments</span>
                     </a>
-
-                    <!-- SMS Settings -->
-                    <a href="#" title="SMS Settings">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon" aria-hidden="true">
-                            <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 11H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z"/>
-                        </svg>
-                        <span class="sidebar-text">SMS Settings</span>
-                    </a>
                 </nav>
 
+                {% if session.get('role') == 'Owner' %}
                 <nav class="sidebar-nav sidebar-bottom" aria-label="Settings">
-                    <a href="#" title="Settings">
+                    <a href="{{ url_for('dashboard.settings') }}" title="Settings" class="{% if request.endpoint == 'dashboard.settings' %}active{% endif %}">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon" aria-hidden="true">
                             <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
                         </svg>
                         <span class="sidebar-text">Settings</span>
                     </a>
                 </nav>
+                {% endif %}
             </div>
         </aside>
 
-        <!-- Main workspace area -->
+        <!-- ==================================================================
+             MAIN WORKSPACE AREA & STICKY TOPBAR
+             ================================================================== -->
         <div class="main-content" id="mainWorkspace">
 
             <header class="topbar">
-
-                <!-- ITO ANG NAWALA KANINA: topbar-left wrapper -->
                 <div class="topbar-left">
+                    <button class="hamburger-btn" id="hamburgerBtn" type="button" aria-label="Open menu">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+                        </svg>
+                    </button>
+
                     <div class="header-breadcrumb">
                         WashWise <span class="separator">/</span> <span class="accent">{% block breadcrumb %}{% endblock %}</span>
                     </div>
                 </div>
 
                 <div class="topbar-right">
-                    {% if request.endpoint != 'orders.orders' %}
-                    <a href="{{ url_for('orders.orders') }}" class="btn-primary btn-sm">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <!-- Strictly render "New Order" ONLY on Customers and Payments pages -->
+                    {% if request.endpoint in ('customers.customer', 'payments.payments') %}
+                    <a href="{{ url_for('orders.orders') }}" class="btn-primary btn-sm topbar-new-order-btn">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
                         </svg>
                         <span>New Order</span>
@@ -115,22 +123,45 @@
                     {% endif %}
 
                     <div class="header-clock" aria-live="off">
-                        <span class="header-clock-date" id="headerDate"></span>
-                        <span class="header-clock-time" id="headerTime"></span>
+                        <span class="header-clock-date" id="headerDate">&nbsp;</span>
+                        <span class="header-clock-time" id="headerTime">&nbsp;</span>
                     </div>
 
                     <div class="notif-wrap" id="notifWrap">
                         <button class="notif-btn" id="notifBtn" type="button" aria-label="View notifications">
                             <img src="{{ url_for('static', filename='images/notification.png') }}" alt="" class="notif-icon" />
-                            <span class="notif-badge" id="notifBadge" hidden>0</span>
+                            {% if notif_count and notif_count > 0 %}
+                                <span class="notif-badge" id="notifBadge">{{ notif_count }}</span>
+                            {% else %}
+                                <span class="notif-badge" id="notifBadge" hidden>0</span>
+                            {% endif %}
                         </button>
+
                         <div class="notif-dropdown" id="notifDropdown" hidden>
                             <div class="dropdown-head">
                                 <h3>Notifications</h3>
                                 <button class="link-button" id="notifClear" type="button">Clear all</button>
                             </div>
+
                             <div class="notif-list" id="notifList">
-                                <p class="notif-empty">No notifications yet.</p>
+                                {% if notifications and notifications|length > 0 %}
+                                    {% for item in notifications %}
+                                    <a href="{{ item.url }}" class="notif-item">
+                                        <div class="notif-dot-icon">
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                                                <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+                                            </svg>
+                                        </div>
+                                        <div class="notif-body">
+                                            <span class="notif-title">{{ item.title }}</span>
+                                            <span class="notif-desc">{{ item.message }}</span>
+                                            <span class="notif-time">{{ item.time }}</span>
+                                        </div>
+                                    </a>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="notif-empty">No notifications right now.</p>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -146,28 +177,33 @@
                                 <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
                             </svg>
                         </button>
+
                         <div class="profile-dropdown" id="profileDropdown" hidden>
-                            <a href="#" class="dropdown-item">
+                            {% if session.get('role') == 'Owner' %}
+                            <a href="{{ url_for('dashboard.settings') }}" class="dropdown-item">
                                 <img src="{{ url_for('static', filename='images/profile.png') }}" alt="" class="dropdown-icon" />
-                                My Account
+                                Settings
                             </a>
+                            {% endif %}
+
                             <a href="{{ url_for('auth.logout') }}" id="logoutBtn" class="dropdown-item dropdown-item-danger">
                                 <img src="{{ url_for('static', filename='images/power-off.png') }}" alt="" class="dropdown-icon" />
-                                Logout
+                                Sign Out
                             </a>
                         </div>
                     </div>
                 </div>
             </header>
 
+            {% include 'components/_messages.html' %}
+
             <main class="page" id="mainContent">
                 {% block page_header %}{% endblock %}
-                {% include 'components/_messages.html' %}
                 {% block content %}{% endblock %}
             </main>
 
             <footer class="app-footer">
-                <span>&copy; 2026 WashWise System</span>
+                <span>&copy; 2026 WashWise &mdash; BM's Laundry Shop</span>
                 <span class="footer-status">
                     <span class="footer-status-dot" aria-hidden="true"></span>
                     System Online
@@ -177,7 +213,6 @@
 
         {% block modals %}{% endblock %}
 
-        <!-- Dashboard Scripts -->
         <script src="{{ url_for('static', filename='js/common.js') }}"></script>
         {% block scripts %}{% endblock %}
     </body>

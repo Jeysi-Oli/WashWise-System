@@ -1,88 +1,52 @@
 /* ==========================================================================
-   WashWise dashboard stylesheet
-
-   Layout shell (sidebar, topbar, footer), glass surfaces, forms, tables,
-   and page components used by the dashboard, services, customers,
-   orders, and payments pages.
-
-   Sections:
-    1. Design tokens
-    2. Base rules and accessibility
-    3. Glass surface
-    4. Sidebar and edge toggle
-    5. Main area and topbar
-    6. Dropdowns
-    7. Buttons
-    8. Panels, bento grid, and page header
-    9. Forms and searchable dropdown
-   10. Tables
-   11. Status pills
-   12. Order summary tile
-   13. Dashboard components
-   14. Services flip cards
-   15. Confirmation modal
-   16. Footer
-   17. Responsive rules
-   18. Reduced motion
+   MODULE: app/static/css/dashboard.css
+   DESCRIPTION: WashWise Dashboard & Analytics Stylesheet
+                Features 44px Vertical Icon Axis Alignment & Zero-Pop Topbar.
    ========================================================================== */
 
-
-/* Design tokens
-   ============================================ */
+/* 1. Design tokens */
 body.dashboard-layout {
-    /* Page background gradient stops */
     --ww-bg-top: #eef8f6;
     --ww-bg-mid: #d6efe9;
     --ww-bg-bot: #bce3dc;
 
-    /* Text colors */
     --ww-ink: #102a2a;
     --ww-muted: #4e6e6c;
 
-    /* Brand colors */
     --ww-primary: #2a9d8f;
     --ww-primary-dark: #1b6b61;
     --ww-primary-soft: rgba(42, 157, 143, 0.12);
 
-    /* Glass surfaces */
     --ww-glass: rgba(255, 255, 255, 0.52);
-    --ww-glass-strong: rgba(255, 255, 255, 0.72);
-    --ww-glass-border: 1px solid rgba(255, 255, 255, 0.8);
+    --ww-glass-strong: rgba(255, 255, 255, 0.75);
+    --ww-glass-border: 1px solid rgba(255, 255, 255, 0.85);
 
-    /* Status colors */
     --ww-green: #10b981;
     --ww-amber: #f59e0b;
     --ww-blue: #3b82f6;
     --ww-red: #ef4444;
 
-    /* Layered elevation shadow with a bright top edge and a faint teal bottom edge */
     --ww-shadow-3d:
-        0 24px 48px -12px rgba(16, 68, 62, 0.14),
+        0 20px 44px -12px rgba(16, 68, 62, 0.14),
         0 4px 12px -2px rgba(16, 68, 62, 0.06),
         inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
         inset 0 -1px 0 0 rgba(42, 157, 143, 0.15);
 
-    /* Layout dimensions */
     --sb-width: 256px;
     --sb-width-collapsed: 88px;
-    --sb-gap: 0px;
-    --content-gap: 20px;
-    --page-gap: 32px;
-    --header-height: 72px;
+    --content-gap: 24px;
+    --page-gap: 28px;
+    --header-height: 68px;
     --topbar-offset: 16px;
 }
 
-
-/* Base rules and accessibility
-   ============================================ */
-
-/* The page itself does not scroll; .main-content is the scroll container */
+/* 2. Base rules */
 body.dashboard-layout {
     display: block;
     height: 100vh;
     margin: 0;
     overflow: hidden;
-    font-family: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Poppins', -apple-system, 'Segoe UI', sans-serif;
     color: var(--ww-ink);
     background:
         radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 42%),
@@ -98,19 +62,10 @@ body.dashboard-layout *::after {
     box-sizing: border-box;
 }
 
-/* Keeps elements with the hidden attribute hidden regardless of their display value */
 body.dashboard-layout [hidden] {
     display: none !important;
 }
 
-/* Keyboard focus ring */
-body.dashboard-layout a:focus-visible,
-body.dashboard-layout button:focus-visible {
-    outline: 3px solid var(--ww-primary);
-    outline-offset: 2px;
-}
-
-/* Text available to screen readers only */
 .dashboard-layout .sr-only {
     position: absolute;
     width: 1px;
@@ -123,7 +78,6 @@ body.dashboard-layout button:focus-visible {
     border: 0;
 }
 
-/* Skip link, visible only while focused */
 .dashboard-layout .skip-link {
     position: fixed;
     top: -60px;
@@ -143,10 +97,7 @@ body.dashboard-layout button:focus-visible {
     top: 16px;
 }
 
-
-/* Glass surface
-   Shared translucent look for panels, bars, and dropdowns
-   ============================================ */
+/* 3. Glass surface */
 .dashboard-layout .sidebar,
 .dashboard-layout .topbar,
 .dashboard-layout .panel,
@@ -162,27 +113,15 @@ body.dashboard-layout button:focus-visible {
     box-shadow: var(--ww-shadow-3d);
 }
 
-/* Glass boxes that are not part of the shared surface list above */
-.dashboard-box,
-.content-box,
-.selected-service,
-.analytics-card {
-    margin-bottom: 25px;
-    padding: 25px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    box-shadow: 0 8px 32px rgba(20, 92, 84, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    color: #1e3a3a;
-}
-
-
-/* Sidebar and edge toggle
-   Fixed glass panel attached to the left edge. The panel keeps overflow
-   visible so the toggle can extend past its border; .sidebar-inner scrolls.
-   ============================================ */
+/* ==========================================================================
+   4. SIDEBAR GEOMETRY (EXACT 44PX VERTICAL ICON AXIS ALIGNMENT)
+   - Both .sidebar-header and .sidebar-inner use 22px horizontal padding.
+   - .logo-tile is 44px wide -> its horizontal center sits at 22px + 22px = 44px.
+   - .sidebar-nav a uses 12px left padding + 20px .nav-icon -> icon center sits
+     at 22px + 12px + 10px = 44px!
+   - Every icon is aligned directly below the center of the Logo in both
+     Expanded (256px) and Collapsed (88px) modes.
+   ========================================================================== */
 body.dashboard-layout .sidebar {
     position: fixed;
     top: 0;
@@ -193,46 +132,37 @@ body.dashboard-layout .sidebar {
     flex-direction: column;
     width: var(--sb-width);
     padding: 0;
-    border-left: none;
-    border-radius: 0 28px 28px 0;
+    border-radius: 0;
+    border-right: 1px solid rgba(42, 157, 143, 0.16);
     overflow: visible;
-    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s ease;
+    transition: none;
 }
 
-.dashboard-layout .sidebar-inner {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    padding: var(--topbar-offset) 14px 20px;
-    border-radius: inherit;
-    overflow-x: hidden;
-    overflow-y: auto;
+html.sidebar-ready body.dashboard-layout .sidebar {
+    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), transform 0.28s ease;
 }
 
-/* Logo row: same height as the topbar so the logo and the topbar content share one center line */
 .dashboard-layout .sidebar-header {
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     height: var(--header-height);
-    margin: 0;
-    padding: 0 24px;
+    margin: var(--topbar-offset) 0 0;
+    padding: 0 22px;
     border-bottom: 1px solid rgba(42, 157, 143, 0.15);
 }
 
 .dashboard-layout .sidebar .logo {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 12px;
     margin: 0;
     padding: 0;
-    overflow: hidden;
     color: var(--ww-ink);
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: -0.4px;
     text-decoration: none;
+    line-height: 1;
 }
 
 .dashboard-layout .logo-tile {
@@ -240,10 +170,10 @@ body.dashboard-layout .sidebar {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
-    padding: 6px;
-    border-radius: 14px;
+    width: 44px;
+    height: 44px;
+    padding: 5px;
+    border-radius: 13px;
     background: linear-gradient(135deg, #ffffff 0%, #d4ece6 100%);
     box-shadow: 0 6px 14px rgba(20, 92, 84, 0.14), inset 0 1px 0 #ffffff;
 }
@@ -253,12 +183,21 @@ body.dashboard-layout .sidebar {
     height: 100%;
     border-radius: 8px;
     object-fit: contain;
+    display: block;
 }
 
-/* Edge toggle: centered vertically on the logo row and straddling the sidebar border */
+.dashboard-layout .sidebar .logo-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+}
+
 body.dashboard-layout .sidebar-toggle {
     position: absolute;
-    top: calc(var(--topbar-offset) + var(--header-height) / 2);
+    top: 50%;
     right: -15px;
     z-index: 10;
     display: flex;
@@ -266,38 +205,54 @@ body.dashboard-layout .sidebar-toggle {
     justify-content: center;
     width: 30px;
     height: 30px;
-    margin: 0;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.95);
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid rgba(42, 157, 143, 0.25);
     border-radius: 50%;
     background: #ffffff;
     color: var(--ww-primary-dark);
-    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.2), inset 0 1px 0 #ffffff;
+    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.18);
     transform: translateY(-50%);
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 body.dashboard-layout .sidebar-toggle:hover {
     background: var(--ww-primary);
     color: #ffffff;
+    transform: translateY(-50%);
 }
 
 body.dashboard-layout #toggleIcon {
-    transition: transform 0.3s ease;
+    transition: none;
 }
 
-/* Navigation groups */
+html.sidebar-ready body.dashboard-layout #toggleIcon {
+    transition: transform 0.28s ease;
+}
+
+.dashboard-layout .sidebar-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 14px 22px var(--topbar-offset);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
 .dashboard-layout .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
 }
 
-/* Main group fills the free space and keeps Settings at the bottom */
+/* Small gap below Logo, then stacks links cleanly at the top while pushing Settings to the bottom */
 .dashboard-layout .sidebar-main {
     flex: 1 1 auto;
-    padding-top: 16px;
+    justify-content: flex-start;
+    padding-top: 4px;
 }
 
 .dashboard-layout .sidebar-bottom {
@@ -306,39 +261,43 @@ body.dashboard-layout #toggleIcon {
     border-top: 1px solid rgba(42, 157, 143, 0.15);
 }
 
+/* 12px left padding places the 20px icon's center at 22px + 12px + 10px = 44px (exact center of 44px logo-tile!) */
 .dashboard-layout .sidebar-nav a {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 14px;
+    width: 100%;
+    height: 46px;
     margin: 0;
-    padding: 12px 16px;
-    border-radius: 14px;
+    padding: 0 14px 0 12px;
+    border-radius: 13px;
     color: var(--ww-muted);
     font-size: 14px;
     font-weight: 600;
+    line-height: 1;
     text-decoration: none;
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dashboard-layout .sidebar-nav a:hover {
-    background: rgba(42, 157, 143, 0.1);
+    background: rgba(42, 157, 143, 0.12);
     color: var(--ww-primary-dark);
 }
 
-/* Active page: green pill with white text and icon */
 .dashboard-layout .sidebar-nav a.active {
     background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
     color: #ffffff;
     font-weight: 700;
-    box-shadow: 0 10px 22px rgba(27, 107, 97, 0.32), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+    box-shadow: 0 10px 22px rgba(27, 107, 97, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
 }
 
-/* Icons are tinted with filters to match the text color in each state */
 .dashboard-layout .sidebar-nav .nav-icon {
     flex-shrink: 0;
     width: 20px;
     height: 20px;
     margin: 0;
+    display: block;
     object-fit: contain;
     filter: brightness(0) saturate(100%) invert(50%) sepia(10%) saturate(800%) hue-rotate(140deg);
     transition: filter 0.2s ease;
@@ -354,30 +313,22 @@ body.dashboard-layout #toggleIcon {
 
 .dashboard-layout .sidebar .sidebar-text {
     white-space: nowrap;
+    line-height: 1;
 }
 
-/* Collapsed (icon-only) sidebar on desktop; the state class lives on <html> */
 @media (min-width: 1025px) {
     html.sidebar-is-collapsed body.dashboard-layout .sidebar {
         width: var(--sb-width-collapsed);
     }
 
     html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-text {
-        display: none;
+        display: none !important;
     }
 
-    html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-inner {
-        padding-left: 12px;
-        padding-right: 12px;
-    }
-
-    html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-header {
-        padding: 0;
-    }
-
+    /* 88px width - 44px padding (22px left + 22px right) = 44px square button centered on the 44px axis */
     html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-nav a {
-        justify-content: center;
-        padding: 12px 0;
+        width: 44px;
+        padding: 0 12px;
     }
 
     html.sidebar-is-collapsed body.dashboard-layout #toggleIcon {
@@ -385,7 +336,6 @@ body.dashboard-layout #toggleIcon {
     }
 }
 
-/* Overlay behind the open sidebar on small screens */
 .dashboard-layout .sidebar-backdrop {
     position: fixed;
     inset: 0;
@@ -394,43 +344,47 @@ body.dashboard-layout #toggleIcon {
     backdrop-filter: blur(3px);
 }
 
-
-/* Main area and topbar */
-
-/* Scroll container to the right of the sidebar */
+/* ==========================================================================
+   5. MAIN AREA & ZERO-POP TOPBAR
+   - .header-clock reserves a fixed min-width (118px) so injecting the live
+     date/time never shifts the "New Order" button to the left.
+   - .topbar-new-order-btn has locked height and padding with no layout transition.
+   ========================================================================== */
 body.dashboard-layout .main-content {
     position: relative;
     z-index: 2;
     display: flex;
     flex-direction: column;
     height: 100vh;
-    margin-left: calc(var(--sb-width) + var(--sb-gap) + var(--content-gap));
+    margin-left: calc(var(--sb-width) + var(--content-gap));
     padding-right: var(--page-gap);
     overflow-y: auto;
     background: transparent;
-    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: none;
+}
+
+html.sidebar-ready body.dashboard-layout .main-content {
+    transition: margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (min-width: 1025px) {
     html.sidebar-is-collapsed body.dashboard-layout .main-content {
-        margin-left: calc(var(--sb-width-collapsed) + var(--sb-gap) + var(--content-gap));
+        margin-left: calc(var(--sb-width-collapsed) + var(--content-gap));
     }
 }
 
-/* Sticky glass topbar that fills the width of the main area */
 body.dashboard-layout .topbar {
-    position: re[lative];
+    position: sticky;
     top: var(--topbar-offset);
     z-index: 50;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    row-gap: 12px;
     width: 100%;
+    height: var(--header-height);
     min-height: var(--header-height);
     margin: var(--topbar-offset) 0 0;
-    padding: 8px 12px 8px 26px;
+    padding: 0 16px 0 26px;
     border-radius: 999px;
 }
 
@@ -441,72 +395,90 @@ body.dashboard-layout .topbar {
 }
 
 .dashboard-layout .topbar-left {
-    gap: 16px;
+    gap: 14px;
 }
 
 .dashboard-layout .topbar-right {
-    gap: 20px;
+    gap: 16px;
 }
 
-/* Breadcrumb, for example "WashWise / Dashboard" */
 .dashboard-layout .header-breadcrumb {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--ww-muted);
+    display: flex;
+    align-items: center;
+    line-height: 1;
 }
 
 .dashboard-layout .header-breadcrumb .separator {
-    margin: 0 6px;
+    margin: 0 8px;
     color: rgba(42, 157, 143, 0.4);
 }
 
 .dashboard-layout .header-breadcrumb .accent {
-    color: var(--ww-primary-dark);
+    color: var(--ww-ink);
+    font-weight: 800;
+    font-style: normal;
+    font-family: inherit;
 }
 
-/* Menu button, shown only when the sidebar is an off-canvas drawer */
 .dashboard-layout .hamburger-btn {
     display: none;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
-    margin: 0 auto 0 -6px;
+    width: 40px;
+    height: 40px;
+    margin: 0 !important;
     padding: 0;
     border: var(--ww-glass-border);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.85);
     color: var(--ww-ink);
-    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.1);
     cursor: pointer;
 }
 
-/* Live date and time */
+/* Fixed min-width prevents the clock from expanding from 0px and pushing the New Order button */
 .dashboard-layout .header-clock {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    justify-content: center;
+    min-width: 118px;
     gap: 2px;
     line-height: 1;
+    text-align: right;
 }
 
 .dashboard-layout .header-clock-date {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.6px;
     color: var(--ww-muted);
+    white-space: nowrap;
 }
 
 .dashboard-layout .header-clock-time {
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 800;
-    letter-spacing: -0.2px;
     font-variant-numeric: tabular-nums;
     color: var(--ww-ink);
+    white-space: nowrap;
 }
 
-/* Notification bell and profile trigger */
+/* Locked dimensions for the Topbar "New Order" button so it never flashes or resizes */
+body.dashboard-layout .topbar-new-order-btn {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
 .dashboard-layout .notif-wrap,
 .dashboard-layout .profile-wrap {
     position: relative;
@@ -521,31 +493,25 @@ body.dashboard-layout .notif-btn {
     justify-content: center;
     width: 42px;
     height: 42px;
-    margin: 0;
+    margin: 0 !important;
     padding: 0;
     border: var(--ww-glass-border);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.8);
-    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.1), inset 0 1px 0 #ffffff;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.08);
     cursor: pointer;
-    transition: transform 0.2s ease, background 0.2s ease;
-}
-
-body.dashboard-layout .notif-btn:hover {
-    background: #ffffff;
-    transform: translateY(-1px);
 }
 
 body.dashboard-layout .notif-icon {
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
     object-fit: contain;
 }
 
 body.dashboard-layout .notif-badge {
     position: absolute;
-    top: -4px;
-    right: -4px;
+    top: -3px;
+    right: -3px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -558,33 +524,27 @@ body.dashboard-layout .notif-badge {
     color: #ffffff;
     font-size: 10px;
     font-weight: 800;
-    line-height: 1;
 }
 
 body.dashboard-layout .profile-btn {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 0;
-    padding: 5px 12px 5px 5px;
+    height: 42px;
+    margin: 0 !important;
+    padding: 4px 12px 4px 5px;
     border: var(--ww-glass-border);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.8);
-    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.1), inset 0 1px 0 #ffffff;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.08);
     color: var(--ww-ink);
     font-family: inherit;
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-body.dashboard-layout .profile-btn:hover {
-    border-color: rgba(42, 157, 143, 0.5);
-    background: #ffffff;
 }
 
 .dashboard-layout .profile-avatar {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border: 2px solid var(--ww-primary);
     border-radius: 50%;
     object-fit: cover;
@@ -593,45 +553,39 @@ body.dashboard-layout .profile-btn:hover {
 .dashboard-layout .profile-text {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
     text-align: left;
     line-height: 1;
 }
 
 .dashboard-layout .profile-text strong {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 800;
 }
 
 .dashboard-layout .profile-text small {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.5px;
     color: var(--ww-primary);
 }
 
-.dashboard-layout .profile-caret {
-    color: var(--ww-muted);
-}
-
-
-/* Dropdowns
-   ============================================ */
+/* 6. Dropdowns */
 body.dashboard-layout .notif-dropdown,
 body.dashboard-layout .profile-dropdown {
     position: absolute;
-    top: calc(100% + 14px);
+    top: calc(100% + 12px);
     right: 0;
     z-index: 200;
     overflow: hidden;
     border-radius: 20px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.96);
     color: #1e3a3a;
 }
 
 body.dashboard-layout .notif-dropdown {
-    width: 340px;
+    width: 350px;
     max-width: calc(100vw - 32px);
 }
 
@@ -640,87 +594,109 @@ body.dashboard-layout .profile-dropdown {
     padding: 8px;
 }
 
-.dashboard-layout .notif-dropdown:not([hidden]) {
-    animation: notifFadeIn 0.25s ease;
-}
-
-@keyframes notifFadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 .dashboard-layout .dropdown-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 20px;
+    padding: 14px 18px;
     border-bottom: 1px solid rgba(42, 157, 143, 0.12);
 }
 
 .dashboard-layout .dropdown-head h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 800;
 }
 
 body.dashboard-layout .link-button {
-    width: auto;
-    margin: 0;
+    margin: 0 !important;
     padding: 0;
     border: none;
     background: transparent;
     box-shadow: none;
     color: var(--ww-primary-dark);
-    font-family: inherit;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
 }
 
-body.dashboard-layout .link-button:hover {
-    text-decoration: underline;
-}
-
 .dashboard-layout .notif-list {
     max-height: 320px;
-    padding: 8px 0;
+    padding: 6px 0;
     overflow-y: auto;
 }
 
 .dashboard-layout .notif-item {
-    padding: 14px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 18px;
     border-bottom: 1px solid rgba(42, 157, 143, 0.1);
-    font-size: 13.5px;
-    line-height: 1.5;
+    font-size: 13px;
     color: #1e3a3a;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.dashboard-layout .notif-item:hover {
+    background: rgba(42, 157, 143, 0.08);
+}
+
+.dashboard-layout .notif-dot-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(42, 157, 143, 0.14);
+    color: var(--ww-primary-dark);
+}
+
+.dashboard-layout .notif-body {
+    flex: 1;
+}
+
+.dashboard-layout .notif-title {
+    display: block;
+    font-weight: 700;
+    color: var(--ww-ink);
+    font-size: 13px;
+}
+
+.dashboard-layout .notif-desc {
+    display: block;
+    color: var(--ww-muted);
+    font-size: 12px;
+}
+
+.dashboard-layout .notif-time {
+    display: block;
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 2px;
 }
 
 .dashboard-layout .notif-empty {
     margin: 0;
-    padding: 32px 20px;
+    padding: 28px 20px;
     text-align: center;
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--ww-muted);
 }
 
 .dashboard-layout .dropdown-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 11px 14px;
+    gap: 10px;
+    padding: 10px 14px;
     border-radius: 12px;
     color: var(--ww-ink);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     text-decoration: none;
-    transition: background 0.2s ease;
+    transition: background-color 0.2s ease;
 }
 
 .dashboard-layout .dropdown-item:hover {
@@ -733,76 +709,107 @@ body.dashboard-layout .link-button:hover {
 }
 
 .dashboard-layout .dropdown-icon {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     object-fit: contain;
 }
 
-
-/* Buttons
-   ============================================ */
-body.dashboard-layout .btn-primary {
+/* 7. Standardized Buttons */
+body.dashboard-layout .btn-primary,
+body.dashboard-layout .btn-secondary,
+body.dashboard-layout .btn-cancel,
+body.dashboard-layout .btn-confirm,
+body.dashboard-layout .btn-danger-soft {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     width: auto;
-    margin: 0;
-    padding: 13px 26px;
-    border: none;
+    height: 42px;
+    margin: 0 !important;
+    padding: 0 22px;
     border-radius: 999px;
-    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
-    color: #ffffff;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 700;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 10px 22px rgba(27, 107, 97, 0.32), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-body.dashboard-layout .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px rgba(27, 107, 97, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.6);
+body.dashboard-layout .btn-primary,
+body.dashboard-layout .btn-confirm {
+    border: none;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(27, 107, 97, 0.25);
 }
 
-body.dashboard-layout .btn-primary.btn-sm {
-    padding: 10px 18px;
+body.dashboard-layout .btn-cancel {
+    border: 1px solid rgba(42, 157, 143, 0.35);
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--ww-ink);
+    box-shadow: none;
 }
 
-body.dashboard-layout .btn-primary.btn-block {
-    width: 100%;
+body.dashboard-layout .btn-danger-soft {
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(254, 242, 242, 0.92);
+    color: #dc2626;
+    box-shadow: none;
 }
 
-body.dashboard-layout .btn-small {
-    width: auto;
-    padding: 7px 16px;
-    border: 1px solid rgba(42, 157, 143, 0.4);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.6);
-    color: var(--ww-primary-dark);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
-}
-
-body.dashboard-layout .btn-small:hover {
-    background: var(--ww-primary);
+body.dashboard-layout .btn-danger-soft:hover {
+    background: #ef4444;
+    border-color: #ef4444;
     color: #ffffff;
 }
 
+body.dashboard-layout .btn-small,
+body.dashboard-layout .btn-sm,
+body.dashboard-layout .btn-primary.btn-small,
+body.dashboard-layout .btn-primary.btn-sm,
+body.dashboard-layout .btn-cancel.btn-small,
+body.dashboard-layout .btn-danger-soft.btn-small,
+body.dashboard-layout td button.btn-small {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 15px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    flex: 0 0 auto !important;
+}
 
-/* Panels, bento grid, and page header
-   ============================================ */
+body.dashboard-layout .btn-small:not(.btn-primary):not(.btn-cancel):not(.btn-danger-soft) {
+    border: 1px solid rgba(42, 157, 143, 0.4);
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--ww-primary-dark);
+    box-shadow: none;
+}
 
-/* Page content area, filling the width left of the sidebar */
+body.dashboard-layout .btn-small:not(.btn-primary):not(.btn-cancel):not(.btn-danger-soft):hover {
+    background: var(--ww-primary);
+    border-color: var(--ww-primary);
+    color: #ffffff;
+}
+
+body.dashboard-layout .btn-block {
+    width: 100% !important;
+    display: flex !important;
+}
+
+/* 8. Page Workspace & Panels */
 .dashboard-layout .page {
     flex: 1;
     width: 100%;
-    padding: 24px 0;
+    padding: 20px 0;
 }
 
 body.dashboard-layout .panel,
@@ -810,9 +817,9 @@ body.dashboard-layout .analytics-panel {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    margin: 0 0 24px;
-    padding: 26px;
-    border-radius: 28px;
+    margin: 0 0 22px;
+    padding: 24px 26px;
+    border-radius: 26px;
     color: #1e3a3a;
 }
 
@@ -823,7 +830,7 @@ body.dashboard-layout .analytics-panel .panel-header {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
-    margin: 0 0 20px;
+    margin: 0 0 18px;
 }
 
 .dashboard-layout .panel-title,
@@ -832,16 +839,9 @@ body.dashboard-layout .analytics-panel .panel-header h3 {
     align-items: center;
     gap: 10px;
     margin: 0;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 800;
     color: var(--ww-ink);
-}
-
-/* Italic serif accent used inside titles */
-.dashboard-layout .accent {
-    font-family: 'Playfair Display', serif;
-    font-style: italic;
-    color: var(--ww-primary-dark);
 }
 
 .dashboard-layout .count-chip {
@@ -860,103 +860,47 @@ body.dashboard-layout .analytics-panel .panel-header h3 {
     text-decoration: none;
 }
 
-.dashboard-layout .panel-link:hover {
-    text-decoration: underline;
-}
-
-/* 12-column bento grid; tiles span a number of columns */
 .dashboard-layout .bento-grid {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
-    gap: 24px;
-    margin-bottom: 24px;
+    gap: 22px;
+    margin-bottom: 22px;
 }
 
 .dashboard-layout .bento-grid > .panel {
     margin-bottom: 0;
 }
 
-.dashboard-layout .bento-4 {
-    grid-column: span 4;
-}
+.dashboard-layout .bento-4 { grid-column: span 4; }
+.dashboard-layout .bento-6 { grid-column: span 6; }
+.dashboard-layout .bento-8 { grid-column: span 8; }
+.dashboard-layout .bento-12 { grid-column: span 12; }
 
-.dashboard-layout .bento-6 {
-    grid-column: span 6;
-}
-
-.dashboard-layout .bento-8 {
-    grid-column: span 8;
-}
-
-.dashboard-layout .bento-12 {
-    grid-column: span 12;
-}
-
-/* Page heading */
-.dashboard-layout .page-header {
-    margin: 0 0 22px;
-}
-
-.dashboard-layout .page-header h1 {
-    color: #1e3a3a;
-}
-
-.dashboard-layout .page-header p {
-    color: #5f7a78;
-}
-
-.dashboard-layout .page-title {
-    margin: 0 0 4px;
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.8px;
-}
-
-.dashboard-layout .page-subtitle {
-    margin: 0;
-    font-size: 14px;
-    color: var(--ww-muted);
-}
-
-
-/* Forms and searchable dropdown
-   ============================================ */
-
-/* 12-column field grid; fields span 3, 4, 6, 8, or 12 columns */
+/* 9. Symmetrical 2x2 Input Forms & Helpers */
 .dashboard-layout .form-grid {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     align-items: start;
-    gap: 20px;
+    gap: 18px 20px;
 }
 
-.dashboard-layout .col-3 {
-    grid-column: span 3;
-}
-
-.dashboard-layout .col-4 {
-    grid-column: span 4;
-}
-
-.dashboard-layout .col-6 {
-    grid-column: span 6;
-}
-
-.dashboard-layout .col-8 {
-    grid-column: span 8;
-}
-
-.dashboard-layout .col-12 {
-    grid-column: span 12;
-}
+.dashboard-layout .col-3 { grid-column: span 3; }
+.dashboard-layout .col-4 { grid-column: span 4; }
+.dashboard-layout .col-6 { grid-column: span 6; }
+.dashboard-layout .col-8 { grid-column: span 8; }
+.dashboard-layout .col-12 { grid-column: span 12; }
 
 body.dashboard-layout .field,
 body.dashboard-layout .form-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     min-width: 0;
     margin: 0;
+}
+
+.dashboard-layout .field-spaced {
+    margin-bottom: 12px !important;
 }
 
 body.dashboard-layout .field label,
@@ -982,29 +926,50 @@ body.dashboard-layout .form-group select {
     height: 48px;
     margin: 0;
     padding: 0 16px;
-    border: 1px solid rgba(42, 157, 143, 0.28);
+    border: 1px solid rgba(42, 157, 143, 0.3);
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.85);
     color: var(--ww-ink);
     font-family: inherit;
     font-size: 14px;
-    box-shadow: inset 0 1px 2px rgba(16, 68, 62, 0.05);
-    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.dashboard-layout .field input[type="file"] {
+    height: auto;
+    padding: 10px 14px;
+}
+
+body.dashboard-layout .field input.input-readonly,
+body.dashboard-layout .field input:disabled {
+    background: rgba(148, 163, 184, 0.18);
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+body.dashboard-layout .field textarea {
+    width: 100%;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid rgba(42, 157, 143, 0.3);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--ww-ink);
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
 }
 
 body.dashboard-layout .field input:focus,
 body.dashboard-layout .field select:focus,
-body.dashboard-layout .form-group input:focus,
-body.dashboard-layout .form-group select:focus {
+body.dashboard-layout .field textarea:focus {
     outline: none;
     border-color: var(--ww-primary);
     background: #ffffff;
-    box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.18);
+    box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.16);
 }
 
-/* Select boxes use a custom arrow */
-body.dashboard-layout .field select,
-body.dashboard-layout .form-group select {
+body.dashboard-layout .field select {
     padding-right: 42px;
     appearance: none;
     -webkit-appearance: none;
@@ -1015,13 +980,24 @@ body.dashboard-layout .form-group select {
     cursor: pointer;
 }
 
-/* Input with a unit label inside the right edge, for example "kg" */
+.dashboard-layout .form-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-start;
+}
+
+.dashboard-layout .top-action-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 18px;
+}
+
 .dashboard-layout .input-affix {
     position: relative;
 }
 
 body.dashboard-layout .input-affix input {
-    padding-right: 48px;
+    padding-right: 72px;
 }
 
 .dashboard-layout .input-affix .affix {
@@ -1029,16 +1005,14 @@ body.dashboard-layout .input-affix input {
     top: 50%;
     right: 16px;
     transform: translateY(-50%);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     color: var(--ww-muted);
     pointer-events: none;
 }
 
-/* Searchable dropdown used for customer and service selection on the Orders page */
 .dashboard-layout .relative-dropdown {
     position: relative;
-    /* Ensures dropdowns are visible over adjacent glass panels */
     z-index: 10;
 }
 
@@ -1051,9 +1025,9 @@ body.dashboard-layout .input-affix input {
     max-height: 200px;
     overflow-y: auto;
     border: 1px solid var(--ww-primary);
-    border-radius: 12px;
+    border-radius: 14px;
     background: #ffffff;
-    box-shadow: 0 10px 25px rgba(20, 92, 84, 0.2);
+    box-shadow: 0 12px 28px rgba(20, 92, 84, 0.2);
 }
 
 .dashboard-layout .searchable-item {
@@ -1063,48 +1037,20 @@ body.dashboard-layout .input-affix input {
     padding: 12px 16px;
     border-bottom: 1px solid rgba(42, 157, 143, 0.1);
     cursor: pointer;
-    transition: background 0.2s ease;
 }
 
 .dashboard-layout .searchable-item:hover {
     background: rgba(42, 157, 143, 0.1);
 }
 
-.dashboard-layout .searchable-item strong {
-    font-size: 14px;
-    color: var(--ww-ink);
-}
-
-.dashboard-layout .searchable-item span {
-    font-size: 12px;
-    color: var(--ww-muted);
-}
-
-.dashboard-layout .searchable-empty {
-    padding: 16px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--ww-muted);
-}
-
-.dashboard-layout .searchable-empty a {
-    color: var(--ww-primary);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-
-/* Tables
-   Rounded wrapper, borderless cells with a thin row divider, striped rows,
-   and a hover highlight. Cell text is left-aligned to match the headings.
-   ============================================ */
+/* 10. Clean Tables (No Vertical Column Lines; Left-Aligned Data; Centered Actions) */
 body.dashboard-layout .table-wrap,
 .dashboard-layout .table-card {
     margin: 0;
     overflow-x: auto;
-    border: 1px solid rgba(42, 157, 143, 0.14);
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(42, 157, 143, 0.16);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.62);
 }
 
 body.dashboard-layout table {
@@ -1117,9 +1063,10 @@ body.dashboard-layout table {
 body.dashboard-layout thead th {
     padding: 14px 20px;
     border: none;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.16);
     background: rgba(42, 157, 143, 0.08);
     color: var(--ww-muted);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.5px;
     text-align: left;
@@ -1127,12 +1074,13 @@ body.dashboard-layout thead th {
 }
 
 body.dashboard-layout tbody td {
-    padding: 15px 20px;
+    padding: 14px 20px;
     border: none;
     border-bottom: 1px solid rgba(42, 157, 143, 0.1);
     font-size: 13.5px;
     color: var(--ww-ink);
     text-align: left;
+    vertical-align: middle;
 }
 
 body.dashboard-layout tbody tr:last-child td {
@@ -1147,55 +1095,43 @@ body.dashboard-layout tbody tr:hover td {
     background: rgba(42, 157, 143, 0.08);
 }
 
-body.dashboard-layout td button {
-    margin: 2px;
-    padding: 8px 12px;
-    font-size: 13px;
-}
-
-/* Cell variants */
 .dashboard-layout .cell-id {
     font-weight: 800;
     color: var(--ww-primary-dark);
     white-space: nowrap;
 }
 
-.dashboard-layout .cell-strong {
-    font-weight: 600;
-}
+.dashboard-layout .cell-strong { font-weight: 600; }
+.dashboard-layout .cell-bold { font-weight: 700; }
+.dashboard-layout .cell-muted { color: var(--ww-muted); }
+.dashboard-layout .cell-sub { font-size: 12px; color: var(--ww-muted); }
+.dashboard-layout .cell-nowrap { white-space: nowrap; }
+.dashboard-layout .cell-money { font-weight: 800; white-space: nowrap; }
 
-.dashboard-layout .cell-bold {
-    font-weight: 700;
-}
-
-.dashboard-layout .cell-muted {
-    color: var(--ww-muted);
-}
-
-.dashboard-layout .cell-nowrap {
-    white-space: nowrap;
-}
-
-.dashboard-layout .cell-capitalize {
-    text-transform: capitalize;
-}
-
-.dashboard-layout .cell-money {
-    font-weight: 800;
-    white-space: nowrap;
-}
-
+body.dashboard-layout thead th.th-actions,
 body.dashboard-layout tbody td.cell-actions {
-    text-align: right;
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+.dashboard-layout .action-btn-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.dashboard-layout .action-btn-group form {
+    display: inline-flex;
+    margin: 0 !important;
 }
 
 body.dashboard-layout tbody td.table-empty {
-    padding: 44px 20px;
+    padding: 40px 20px;
     text-align: center;
     color: var(--ww-muted);
 }
 
-/* Search field in a panel header */
 .dashboard-layout .table-search {
     display: flex;
     align-items: center;
@@ -1206,31 +1142,23 @@ body.dashboard-layout tbody td.table-empty {
     padding: 0 14px;
     border: 1px solid rgba(42, 157, 143, 0.28);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.8);
     color: var(--ww-muted);
-}
-
-.dashboard-layout .table-search:focus-within {
-    border-color: var(--ww-primary);
-    box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.18);
 }
 
 body.dashboard-layout .table-search input {
     width: 100%;
-    height: 40px;
+    height: 38px;
     margin: 0;
     padding: 0;
     border: none;
     background: transparent;
     color: var(--ww-ink);
-    font-family: inherit;
-    font-size: 13.5px;
+    font-size: 13px;
     outline: none;
 }
 
-
-/* Status pills
-   ============================================ */
+/* 11. Status pills */
 .dashboard-layout .status {
     display: inline-block;
     padding: 5px 12px;
@@ -1242,34 +1170,19 @@ body.dashboard-layout .table-search input {
     text-transform: uppercase;
 }
 
-.dashboard-layout .status-pending {
-    background: rgba(245, 158, 11, 0.16);
-    color: #b45309;
-}
+.dashboard-layout .status-pending { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.dashboard-layout .status-in-process,
+.dashboard-layout .status-in-progress { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+.dashboard-layout .status-ready { background: rgba(42, 157, 143, 0.18); color: #0f766e; }
+.dashboard-layout .status-completed { background: rgba(16, 185, 129, 0.14); color: #0b8a62; }
+.dashboard-layout .status-cancelled,
+.dashboard-layout .status-voided { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
 
-.dashboard-layout .status-in-progress {
-    background: rgba(59, 130, 246, 0.14);
-    color: #2563eb;
-}
-
-.dashboard-layout .status-completed {
-    background: rgba(16, 185, 129, 0.14);
-    color: #0b8a62;
-}
-
-.dashboard-layout .status-cancelled {
-    background: rgba(239, 68, 68, 0.14);
-    color: #dc2626;
-}
-
-
-/* Order summary tile
-   Live total shown beside the New Order form
-   ============================================ */
+/* 12. Order summary tile */
 .dashboard-layout .summary-tile {
     justify-content: space-between;
-    gap: 18px;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.85) 0%, rgba(214, 239, 233, 0.7) 100%);
+    gap: 16px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(214, 239, 233, 0.72) 100%);
 }
 
 .dashboard-layout .eyebrow {
@@ -1292,10 +1205,8 @@ body.dashboard-layout .table-search input {
     color: var(--ww-muted);
 }
 
-/* Read-only total styled as plain large text */
 body.dashboard-layout .total-display .total-input {
     width: 100%;
-    min-width: 0;
     height: auto;
     margin: 0;
     padding: 0;
@@ -1303,16 +1214,9 @@ body.dashboard-layout .total-display .total-input {
     background: transparent;
     box-shadow: none;
     color: var(--ww-ink);
-    font-family: inherit;
-    font-size: 46px;
+    font-size: 44px;
     font-weight: 800;
-    letter-spacing: -2px;
-    cursor: default;
-}
-
-body.dashboard-layout .total-display .total-input:focus {
-    outline: none;
-    box-shadow: none;
+    letter-spacing: -1.5px;
 }
 
 .dashboard-layout .summary-lines {
@@ -1324,73 +1228,40 @@ body.dashboard-layout .total-display .total-input:focus {
 .dashboard-layout .summary-lines > div {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
     padding: 5px 0;
     font-size: 13px;
 }
 
-.dashboard-layout .summary-lines dt {
-    color: var(--ww-muted);
-}
+.dashboard-layout .summary-lines dt { color: var(--ww-muted); }
+.dashboard-layout .summary-lines dd { margin: 0; font-weight: 700; }
 
-.dashboard-layout .summary-lines dd {
-    margin: 0;
-    font-weight: 700;
-    text-align: right;
-}
-
-
-/* Dashboard components
-   ============================================ */
-
-/* Summary cards */
+/* 13. Dashboard KPI Cards, Chart Stages & Interactive Machine Status */
 body.dashboard-layout .dashboard-cards {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
+    gap: 22px;
     width: 100%;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
 }
 
 body.dashboard-layout .dashboard-card {
-    margin-bottom: 25px;
-    padding: 22px;
-    border-radius: 24px;
-    color: #1e3a3a;
-    transition: transform 0.28s ease, box-shadow 0.28s ease;
-}
-
-body.dashboard-layout .dashboard-cards .dashboard-card {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    margin-bottom: 0;
+    padding: 22px;
+    border-radius: 24px;
+    color: #1e3a3a;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 body.dashboard-layout .dashboard-card:hover {
     transform: translateY(-4px);
 }
 
-/* Accent colors per card */
-.dashboard-layout .kpi-assigned {
-    --kpi-color: var(--ww-primary);
-    --kpi-soft: rgba(42, 157, 143, 0.14);
-}
-
-.dashboard-layout .kpi-pending {
-    --kpi-color: var(--ww-amber);
-    --kpi-soft: rgba(245, 158, 11, 0.16);
-}
-
-.dashboard-layout .kpi-progress {
-    --kpi-color: var(--ww-blue);
-    --kpi-soft: rgba(59, 130, 246, 0.14);
-}
-
-.dashboard-layout .kpi-done {
-    --kpi-color: var(--ww-green);
-    --kpi-soft: rgba(16, 185, 129, 0.14);
-}
+.dashboard-layout .kpi-assigned { --kpi-color: var(--ww-primary); --kpi-soft: rgba(42, 157, 143, 0.14); }
+.dashboard-layout .kpi-pending  { --kpi-color: var(--ww-amber);   --kpi-soft: rgba(245, 158, 11, 0.16); }
+.dashboard-layout .kpi-progress { --kpi-color: var(--ww-blue);    --kpi-soft: rgba(59, 130, 246, 0.14); }
+.dashboard-layout .kpi-done     { --kpi-color: var(--ww-green);   --kpi-soft: rgba(16, 185, 129, 0.14); }
 
 .dashboard-layout .kpi-top {
     display: flex;
@@ -1404,7 +1275,7 @@ body.dashboard-layout .dashboard-card h3 {
     font-size: 12px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.8px;
     color: var(--ww-muted);
 }
 
@@ -1420,8 +1291,8 @@ body.dashboard-layout .dashboard-card h3 {
 }
 
 body.dashboard-layout .dashboard-card p {
-    margin: 14px 0 6px;
-    font-size: 40px;
+    margin: 12px 0 4px;
+    font-size: 34px;
     font-weight: 800;
     color: var(--ww-ink);
 }
@@ -1433,58 +1304,39 @@ body.dashboard-layout .dashboard-card .card-trend {
     color: var(--kpi-color);
 }
 
-/* Rows that place two panels side by side */
 body.dashboard-layout .analytics-row {
     display: grid;
     grid-template-columns: 2fr 1fr;
-    gap: 24px;
-    margin-bottom: 24px;
+    gap: 22px;
+    margin-bottom: 22px;
 }
 
-body.dashboard-layout .analytics-grid-3 {
+body.dashboard-layout .analytics-grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
+    gap: 22px;
+    margin-bottom: 22px;
 }
 
 body.dashboard-layout .analytics-row .analytics-panel,
-body.dashboard-layout .analytics-grid-3 .analytics-panel {
+body.dashboard-layout .analytics-grid-2 .analytics-panel {
     margin-bottom: 0;
 }
 
-/* Live indicator */
-.dashboard-layout .live-indicator {
-    display: inline-flex;
+.dashboard-layout .chart-stage {
+    position: relative;
+    height: 290px;
+    width: 100%;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.14);
-    color: #0b8a62;
-    font-size: 12px;
-    font-weight: 700;
+    justify-content: center;
 }
 
-.dashboard-layout .live-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ww-green);
-    animation: wwPulse 2s ease-in-out infinite;
+.dashboard-layout .chart-filter-select {
+    cursor: pointer;
 }
 
-@keyframes wwPulse {
-    0%,
-    100% {
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
-    }
-
-    50% {
-        box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
-    }
-}
-
-/* Machine status */
+/* Interactive Clickable Machine Cards */
 body.dashboard-layout .machine-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -1495,26 +1347,40 @@ body.dashboard-layout .machine-card {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     padding: 16px 10px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
     border-radius: 20px;
-    background: rgba(255, 255, 255, 0.6);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    background: rgba(255, 255, 255, 0.65);
+    box-shadow: 0 4px 12px rgba(16, 68, 62, 0.05);
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+body.dashboard-layout .machine-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--ww-primary);
+    background: rgba(255, 255, 255, 0.92);
+}
+
+body.dashboard-layout .machine-card.is-running {
+    border-color: var(--ww-green);
+    background: rgba(236, 253, 245, 0.85);
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.16);
 }
 
 .dashboard-layout .machine-card h4 {
     margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: #1e3a3a;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ww-ink);
 }
 
-/* Progress ring with the machine icon centered inside */
 body.dashboard-layout .machine-circle-wrapper {
     position: relative;
-    width: 76px;
-    height: 76px;
+    width: 72px;
+    height: 72px;
 }
 
 body.dashboard-layout .machine-circle {
@@ -1529,12 +1395,18 @@ body.dashboard-layout .machine-circle .circle-bg {
     stroke-width: 7;
 }
 
-.machine-circle .circle-fill {
+.dashboard-layout .machine-circle .circle-fill {
     fill: none;
-    stroke: #2a9d8f;
+    stroke: var(--ww-green);
     stroke-width: 7;
     stroke-linecap: round;
-    transition: stroke-dashoffset 1s ease;
+    stroke-dasharray: 283;
+    stroke-dashoffset: 283;
+    transition: stroke-dashoffset 0.5s ease;
+}
+
+body.dashboard-layout .machine-card.is-running .circle-fill {
+    stroke-dashoffset: 70;
 }
 
 body.dashboard-layout .machine-icon {
@@ -1544,184 +1416,49 @@ body.dashboard-layout .machine-icon {
     align-items: center;
     justify-content: center;
     color: #94a3b8;
+    transition: color 0.25s ease;
+}
+
+body.dashboard-layout .machine-card.is-running .machine-icon {
+    color: var(--ww-green);
 }
 
 body.dashboard-layout .machine-badge {
     padding: 4px 12px;
     border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 800;
     text-transform: uppercase;
 }
 
 body.dashboard-layout .machine-badge.idle {
-    background: rgba(100, 116, 139, 0.12);
-    color: #64748b;
+    background: rgba(100, 116, 139, 0.14);
+    color: #475569;
 }
 
-.machine-badge.running {
-    background: #dcfce7;
-    color: #16a34a;
+body.dashboard-layout .machine-badge.running {
+    background: rgba(16, 185, 129, 0.18);
+    color: #047857;
 }
 
-/* Recent items and task checklist */
-body.dashboard-layout .recent-list {
-    padding: 0;
-}
-
-body.dashboard-layout .empty-text {
-    margin: 0;
-    padding: 28px 0;
-    text-align: center;
-    font-size: 14px;
-    color: var(--ww-muted);
-}
-
-.dashboard-layout .task-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.dashboard-layout .task-list li {
-    border-bottom: 1px solid rgba(42, 157, 143, 0.1);
-}
-
-.dashboard-layout .task-list li:last-child {
-    border-bottom: none;
-}
-
-.dashboard-layout .task-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 13px 0;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.dashboard-layout .task-item input {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--ww-primary);
-    cursor: pointer;
-}
-
-.dashboard-layout .task-item input:checked + span {
-    color: var(--ww-muted);
-    text-decoration: line-through;
-}
-
-/* Selected service summary */
-.selected-service {
-    margin-top: 30px;
-}
-
-.selected-service a {
-    color: #2a9d8f;
-    font-weight: bold;
-}
-
-/* Order tracking */
-.tracking-info {
-    margin-bottom: 25px;
-}
-
-.tracking-info p {
-    margin: 6px 0;
-    color: #1e3a3a;
-}
-
-.order-process {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 25px;
-}
-
-.process-step {
-    flex: 1;
-    text-align: center;
-}
-
-.process-circle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 45px;
-    height: 45px;
-    margin: 0 auto 10px;
-    border-radius: 50%;
-    background: rgba(42, 157, 143, 0.15);
-    color: #1e3a3a;
-    font-weight: bold;
-}
-
-.process-step.active .process-circle {
-    background: linear-gradient(135deg, #2a9d8f, #1e7a70);
-    color: #ffffff;
-}
-
-.process-step.completed .process-circle {
-    background: linear-gradient(135deg, #a8e6cf, #7ed9b8);
-    color: #1e3a3a;
-}
-
-.process-line {
-    flex: 1;
-    height: 3px;
-    background: rgba(42, 157, 143, 0.15);
-}
-
-.process-line.completed {
-    background: linear-gradient(90deg, #a8e6cf, #7ed9b8);
-}
-
-.tracking-status {
-    margin-top: 20px;
-    text-align: center;
-    font-weight: bold;
-    color: #5f7a78;
-}
-
-.tracking-placeholder {
-    padding: 25px;
-    text-align: center;
-    color: #5f7a78;
-}
-
-
-/* Services flip cards
-   The front and back faces share one grid cell; the card height follows the
-   square photo plus the text below it. The is-flipped class turns the card.
-   ============================================ */
+/* 14. Services Flip Cards */
 body.dashboard-layout .service-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 24px;
     width: 100%;
-    max-width: 960px;
-    margin: 20px auto 0;
-    padding: 0;
+    max-width: 980px;
+    margin: 0 auto 24px;
 }
 
 body.dashboard-layout .service-card {
     width: 100%;
-    max-width: 100%;
-    height: auto;
-    margin: 0;
-    border: none;
-    background: transparent;
     perspective: 1200px;
-    cursor: default;
 }
 
 .dashboard-layout .service-card-inner {
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr;
     width: 100%;
     height: 100%;
     text-align: center;
@@ -1733,16 +1470,15 @@ body.dashboard-layout .service-card {
     transform: rotateY(180deg);
 }
 
-/* Base styles for both card faces */
 .dashboard-layout .service-card-front,
 .dashboard-layout .service-card-back {
     grid-area: 1 / 1;
     width: 100%;
     height: 100%;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    background: #ffffff;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(42, 157, 143, 0.22);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 12px 28px rgba(16, 68, 62, 0.1);
     overflow: hidden;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
@@ -1753,29 +1489,25 @@ body.dashboard-layout .service-card {
     flex-direction: column;
 }
 
-/* Front and back image logic */
 .dashboard-layout .service-media {
     position: relative;
-    flex-shrink: 0;
     width: 100%;
-    aspect-ratio: 1 / 1 !important;
+    aspect-ratio: 1 / 1;
     overflow: hidden;
     background: rgba(42, 157, 143, 0.1);
 }
 
 body.dashboard-layout .service-media .service-img {
-    display: block;
     width: 100%;
     height: 100%;
-    margin: 0;
-    border: none;
-    border-radius: 0;
     object-fit: cover;
     transition: transform 0.5s ease;
 }
 
-body.dashboard-layout .service-card:hover .service-img {
-    transform: scale(1.08);
+body.dashboard-layout .service-media .service-img-placeholder {
+    object-fit: contain;
+    padding: 24px;
+    background: rgba(230, 243, 239, 0.6);
 }
 
 .dashboard-layout .service-tag {
@@ -1783,9 +1515,8 @@ body.dashboard-layout .service-card:hover .service-img {
     top: 14px;
     left: 14px;
     padding: 5px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.6);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.92);
     color: #0b8a62;
     font-size: 11px;
     font-weight: 800;
@@ -1795,19 +1526,20 @@ body.dashboard-layout .service-card:hover .service-img {
 .dashboard-layout .service-body {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 16px 20px 20px;
+    justify-content: space-between;
+    flex-grow: 1;
+    gap: 12px;
+    padding: 18px 20px 20px;
 }
 
 body.dashboard-layout .service-body h2 {
     margin: 0;
     font-size: 18px;
     font-weight: 800;
-    color: #1e3a3a;
 }
 
 body.dashboard-layout .service-body .price {
-    margin: 0 0 10px;
+    margin: 6px 0 0;
     font-size: 22px;
     font-weight: 800;
     color: var(--ww-primary-dark);
@@ -1819,86 +1551,110 @@ body.dashboard-layout .service-body .price {
     color: var(--ww-muted);
 }
 
-/* Back of the card */
 .dashboard-layout .service-card-back {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    padding: 20px;
-    overflow-y: auto;
-    background: #f8fafc;
+    justify-content: space-between;
+    padding: 22px 20px;
+    background: linear-gradient(160deg, #ffffff 0%, #eef8f6 100%);
     transform: rotateY(180deg);
     gap: 12px;
 }
 
 .dashboard-layout .service-card-back h3 {
-    margin: 0;
+    margin: 0 0 6px;
     font-size: 18px;
-    color: #0f172a;
+    font-weight: 800;
+    color: var(--ww-ink);
 }
 
 .dashboard-layout .service-card-back p {
     margin: 0;
-    font-size: 13px;
-    color: #475569;
-    line-height: 1.4;
+    font-size: 13.5px;
+    color: var(--ww-muted);
+    line-height: 1.5;
 }
 
-.dashboard-layout .service-card-back > div[style*="background: #e0f2fe"] {
-    background: #e0f2fe !important;
-    padding: 10px !important;
-    border-radius: 8px !important;
-    margin-bottom: 0 !important;
-    width: 100% !important;
-    margin-top: auto;
+.dashboard-layout .service-turnaround-box {
+    background: rgba(42, 157, 143, 0.1);
+    border: 1px solid rgba(42, 157, 143, 0.25);
+    padding: 10px 12px;
+    border-radius: 12px;
+    width: 100%;
 }
 
-.dashboard-layout .service-card-back > div[style*="display: flex"] {
-    display: flex !important;
-    gap: 8px !important;
-    width: 100% !important;
-    margin-bottom: 0 !important;
-    margin-top: 0 !important;
+.dashboard-layout .service-turnaround-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: var(--ww-primary-dark);
+    text-transform: uppercase;
+    display: block;
 }
 
-.dashboard-layout .service-card-back .btn-cancel,
-.dashboard-layout .service-card-back .btn-primary,
-.dashboard-layout .service-card-back form button {
-    flex: 1 !important;
-    height: 36px !important;
-    padding: 0 10px !important;
-    font-size: 12px !important;
-    border-radius: 8px !important;
+.dashboard-layout .service-turnaround-val {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ww-ink);
+    margin-top: 2px !important;
+}
+
+.dashboard-layout .service-back-actions {
+    width: 100%;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.dashboard-layout .service-card-back .flip-back-btn {
-    flex: 0 0 auto !important;
+.dashboard-layout .service-action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+}
+
+.dashboard-layout .service-action-row button {
     width: 100% !important;
-    height: 36px !important;
-    margin-top: 5px !important;
-    font-size: 12px !important;
-    border-radius: 8px !important;
 }
 
-/* Responsive rules */
-@media (max-width: 1100px) {
-    body.dashboard-layout .service-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
+/* Settings Page Helpers */
+.dashboard-layout .settings-desc {
+    font-size: 13.5px;
+    color: var(--ww-muted);
+    margin: 0 0 16px;
+    line-height: 1.5;
 }
 
-@media (max-width: 768px) {
-    body.dashboard-layout .service-grid {
-        grid-template-columns: 1fr;
-    }
+.dashboard-layout .settings-subhead {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--ww-muted);
+    margin: 0 0 12px;
 }
 
+.dashboard-layout .sms-preview-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(42, 157, 143, 0.08);
+    border: 1px solid rgba(42, 157, 143, 0.2);
+    font-size: 12.5px;
+    color: var(--ww-ink);
+    margin-top: 14px;
+}
 
-/* Confirmation modal
-   ============================================ */
+.dashboard-layout .sms-preview-text {
+    color: var(--ww-muted);
+    display: block;
+    margin-top: 4px;
+}
+
+.dashboard-layout .no-margin-form {
+    margin: 0 !important;
+}
+
+/* 15. Confirmation & Form Modals */
 body.dashboard-layout .confirm-overlay {
     position: fixed;
     inset: 0;
@@ -1915,110 +1671,84 @@ body.dashboard-layout .confirm-overlay .modal-box {
     width: 100%;
     max-width: 440px;
     border: var(--ww-glass-border);
-    border-radius: 28px;
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 30px 70px -12px rgba(10, 30, 30, 0.4), inset 0 1.5px 0 #ffffff;
-    animation: wwModalIn 0.25s ease;
-}
-
-@keyframes wwModalIn {
-    from {
-        opacity: 0;
-        transform: translateY(12px) scale(0.97);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
+    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 30px 70px -12px rgba(10, 30, 30, 0.4);
 }
 
 body.dashboard-layout .confirm-overlay .modal-header {
     display: flex;
+    align-items: center;
     justify-content: center;
-    padding: 22px 24px;
-    border: none;
+    padding: 18px 24px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.14);
     background: var(--ww-primary-soft);
 }
 
 body.dashboard-layout .confirm-overlay .modal-header h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
     color: var(--ww-primary-dark);
 }
 
 body.dashboard-layout .confirm-overlay .modal-body {
-    padding: 26px 28px 8px;
+    padding: 22px 26px 10px;
+    text-align: left;
+}
+
+body.dashboard-layout .confirm-overlay .modal-body-centered {
     text-align: center;
 }
 
 .dashboard-layout .modal-text {
     margin: 0 0 12px;
-    font-size: 15px;
+    font-size: 14px;
     color: var(--ww-muted);
+}
+
+.dashboard-layout .modal-text-sm {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--ww-muted);
+}
+
+.dashboard-layout .modal-highlight {
+    color: var(--ww-primary-dark);
 }
 
 .dashboard-layout .confirm-detail {
     margin: 0;
     padding: 12px 16px;
     border-radius: 14px;
-    background: rgba(42, 157, 143, 0.08);
-    font-size: 17px;
+    background: rgba(239, 68, 68, 0.1);
+    font-size: 16px;
     font-weight: 800;
-    color: var(--ww-primary-dark);
+    color: #dc2626;
+    text-align: center;
 }
 
 body.dashboard-layout .confirm-overlay .modal-footer {
     display: flex;
     justify-content: center;
     gap: 12px;
-    padding: 20px 28px 26px;
+    padding: 16px 26px 22px;
     border: none;
 }
 
-body.dashboard-layout .btn-cancel,
-body.dashboard-layout .btn-confirm {
+body.dashboard-layout .confirm-overlay .modal-footer button {
     flex: 1;
-    margin: 0;
-    padding: 13px 20px;
-    border-radius: 999px;
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: pointer;
 }
 
-body.dashboard-layout .btn-cancel {
-    border: 1px solid rgba(42, 157, 143, 0.3);
-    background: rgba(255, 255, 255, 0.8);
-    color: var(--ww-muted);
-}
-
-body.dashboard-layout .btn-cancel:hover {
-    background: #ffffff;
-    color: var(--ww-ink);
-}
-
-body.dashboard-layout .btn-confirm {
-    border: none;
-    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
-    color: #ffffff;
-}
-
-
-/* Footer
-   Glass pill pinned to the bottom of the main area
-   ============================================ */
+/* 16. Slim Compact Footer */
 body.dashboard-layout .app-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
     width: 100%;
+    min-height: 44px;
     margin: auto 0 var(--topbar-offset);
-    padding: 12px 24px;
+    padding: 8px 22px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
@@ -2040,96 +1770,41 @@ body.dashboard-layout .app-footer {
     box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
 }
 
-
-/* Responsive rules */
-
-/* Small desktops and landscape tablets */
+/* 17. Responsive Rules */
 @media (max-width: 1280px) {
     .dashboard-layout .bento-4,
-    .dashboard-layout .bento-8 {
+    .dashboard-layout .bento-8,
+    .dashboard-layout .bento-6 {
         grid-column: span 12;
     }
-
-    body.dashboard-layout .analytics-row {
+    body.dashboard-layout .analytics-row,
+    body.dashboard-layout .analytics-grid-2 {
         grid-template-columns: 1fr;
     }
-
-    body.dashboard-layout .machine-grid {
-        grid-template-columns: repeat(4, 1fr);
-    }
 }
 
-/* Services grid: two columns */
-@media (max-width: 1100px) {
-    body.dashboard-layout .service-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-/* Tablets and phones: the sidebar becomes an off-canvas drawer */
 @media (max-width: 1024px) {
     body.dashboard-layout .sidebar {
         transform: translateX(calc(-100% - 24px));
     }
-
     body.dashboard-layout .sidebar.open {
         transform: translateX(0);
     }
-
     body.dashboard-layout .sidebar-toggle {
         display: none;
     }
-
     body.dashboard-layout .main-content {
         margin-left: 0;
-        padding: 0 var(--page-gap);
+        padding: 0 20px;
     }
-
     .dashboard-layout .hamburger-btn {
         display: flex;
     }
-
     body.dashboard-layout .dashboard-cards {
         grid-template-columns: repeat(2, 1fr);
     }
-
-    /* Rounded rectangle replaces the pill shape */
-    body.dashboard-layout .topbar {
-        padding: 12px 20px;
-        border-radius: 24px;
-    }
-
-    /* Compact topbar: clock hidden, New Order shows only its icon, profile shows only the avatar */
-    .dashboard-layout .header-clock {
-        display: none;
-    }
-
-    .dashboard-layout .topbar-right .btn-primary.btn-sm span {
-        display: none;
-    }
-
-    .dashboard-layout .topbar-right .btn-primary.btn-sm {
-        padding: 10px 12px;
-    }
-
-    .dashboard-layout .profile-text,
-    .dashboard-layout .profile-caret {
-        display: none;
-    }
-
-    body.dashboard-layout .profile-btn {
-        padding: 5px;
-    }
 }
 
-/* Services grid: single column */
-@media (max-width: 768px) {
-    body.dashboard-layout .service-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Large phones */
 @media (max-width: 720px) {
     .dashboard-layout .col-3,
     .dashboard-layout .col-4,
@@ -2137,121 +1812,7 @@ body.dashboard-layout .app-footer {
     .dashboard-layout .col-8 {
         grid-column: span 12;
     }
-
-    body.dashboard-layout .analytics-grid-3 {
+    body.dashboard-layout .service-grid {
         grid-template-columns: 1fr;
     }
-
-    body.dashboard-layout .machine-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    body.dashboard-layout .panel,
-    body.dashboard-layout .analytics-panel {
-        padding: 20px;
-        border-radius: 24px;
-    }
-
-    .dashboard-layout .table-search {
-        width: 100%;
-    }
-}
-
-/* Phones */
-@media (max-width: 600px) {
-    .order-process {
-        flex-direction: column;
-    }
-
-    .process-line {
-        flex: none;
-        width: 3px;
-        height: 20px;
-    }
-
-    /* Page buttons fill the width; topbar buttons keep their size */
-    body.dashboard-layout .page .btn-primary,
-    body.dashboard-layout .page .btn-secondary {
-        width: 100%;
-        justify-content: center;
-    }
-}
-
-/* Small phones */
-@media (max-width: 480px) {
-    body.dashboard-layout .dashboard-cards {
-        grid-template-columns: 1fr;
-        gap: 14px;
-    }
-
-    .dashboard-layout .topbar-right {
-        gap: 12px;
-    }
-
-    body.dashboard-layout .app-footer {
-        justify-content: center;
-        border-radius: 24px;
-    }
-}
-
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-    .dashboard-layout .bg-orb,
-    .dashboard-layout .live-dot,
-    .dashboard-layout .notif-dropdown,
-    body.dashboard-layout .confirm-overlay .modal-box {
-        animation: none;
-    }
-
-    body.dashboard-layout .sidebar,
-    body.dashboard-layout .main-content,
-    body.dashboard-layout .btn-primary,
-    body.dashboard-layout .dashboard-card,
-    .dashboard-layout .service-card-inner,
-    body.dashboard-layout .service-img {
-        transition: none;
-    }
-}
-
-/* --- Sidebar --- */
-/* Flat sidebar  */
-body.dashboard-layout .sidebar {
-    border-radius: 0 !important;
-    border-right: 1px solid rgba(42, 157, 143, 0.15);
-}
-
-.dashboard-layout .sidebar-header {
-    padding: 0 16px 0 20px !important; 
-    justify-content: flex-start !important; 
-    gap: 12px;
-}
-
-.dashboard-layout .logo-tile {
-    width: 48px !important;
-    height: 48px !important;
-    padding: 4px !important;
-}
-
-.dashboard-layout .sidebar .logo-name {
-    font-size: 21px !important;
-    letter-spacing: -0.5px;
-}
-
-.dashboard-layout .sidebar-nav a {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 14px; 
-    padding: 12px 16px;
-}
-
-.dashboard-layout .sidebar .sidebar-text {
-    display: inline-block !important;
-}
-
-.dashboard-layout .sidebar-nav .nav-icon {
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
 }
