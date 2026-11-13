@@ -1,14 +1,67 @@
 /* ==========================================================================
-   WASHWISE - AUTHENTICATION FRONTEND CONTROLLER
-   Manages dynamic liveness challenges, consistent Yaw direction checks,
-   post-blink frame stabilization (anti-motion blur), and wizard validation.
+   WASHWISE - AUTHENTICATION, PASSWORD STRENGTH & FACE SCANNER CONTROLLER
+   Handles non-strict password strength feedback, dynamic liveness challenges,
+   Yaw direction checks, and post-blink stabilization.
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
+    // =========================================================================
+    // 0. NON-STRICT PASSWORD STRENGTH INDICATOR (Sign-Up Page)
+    // =========================================================================
+    const regPassword = document.getElementById('regPassword');
+    const pwdStrengthWrap = document.getElementById('pwdStrengthWrap');
+    const pwdBar1 = document.getElementById('pwdBar1');
+    const pwdBar2 = document.getElementById('pwdBar2');
+    const pwdBar3 = document.getElementById('pwdBar3');
+    const pwdStrengthText = document.getElementById('pwdStrengthText');
+
+    if (regPassword && pwdStrengthWrap) {
+        regPassword.addEventListener('input', () => {
+            const val = regPassword.value;
+            if (!val) {
+                pwdStrengthWrap.hidden = true;
+                return;
+            }
+            pwdStrengthWrap.hidden = false;
+
+            // Reset bars
+            pwdBar1.className = 'pwd-bar';
+            pwdBar2.className = 'pwd-bar';
+            pwdBar3.className = 'pwd-bar';
+
+            let score = 0;
+            if (val.length >= 8) score++;
+            if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+            if (/[0-9]/.test(val) || /[^A-Za-z0-9]/.test(val)) score++;
+
+            if (val.length < 8) {
+                pwdBar1.classList.add('weak');
+                pwdStrengthText.textContent = 'Too short (8+ chars)';
+                pwdStrengthText.style.color = '#dc2626';
+            } else if (score === 1) {
+                pwdBar1.classList.add('medium');
+                pwdBar2.classList.add('medium');
+                pwdStrengthText.textContent = 'Fair password';
+                pwdStrengthText.style.color = '#d97706';
+            } else if (score === 2) {
+                pwdBar1.classList.add('medium');
+                pwdBar2.classList.add('medium');
+                pwdStrengthText.textContent = 'Good password';
+                pwdStrengthText.style.color = '#2a9d8f';
+            } else {
+                pwdBar1.classList.add('strong');
+                pwdBar2.classList.add('strong');
+                pwdBar3.classList.add('strong');
+                pwdStrengthText.textContent = 'Strong password';
+                pwdStrengthText.style.color = '#059669';
+            }
+        });
+    }
+
     /**
-     * Captures the current video frame onto a hidden canvas (mirrored horizontally
-     * to match the user's preview) and writes the JPEG Base64 data URL into a hidden input.
+     * Captures the current video frame onto a hidden canvas (mirrored horizontally)
+     * and writes the JPEG Base64 data URL into a hidden input.
      */
     function captureFrame(canvas, videoElement, hiddenInput) {
         if (!videoElement.videoWidth || !videoElement.videoHeight) return false;
@@ -23,43 +76,106 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
+    function setBannerTheme(bannerEl, ovalEl, theme, message) {
+        if (!bannerEl) return;
+        bannerEl.textContent = message;
+
+        const palettes = {
+            info: {
+                bg: 'rgba(42, 157, 143, 0.14)',
+                text: '#1e3a3a',
+                border: 'rgba(42, 157, 143, 0.4)',
+                stroke: 'rgba(42, 157, 143, 0.95)'
+            },
+            warning: {
+                bg: 'rgba(245, 158, 11, 0.16)',
+                text: '#92400e',
+                border: 'rgba(245, 158, 11, 0.45)',
+                stroke: 'rgba(245, 158, 11, 0.95)'
+            },
+            success: {
+                bg: 'rgba(16, 185, 129, 0.18)',
+                text: '#0b7a57',
+                border: 'rgba(16, 185, 129, 0.45)',
+                stroke: 'rgba(16, 185, 129, 0.95)'
+            },
+            danger: {
+                bg: 'rgba(239, 68, 68, 0.15)',
+                text: '#c0392b',
+                border: 'rgba(239, 68, 68, 0.4)',
+                stroke: 'rgba(239, 68, 68, 0.95)'
+            }
+        };
+
+        const active = palettes[theme] || palettes.info;
+        bannerEl.style.backgroundColor = active.bg;
+        bannerEl.style.color = active.text;
+        bannerEl.style.borderColor = active.border;
+
+        if (ovalEl) {
+            ovalEl.setAttribute('stroke', active.stroke);
+        }
+    }
+
     // =========================================================================
-    // 1. LOGIN PAGE LOGIC (RANDOMIZED CHALLENGE-RESPONSE FACE ID)
+    // 1. SIGN IN PAGE LOGIC (POP-UP MODAL + FACE ID CHALLENGE)
     // =========================================================================
     const loginVideo = document.getElementById('loginVideo');
     if (loginVideo) {
+        const loginBioModal = document.getElementById('loginBioModal');
+        const closeLoginModalBtn = document.getElementById('closeLoginModalBtn');
+        const retryLoginScanBtn = document.getElementById('retryLoginScanBtn');
         const loginCanvas = document.getElementById('loginCanvas');
         const faceLoginFrame1 = document.getElementById('faceLoginFrame1');
         const faceLoginFrame2 = document.getElementById('faceLoginFrame2');
         const startLoginCamBtn = document.getElementById('startLoginCamBtn');
-        const captureLoginBtn = document.getElementById('captureLoginBtn');
-        const loginCamWrapper = document.getElementById('loginCamWrapper');
         const loginCamMessage = document.getElementById('loginCamMessage');
+        const loginGuideOval = document.getElementById('loginGuideOval');
+        const loginStepPill1 = document.getElementById('loginStepPill1');
+        const loginStepPill2 = document.getElementById('loginStepPill2');
         const faceLoginForm = document.getElementById('faceLoginForm');
 
+        const closeLoginModal = () => {
+            if (typeof FaceLiveness !== 'undefined') FaceLiveness.stop();
+            if (loginBioModal) {
+                loginBioModal.classList.remove('active');
+                loginBioModal.setAttribute('aria-hidden', 'true');
+            }
+        };
+
         const beginLoginChallenge = () => {
-            startLoginCamBtn.style.display = 'none';
-            if (captureLoginBtn) captureLoginBtn.style.display = 'none';
-            loginCamWrapper.style.display = 'block';
+            if (startLoginCamBtn && startLoginCamBtn.disabled) return;
+
+            if (loginBioModal) {
+                loginBioModal.classList.add('active');
+                loginBioModal.setAttribute('aria-hidden', 'false');
+            }
+            if (retryLoginScanBtn) retryLoginScanBtn.style.display = 'none';
             loginVideo.style.display = 'block';
 
+            if (loginStepPill1) loginStepPill1.className = 'bio-pill active';
+            if (loginStepPill2) loginStepPill2.className = 'bio-pill';
+
             const challenges = [
-                { action: 'LEFT', text: "Step 1: Slowly turn your head to the LEFT." },
-                { action: 'RIGHT', text: "Step 1: Slowly turn your head to the RIGHT." }
+                { action: 'LEFT', text: "Turn your head slowly to the LEFT" },
+                { action: 'RIGHT', text: "Turn your head slowly to the RIGHT" }
             ];
             const currentChallenge = challenges[Math.floor(Math.random() * challenges.length)];
 
-            loginCamMessage.textContent = "Initializing camera...";
-            loginCamMessage.style.color = '#2563eb';
+            setBannerTheme(loginCamMessage, loginGuideOval, 'info', "Starting camera...");
             let step = 1;
-            let blinkCompletedAt = null; // Timestamp for 350ms post-blink stabilization
+            let blinkCompletedAt = null;
 
             FaceLiveness.init(
                 'loginVideo',
                 (status, data) => {
                     if (status === 'NO_FACE') {
-                        loginCamMessage.textContent = "No face detected. Please center your face in the oval.";
-                        loginCamMessage.style.color = '#ef4444';
+                        setBannerTheme(
+                            loginCamMessage,
+                            loginGuideOval,
+                            'danger',
+                            "Place your face inside the oval"
+                        );
                         return;
                     }
 
@@ -67,10 +183,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         const { ear, yaw, blinkCount } = data;
 
                         if (step === 1) {
-                            loginCamMessage.textContent = currentChallenge.text;
-                            loginCamMessage.style.color = '#2563eb';
+                            setBannerTheme(loginCamMessage, loginGuideOval, 'info', currentChallenge.text);
 
-                            // Standardized Yaw thresholds: Physical LEFT > 1.30, Physical RIGHT < 0.70
                             const turnedLeft = (currentChallenge.action === 'LEFT' && yaw > 1.30);
                             const turnedRight = (currentChallenge.action === 'RIGHT' && yaw < 0.70);
 
@@ -78,36 +192,54 @@ document.addEventListener("DOMContentLoaded", () => {
                                 if (captureFrame(loginCanvas, loginVideo, faceLoginFrame1)) {
                                     FaceLiveness.resetBlinks();
                                     step = 2;
+                                    if (loginStepPill1) loginStepPill1.className = 'bio-pill done';
+                                    if (loginStepPill2) loginStepPill2.className = 'bio-pill active';
                                 }
                             }
                         } else if (step === 2) {
-                            // Only count blinks when the user has returned their head toward the center
                             if (yaw <= 0.75 || yaw >= 1.25) {
-                                loginCamMessage.textContent = "Step 2: Now face STRAIGHT at the camera.";
-                                loginCamMessage.style.color = '#f59e0b';
+                                setBannerTheme(
+                                    loginCamMessage,
+                                    loginGuideOval,
+                                    'warning',
+                                    "Now look straight at the camera"
+                                );
                                 blinkCompletedAt = null;
                                 return;
                             }
 
                             if (blinkCount < 2) {
                                 const remainingBlinks = Math.max(0, 2 - blinkCount);
-                                loginCamMessage.textContent = `Step 2: Keep looking straight and BLINK TWICE (${remainingBlinks} left).`;
-                                loginCamMessage.style.color = '#f59e0b';
+                                setBannerTheme(
+                                    loginCamMessage,
+                                    loginGuideOval,
+                                    'warning',
+                                    remainingBlinks === 2
+                                        ? "Look straight and blink twice"
+                                        : "Great! Blink one more time"
+                                );
                             } else {
-                                // Wait 350ms after the 2nd blink with eyes fully open (ear > 0.29)
-                                // so motion blur disappears and eyelids are completely open
                                 if (!blinkCompletedAt) {
                                     blinkCompletedAt = performance.now();
                                 }
-                                loginCamMessage.textContent = "Hold still... Capturing clear scan...";
-                                loginCamMessage.style.color = '#10b981';
+                                setBannerTheme(
+                                    loginCamMessage,
+                                    loginGuideOval,
+                                    'success',
+                                    "Hold still..."
+                                );
 
                                 if (performance.now() - blinkCompletedAt >= 350 && ear > 0.29) {
                                     if (captureFrame(loginCanvas, loginVideo, faceLoginFrame2)) {
-                                        step = 3; // Lock state to prevent duplicate submissions
-                                        loginCamMessage.textContent = "Scan Complete! Authenticating...";
+                                        step = 3;
+                                        if (loginStepPill2) loginStepPill2.className = 'bio-pill done';
+                                        setBannerTheme(
+                                            loginCamMessage,
+                                            loginGuideOval,
+                                            'success',
+                                            "Done! Signing you in..."
+                                        );
                                         FaceLiveness.stop();
-                                        loginVideo.style.display = 'none';
 
                                         setTimeout(() => {
                                             faceLoginForm.submit();
@@ -119,22 +251,30 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 },
                 (errorMsg) => {
-                    loginCamMessage.textContent = errorMsg;
-                    loginCamMessage.style.color = '#ef4444';
-                    startLoginCamBtn.style.display = 'block';
-                    startLoginCamBtn.textContent = "Retry Face ID";
+                    setBannerTheme(loginCamMessage, loginGuideOval, 'danger', errorMsg);
+                    if (retryLoginScanBtn) retryLoginScanBtn.style.display = 'inline-flex';
                 }
             );
         };
 
-        startLoginCamBtn.addEventListener('click', beginLoginChallenge);
-        if (captureLoginBtn) {
-            captureLoginBtn.addEventListener('click', beginLoginChallenge);
+        if (startLoginCamBtn) startLoginCamBtn.addEventListener('click', beginLoginChallenge);
+        if (retryLoginScanBtn) retryLoginScanBtn.addEventListener('click', beginLoginChallenge);
+        if (closeLoginModalBtn) closeLoginModalBtn.addEventListener('click', closeLoginModal);
+
+        if (loginBioModal) {
+            loginBioModal.addEventListener('click', (e) => {
+                if (e.target === loginBioModal) closeLoginModal();
+            });
         }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && loginBioModal && loginBioModal.classList.contains('active')) {
+                closeLoginModal();
+            }
+        });
     }
 
     // =========================================================================
-    // 2. REGISTER PAGE LOGIC (2-STEP WIZARD & 3-ANGLE E-KYC SCAN)
+    // 2. SIGN UP PAGE LOGIC (POP-UP 3-STEP FACE SCANNER & WIZARD)
     // =========================================================================
     const step1 = document.getElementById('step1');
     if (step1) {
@@ -146,6 +286,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const registerBtn = document.getElementById('registerBtn');
         const registerForm = document.getElementById('registerForm');
 
+        const registerBioModal = document.getElementById('registerBioModal');
+        const closeRegModalBtn = document.getElementById('closeRegModalBtn');
+        const scanStatusCard = document.getElementById('scanStatusCard');
+        const scanStatusText = document.getElementById('scanStatusText');
+        const regStepPill1 = document.getElementById('regStepPill1');
+        const regStepPill2 = document.getElementById('regStepPill2');
+        const regStepPill3 = document.getElementById('regStepPill3');
+
         const video = document.getElementById('videoFeed');
         const canvas = document.getElementById('canvas');
         const startCameraBtn = document.getElementById('startCameraBtn');
@@ -154,6 +302,24 @@ document.addEventListener("DOMContentLoaded", () => {
         const faceFront = document.getElementById('faceFront');
         const faceRight = document.getElementById('faceRight');
         const faceLeft = document.getElementById('faceLeft');
+
+        const closeRegisterModal = () => {
+            if (typeof FaceLiveness !== 'undefined') FaceLiveness.stop();
+            if (registerBioModal) {
+                registerBioModal.classList.remove('active');
+                registerBioModal.setAttribute('aria-hidden', 'true');
+            }
+        };
+
+        const updateRegPills = (activeIndex) => {
+            const pills = [regStepPill1, regStepPill2, regStepPill3];
+            pills.forEach((pill, idx) => {
+                if (!pill) return;
+                if (idx < activeIndex) pill.className = 'bio-pill done';
+                else if (idx === activeIndex) pill.className = 'bio-pill active';
+                else pill.className = 'bio-pill';
+            });
+        };
 
         nextBtn.addEventListener('click', () => {
             const inputs = step1.querySelectorAll('input[required], select[required]');
@@ -173,37 +339,56 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         backBtn.addEventListener('click', () => {
-            if (typeof FaceLiveness !== 'undefined') FaceLiveness.stop();
-            startCameraBtn.style.display = 'block';
-            startCameraBtn.textContent = "Restart Biometric Scan";
+            closeRegisterModal();
             step2.classList.remove('active');
             step1.classList.add('active');
             dot2.classList.remove('active');
             dot1.classList.add('active');
         });
 
-        // Guard against form submission if all 3 angles have not been captured yet
+        if (closeRegModalBtn) {
+            closeRegModalBtn.addEventListener('click', closeRegisterModal);
+        }
+        if (registerBioModal) {
+            registerBioModal.addEventListener('click', (e) => {
+                if (e.target === registerBioModal) closeRegisterModal();
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && registerBioModal && registerBioModal.classList.contains('active')) {
+                closeRegisterModal();
+            }
+        });
+
         if (registerForm) {
             registerForm.addEventListener('submit', (e) => {
                 if (!faceFront.value || !faceRight.value || !faceLeft.value) {
                     e.preventDefault();
-                    scanInstruction.textContent = "Please complete the 3-angle biometric face scan before submitting.";
-                    scanInstruction.style.color = '#ef4444';
+                    if (scanStatusText) {
+                        scanStatusText.textContent = "Please finish the face scan first!";
+                        scanStatusText.style.color = '#c0392b';
+                    }
                 }
             });
         }
 
         startCameraBtn.addEventListener('click', () => {
-            startCameraBtn.style.display = 'none';
+            if (registerBioModal) {
+                registerBioModal.classList.add('active');
+                registerBioModal.setAttribute('aria-hidden', 'false');
+            }
             video.style.display = 'block';
 
             faceFront.value = '';
             faceRight.value = '';
             faceLeft.value = '';
+            if (scanStatusCard) scanStatusCard.classList.remove('verified');
+            if (scanStatusText) {
+                scanStatusText.textContent = "Scanning your face (0/3 completed)";
+                scanStatusText.style.color = '#1e3a3a';
+            }
             if (registerBtn) {
                 registerBtn.disabled = true;
-                registerBtn.style.opacity = '0.5';
-                registerBtn.style.pointerEvents = 'none';
             }
 
             const sequences = [
@@ -217,43 +402,59 @@ document.addEventListener("DOMContentLoaded", () => {
             let frontBlinkDoneAt = null;
 
             const getInstruction = (state) => {
-                if (state === 'FRONT') return "Look STRAIGHT at the camera and BLINK.";
-                if (state === 'RIGHT') return "Slowly turn your head to the RIGHT.";
-                if (state === 'LEFT') return "Slowly turn your head to the LEFT.";
+                if (state === 'FRONT') return "Look straight at the camera and blink";
+                if (state === 'RIGHT') return "Turn your head slowly to the RIGHT";
+                if (state === 'LEFT') return "Turn your head slowly to the LEFT";
             };
 
-            scanInstruction.textContent = `Step 1 of 3: ${getInstruction(currentScanState)}`;
-            scanInstruction.style.color = '#2563eb';
-            faceGuideOval.setAttribute('stroke', 'rgba(37, 99, 235, 0.8)');
+            updateRegPills(0);
+            setBannerTheme(
+                scanInstruction,
+                faceGuideOval,
+                'info',
+                getInstruction(currentScanState)
+            );
 
             FaceLiveness.init(
                 'videoFeed',
                 (status, data) => {
                     if (status === 'NO_FACE') {
-                        scanInstruction.textContent = "Face lost! Please align your face inside the oval guide.";
-                        scanInstruction.style.color = '#ef4444';
+                        setBannerTheme(
+                            scanInstruction,
+                            faceGuideOval,
+                            'danger',
+                            "Place your face inside the oval"
+                        );
                         return;
                     }
 
                     if (status === 'TRACKING') {
                         const { ear, yaw, blinkCount } = data;
-                        scanInstruction.textContent = `Step ${currentStepIndex + 1} of 3: ${getInstruction(currentScanState)}`;
-                        scanInstruction.style.color = '#2563eb';
+                        setBannerTheme(
+                            scanInstruction,
+                            faceGuideOval,
+                            'info',
+                            getInstruction(currentScanState)
+                        );
 
                         if (currentScanState === 'FRONT') {
                             if (blinkCount >= 1 && yaw > 0.75 && yaw < 1.25) {
                                 if (!frontBlinkDoneAt) {
                                     frontBlinkDoneAt = performance.now();
                                 }
-                                scanInstruction.textContent = "Hold still... Capturing front angle...";
-                                scanInstruction.style.color = '#10b981';
+                                setBannerTheme(
+                                    scanInstruction,
+                                    faceGuideOval,
+                                    'success',
+                                    "Hold still..."
+                                );
 
-                                // Wait 300ms after blinking with eyes open (ear > 0.29) for a crisp frontal template
                                 if (performance.now() - frontBlinkDoneAt >= 300 && ear > 0.29) {
                                     if (captureFrame(canvas, video, faceFront)) {
                                         currentStepIndex++;
                                         frontBlinkDoneAt = null;
                                         FaceLiveness.resetBlinks();
+                                        updateRegPills(currentStepIndex);
                                     }
                                 }
                             }
@@ -261,40 +462,54 @@ document.addEventListener("DOMContentLoaded", () => {
                             if (captureFrame(canvas, video, faceLeft)) {
                                 currentStepIndex++;
                                 FaceLiveness.resetBlinks();
+                                updateRegPills(currentStepIndex);
                             }
                         } else if (currentScanState === 'RIGHT' && yaw < 0.70) {
                             if (captureFrame(canvas, video, faceRight)) {
                                 currentStepIndex++;
                                 FaceLiveness.resetBlinks();
+                                updateRegPills(currentStepIndex);
                             }
                         }
 
                         if (currentStepIndex >= randomSequence.length) {
-                            scanInstruction.textContent = "Scan Complete! Please upload your Valid ID and submit.";
-                            scanInstruction.style.color = '#10b981';
-                            faceGuideOval.setAttribute('stroke', '#10b981');
+                            setBannerTheme(
+                                scanInstruction,
+                                faceGuideOval,
+                                'success',
+                                "Face scan complete!"
+                            );
                             FaceLiveness.stop();
-                            video.style.display = 'none';
+
+                            if (scanStatusCard) scanStatusCard.classList.add('verified');
+                            if (scanStatusText) {
+                                scanStatusText.textContent = "✓ Face scan complete!";
+                                scanStatusText.style.color = '#0b7a57';
+                            }
+                            startCameraBtn.textContent = "Scan Face Again";
 
                             if (registerBtn) {
                                 registerBtn.disabled = false;
-                                registerBtn.style.opacity = '1';
-                                registerBtn.style.pointerEvents = 'auto';
                             }
+
+                            setTimeout(() => {
+                                closeRegisterModal();
+                            }, 600);
                         } else if (currentScanState !== randomSequence[currentStepIndex]) {
                             currentScanState = randomSequence[currentStepIndex];
                             frontBlinkDoneAt = null;
                             FaceLiveness.resetBlinks();
-                            scanInstruction.textContent = `Step ${currentStepIndex + 1} of 3: ${getInstruction(currentScanState)}`;
-                            scanInstruction.style.color = '#2563eb';
+                            setBannerTheme(
+                                scanInstruction,
+                                faceGuideOval,
+                                'info',
+                                getInstruction(currentScanState)
+                            );
                         }
                     }
                 },
                 (errorMsg) => {
-                    scanInstruction.textContent = errorMsg;
-                    scanInstruction.style.color = '#ef4444';
-                    startCameraBtn.style.display = 'block';
-                    startCameraBtn.textContent = "Retry Scan";
+                    setBannerTheme(scanInstruction, faceGuideOval, 'danger', errorMsg);
                 }
             );
         });

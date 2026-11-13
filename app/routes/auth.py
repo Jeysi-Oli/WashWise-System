@@ -1,8 +1,9 @@
 """
 ==============================================================================
 MODULE: app/routes/auth.py
-DESCRIPTION: Authentication & Registration (Manual e-KYC with Audit Logging,
-             Multi-Angle Liveness Verification, and 1:N Euclidean Matching).
+DESCRIPTION: Authentication & Registration routes with 3-Attempt Biometric
+             and Password Rate Limiting, Smart Google Middle-Name Parsing,
+             Multi-Angle Liveness Verification, and Audit Logging.
 ==============================================================================
 """
 
@@ -21,6 +22,8 @@ from flask_mail import Message
 from itsdangerous import URLSafeTimedSerializer
 import mysql.connector
 import os
+import re
+import time
 import uuid
 import json
 import numpy as np
@@ -35,16 +38,26 @@ DUPLICATE_TOLERANCE = 0.50     # Strict check to prevent duplicate account regis
 LOGIN_MATCH_TOLERANCE = 0.54   # Optimal indoor webcam threshold paired with Global Minimum Distance
 ANGLE_MATCH_TOLERANCE = 0.62   # Verifies Front, Left, and Right frames belong to the same person
 
+# Rate-Limiting Constants (3-Attempt Security Policy)
+MAX_FACE_ATTEMPTS = 3
+FACE_LOCKOUT_SECONDS = 180     # 3-minute lockout after 3 failed Face ID scans
+MAX_PASSWORD_ATTEMPTS = 3
+PASSWORD_LOCKOUT_SECONDS = 60  # 1-minute cooldown after 3 failed password attempts
+
 ALLOWED_ID_EXTENSIONS = {'.jpg', '.jpeg', '.png'}
 
 
 def _start_session(user):
-    """Initializes an authenticated user session."""
+    """Initializes an authenticated user session and clears failed login counters."""
     session.permanent = True
     session['user_id'] = user['user_id']
     session['first_name'] = user['first_name']
     session['last_name'] = user['last_name']
     session['role'] = user['role']
+
+    # Reset security lockout counters upon successful authentication
+    for key in ('face_failed_attempts', 'face_lockout_until', 'pwd_failed_attempts', 'pwd_lockout_until'):
+        session.pop(key, None)
 
 
 def _record_login(user_id):
@@ -54,7 +67,7 @@ def _record_login(user_id):
 
 
 def _log_audit(action, status="failed", details=""):
-    """Records failed and successful biometric/security events in the audit_log table."""
+    """Records failed and successful security events in the audit_log table."""
     ip = request.remote_addr
     ua = request.user_agent.string[:255] if request.user_agent.string else None
 
@@ -68,8 +81,34 @@ def _log_audit(action, status="failed", details=""):
         print(f"[AUDIT LOG ERROR] {e}")
 
 
+def _split_google_name(given_name, family_name):
+    """
+    Separates middle initials or middle names that Google OAuth bundles into
+    `family_name` (e.g., 'M. Oli' -> middle='M.', last='Oli') or `given_name`
+    (e.g., 'John Clarence M.' -> first='John Clarence', middle='M.').
+    """
+    first = (given_name or '').strip()
+    middle = ''
+    last = (family_name or '').strip()
+
+    # Case 1: family_name starts with a middle initial (e.g., "M. Oli" or "M Oli")
+    match_last = re.match(r'^([A-Za-z]{1,2}\.?)\s+(.+)$', last)
+    if match_last:
+        middle = match_last.group(1)
+        last = match_last.group(2).strip()
+        return first, middle, last
+
+    # Case 2: given_name ends with a middle initial (e.g., "John Clarence M.")
+    match_first = re.match(r'^(.+?)\s+([A-Za-z]{1,2}\.?)$', first)
+    if match_first:
+        first = match_first.group(1).strip()
+        middle = match_first.group(2)
+
+    return first, middle, last
+
+
 # ==============================================================================
-# REGISTRATION & E-KYC
+# SIGN UP (REGISTRATION & FACE/ID VERIFICATION)
 # ==============================================================================
 
 @bp.route('/register', methods=['GET', 'POST'])
@@ -80,24 +119,25 @@ def register():
         is_open = res['setting_value'] == 'true' if res else False
 
     if not is_open and request.method == 'GET':
-        flash("Registration is currently closed.", "error")
+        flash("Sign up is currently closed. Please contact the shop owner.", "error")
         return redirect(url_for('auth.login'))
 
     if request.method == 'GET' and request.args.get('from_google') != '1':
-        for key in ('google_email', 'google_fname', 'google_lname', 'google_id'):
+        for key in ('google_email', 'google_fname', 'google_mname', 'google_lname', 'google_id', 'google_uname'):
             session.pop(key, None)
     is_google_flow = 'google_email' in session
 
     if request.method == 'POST':
         if not is_open:
-            flash("Registration is closed.", "error")
+            flash("Sign up is currently closed.", "error")
             return redirect(url_for('auth.login'))
 
         first_name = request.form.get('first_name', '').strip()
+        middle_name = request.form.get('middle_name', '').strip() or None
         last_name = request.form.get('last_name', '').strip()
         username = request.form.get('username', '').strip()
         requested_role = request.form.get('role', 'Staff').strip()
-        if requested_role not in ('Staff', 'Owner'):
+        if requested_role not in ('Owner', 'Staff'):
             requested_role = 'Staff'
 
         if is_google_flow:
@@ -114,102 +154,97 @@ def register():
             password = request.form.get('password', '').strip()
 
         if not (first_name and last_name and username):
-            flash("First name, last name, and username are required.", "error")
-            return redirect(url_for('auth.register'))
+            flash("Please fill in your first name, last name, and username.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
         if not is_google_flow and (not email or not password or len(password) < 8):
-            flash("Valid email and password (min 8 chars) are required.", "error")
+            flash("Please enter a valid email and a password with at least 8 characters.", "error")
             return redirect(url_for('auth.register'))
 
-        # --- E-KYC PAYLOAD VALIDATION ---
+        # --- FACE & ID INPUT VALIDATION ---
         front_b64 = request.form.get('face_image_front')
         right_b64 = request.form.get('face_image_right')
         left_b64 = request.form.get('face_image_left')
         id_file = request.files.get('id_image')
 
         if not front_b64 or not right_b64 or not left_b64:
-            flash("Biometric scan incomplete. Please complete all 3 angles.", "error")
-            return redirect(url_for('auth.register'))
+            flash("Please finish the face scan before submitting.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # Validate the ID file presence and extension BEFORE decoding images into RAM
         if not id_file or id_file.filename == '':
-            flash("Valid ID is required.", "error")
-            return redirect(url_for('auth.register'))
+            flash("Please upload a photo of your valid ID.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
         file_ext = os.path.splitext(id_file.filename)[1].lower()
         if file_ext not in ALLOWED_ID_EXTENSIONS:
-            flash("Invalid ID format. Please upload a JPG or PNG image.", "error")
-            return redirect(url_for('auth.register'))
+            flash("Unsupported file format. Please upload your ID as a JPG or PNG image.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # Decode the 3 webcam frames
         img_front = base64_to_image(front_b64)
         img_right = base64_to_image(right_b64)
         img_left = base64_to_image(left_b64)
 
         if img_front is None or img_right is None or img_left is None:
-            flash("Invalid webcam image data received.", "error")
-            return redirect(url_for('auth.register'))
+            flash("We couldn't read the camera scan. Please try scanning your face again.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # 1. Multi-Angle Liveness Check (Verify physical motion in both head turns)
+        # 1. Multi-Angle Liveness Check
         liveness_right = check_liveness(img_front, img_right, threshold=500)
         liveness_left = check_liveness(img_front, img_left, threshold=500)
 
         if not (liveness_right and liveness_left):
             del img_front, img_right, img_left
             _log_audit("Registration Failed", details="Spoofing detected (Insufficient multi-angle head movement).")
-            flash("Spoofing detected! Insufficient head movement across scan angles.", "error")
-            return redirect(url_for('auth.register'))
+            flash("Face scan failed. Please move your head slowly as instructed.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # Extract 128-D encodings from all 3 angles and immediately free the OpenCV matrices
         enc_front = get_face_encoding(img_front)
         enc_right = get_face_encoding(img_right)
         enc_left = get_face_encoding(img_left)
         del img_front, img_right, img_left
 
         if enc_front is None or enc_right is None or enc_left is None:
-            flash("Could not detect a clear face in all 3 angles. Please re-scan in good lighting.", "error")
-            return redirect(url_for('auth.register'))
+            flash("We couldn't see your face clearly in all 3 steps. Please scan again in good lighting.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # Verify that the Front, Right, and Left frames belong to the exact same person
         angle_matches = face_recognition.compare_faces(
             [enc_right, enc_left], enc_front, tolerance=ANGLE_MATCH_TOLERANCE
         )
         if not all(angle_matches):
             _log_audit("Registration Failed", details="Face inconsistency detected across the 3 scan angles.")
-            flash("Biometric verification failed: The 3 scan angles did not match the same person.", "error")
-            return redirect(url_for('auth.register'))
+            flash("Face scan unclear. Please make sure only your face is in front of the camera.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # 2. ID Verification (Match Live Frontal Face against Uploaded Valid ID)
+        # 2. ID Verification
         id_img_stream = id_file.read()
         if not id_img_stream:
-            flash("Uploaded ID file is empty.", "error")
-            return redirect(url_for('auth.register'))
+            flash("The uploaded ID file is empty. Please choose another image.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
         np_id = np.frombuffer(id_img_stream, np.uint8)
         id_img = cv2.imdecode(np_id, cv2.IMREAD_COLOR)
         del np_id
 
         if id_img is None:
-            flash("Could not read the uploaded ID image. Please upload a valid JPG or PNG.", "error")
-            return redirect(url_for('auth.register'))
+            flash("We couldn't open the ID image. Please upload a valid JPG or PNG file.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
         id_encoding = get_face_encoding(id_img)
-        del id_img  # Free ID matrix from RAM immediately
+        del id_img
 
         if id_encoding is None:
-            flash("No clear face detected on the uploaded Valid ID.", "error")
-            return redirect(url_for('auth.register'))
+            flash("We couldn't detect a clear face on your ID. Please upload a clearer photo of your ID.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
         id_distance = face_recognition.face_distance([id_encoding], enc_front)[0]
-        print(f"[REGISTER DEBUG] Username: {username} | ID Match Distance: {id_distance:.4f} (Max Allowed: {ID_MATCH_TOLERANCE})")
         if id_distance > ID_MATCH_TOLERANCE:
             _log_audit(
                 "Registration Failed",
                 details=f"ID Mismatch for username: {username} (dist={id_distance:.3f})"
             )
-            flash("Identity mismatch! The face on the ID does not match your live scan.", "error")
-            return redirect(url_for('auth.register'))
+            flash("The face on your ID doesn't match your camera scan. Please use a clearer ID photo.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # 3. Duplicate Face Check (Prevent one person from registering multiple accounts)
+        # 3. Duplicate Face Check
         with get_db_cursor() as cursor:
             cursor.execute("SELECT face_encoding FROM users WHERE face_encoding IS NOT NULL")
             existing_users = cursor.fetchall()
@@ -220,19 +255,19 @@ def register():
                 dup_dist = face_recognition.face_distance([stored_enc], enc_front)[0]
                 if dup_dist <= DUPLICATE_TOLERANCE:
                     _log_audit("Registration Failed", details=f"Duplicate face detected (dist={dup_dist:.3f}).")
-                    flash("This face is already registered to another account.", "error")
-                    return redirect(url_for('auth.register'))
+                    flash("This face is already linked to an existing account. Please sign in instead.", "error")
+                    return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
             except Exception as e:
                 print(f"[DUP CHECK ERROR] {e}")
                 continue
 
-        # 4. Encrypt Biometric Template & Save ID Image Safely
+        # 4. Encrypt Biometric Template & Save ID Image
         try:
             encrypted_face = encrypt_encoding(enc_front)
         except Exception as e:
             print(f"[ENCRYPTION ERROR] {e}")
-            flash("Internal security configuration error. Please contact the administrator.", "error")
-            return redirect(url_for('auth.register'))
+            flash("Something went wrong while saving your scan. Please try again.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
         hashed_password = generate_password_hash(password) if password else None
 
@@ -245,7 +280,7 @@ def register():
         id_file.save(file_path)
         db_id_path = f"uploads/ids/{unique_filename}"
 
-        # 5. Role & Approval Logic (First registered user becomes active Owner)
+        # 5. Role & Approval Logic (First registered user becomes active Main Owner)
         with get_db_cursor() as cursor:
             cursor.execute("SELECT COUNT(*) AS cnt FROM users")
             user_count = cursor.fetchone()['cnt']
@@ -259,31 +294,31 @@ def register():
             with get_db_cursor(commit=True) as cursor:
                 cursor.execute("""
                     INSERT INTO users
-                    (first_name, last_name, email, username, password, role,
-                     auth_provider, google_id, email_verified, face_encoding,
-                     id_image_path, is_active)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    (first_name, middle_name, last_name, email, username, password, role,
+                     auth_provider, google_id, email_verified, email_verified_at,
+                     face_encoding, id_image_path, is_active)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                            CASE WHEN %s THEN NOW() ELSE NULL END, %s, %s, %s)
                 """, (
-                    first_name, last_name, email, username, hashed_password, final_role,
-                    auth_provider, google_id, email_verified, encrypted_face,
-                    db_id_path, is_active
+                    first_name, middle_name, last_name, email, username, hashed_password, final_role,
+                    auth_provider, google_id, email_verified, email_verified,
+                    encrypted_face, db_id_path, is_active
                 ))
 
             if is_google_flow:
-                for key in ('google_email', 'google_fname', 'google_lname', 'google_id'):
+                for key in ('google_email', 'google_fname', 'google_mname', 'google_lname', 'google_id', 'google_uname'):
                     session.pop(key, None)
 
             _log_audit("Registration Success", status="success", details=f"User {username} registered as {final_role}.")
 
             if is_active:
-                flash(f"Registration successful! You are registered as {final_role}.", "success")
+                flash(f"Account created! You can now sign in as {final_role}.", "success")
             else:
-                flash("Registration submitted! Your account is pending Owner approval.", "success")
+                flash("Account submitted! Please wait for the Owner to approve your account.", "success")
 
             return redirect(url_for('auth.login'))
 
         except mysql.connector.Error as e:
-            # Remove saved ID image if DB insertion fails (e.g., duplicate username/email)
             if os.path.exists(file_path):
                 try:
                     os.remove(file_path)
@@ -291,75 +326,105 @@ def register():
                     pass
 
             if e.errno == 1062:
-                flash("Username or email already registered.", "error")
+                flash("That username or email is already taken. Please try another one.", "error")
             else:
                 print(f"[DB ERROR] {e}")
-                flash("Server error. Please try again.", "error")
-            return redirect(url_for('auth.register'))
+                flash("Something went wrong on our end. Please try again.", "error")
+            return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
     return render_template(
         'auth/register.html',
         prefill={
             'is_google': is_google_flow,
             'first_name': session.get('google_fname', ''),
+            'middle_name': session.get('google_mname', ''),
             'last_name': session.get('google_lname', ''),
             'email': session.get('google_email', ''),
+            'username': session.get('google_uname', '')
         }
     )
 
 
 # ==============================================================================
-# LOGIN (STANDARD CREDENTIALS & 1:N BIOMETRIC FACE ID)
+# SIGN IN (PASSWORD & FACE ID WITH 3-ATTEMPT RATE LIMITING)
 # ==============================================================================
+
+def _register_failed_face_attempt(reason_detail, user_message):
+    """Increments the failed Face ID counter and triggers a 3-minute lockout on attempt #3."""
+    attempts = int(session.get('face_failed_attempts', 0)) + 1
+    session['face_failed_attempts'] = attempts
+
+    if attempts >= MAX_FACE_ATTEMPTS:
+        session['face_lockout_until'] = time.time() + FACE_LOCKOUT_SECONDS
+        _log_audit("Face Login Lockout", details=f"3 failed Face ID attempts ({reason_detail}). Locked for 3 mins.")
+        flash("Face ID is temporarily locked after 3 failed attempts. Please sign in with your password or wait 3 minutes.", "error")
+    else:
+        remaining = MAX_FACE_ATTEMPTS - attempts
+        _log_audit("Face Login Failed", details=f"{reason_detail} (Attempt {attempts}/{MAX_FACE_ATTEMPTS})")
+        flash(f"{user_message} ({remaining} {'attempt' if remaining == 1 else 'attempts'} left)", "error")
+
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
+    now_ts = time.time()
+
     if request.method == 'POST':
-        # --- 1. FACIAL BIOMETRIC LOGIN ---
-        face_img_1 = request.form.get('face_image_login_1')  # Step 1: Head Turn Frame
-        face_img_2 = request.form.get('face_image_login_2')  # Step 2: Frontal Post-Blink Frame
+        # --- 1. FACE ID SIGN IN (WITH 3-ATTEMPT LOCKOUT CHECK) ---
+        face_img_1 = request.form.get('face_image_login_1')
+        face_img_2 = request.form.get('face_image_login_2')
 
         if face_img_1 and face_img_2:
+            face_lockout_until = float(session.get('face_lockout_until', 0))
+            if now_ts < face_lockout_until:
+                wait_secs = int(face_lockout_until - now_ts)
+                mins, secs = divmod(wait_secs, 60)
+                time_str = f"{mins}m {secs}s" if mins > 0 else f"{secs}s"
+                flash(f"Face ID is locked due to 3 failed attempts. Try again in {time_str} or use your password.", "error")
+                return redirect(url_for('auth.login'))
+            elif face_lockout_until > 0:
+                # Lockout period has expired; reset counter
+                session.pop('face_lockout_until', None)
+                session.pop('face_failed_attempts', None)
+
             img1 = base64_to_image(face_img_1)
             img2 = base64_to_image(face_img_2)
 
             if img1 is None or img2 is None:
-                flash("Invalid image data received from camera.", "error")
+                flash("We couldn't read the camera scan. Please try again.", "error")
                 return redirect(url_for('auth.login'))
 
-            # Check motion between Step 1 (turned head) and Step 2 (centered head)
             if not check_liveness(img1, img2, threshold=400):
                 del img1, img2
-                _log_audit("Face Login Failed", details="Spoofing detected (Static image or insufficient motion).")
-                flash("Spoofing detected! Please complete the head turn and blink challenge.", "error")
+                _register_failed_face_attempt(
+                    "Spoofing detected (Static image or insufficient motion)",
+                    "Face scan failed. Please turn your head and blink when asked."
+                )
                 return redirect(url_for('auth.login'))
 
-            # Extract encodings from BOTH frames and release OpenCV images from memory
             enc_turn = get_face_encoding(img1)
             enc_frontal = get_face_encoding(img2)
             del img1, img2
 
-            # CRITICAL: Use enc_frontal (img2) for database matching because dlib is most accurate on frontal faces
             if enc_frontal is None:
-                flash("No clear frontal face detected. Please align your face inside the oval guide.", "error")
+                _register_failed_face_attempt(
+                    "No clear frontal face detected",
+                    "We couldn't see your face clearly. Keep your face inside the oval."
+                )
                 return redirect(url_for('auth.login'))
 
-            # Verify that the person in Step 1 (turn frame) is the same person in Step 2 (frontal frame)
             if enc_turn is not None:
                 turn_dist = face_recognition.face_distance([enc_turn], enc_frontal)[0]
-                print(f"[FACE LOGIN DEBUG] Step 1 vs Step 2 Consistency Distance: {turn_dist:.4f}")
                 if turn_dist > ANGLE_MATCH_TOLERANCE:
-                    _log_audit("Face Login Failed", details="Frame swap detected between Step 1 and Step 2.")
-                    flash("Biometric verification failed: Inconsistent face across scan steps.", "error")
+                    _register_failed_face_attempt(
+                        "Frame swap detected between Step 1 and Step 2",
+                        "Face scan interrupted. Please keep your face steady in the frame."
+                    )
                     return redirect(url_for('auth.login'))
 
             with get_db_cursor() as cursor:
                 cursor.execute("SELECT * FROM users WHERE face_encoding IS NOT NULL")
                 users = cursor.fetchall()
 
-            print(f"[FACE LOGIN DEBUG] Comparing scan against {len(users)} registered user(s)...")
-
-            # 1:N Identification: Find the user with the GLOBAL MINIMUM Euclidean distance
             best_match_user = None
             lowest_distance = 1.0
 
@@ -367,7 +432,6 @@ def login():
                 try:
                     stored_enc = decrypt_encoding(user['face_encoding'])
                     dist = face_recognition.face_distance([stored_enc], enc_frontal)[0]
-                    print(f"  -> User ID {user['user_id']} ({user['username']}): Euclidean Distance = {dist:.4f} (Threshold <= {LOGIN_MATCH_TOLERANCE})")
                     if dist <= LOGIN_MATCH_TOLERANCE and dist < lowest_distance:
                         lowest_distance = dist
                         best_match_user = user
@@ -377,7 +441,7 @@ def login():
 
             if best_match_user is not None:
                 if not best_match_user['is_active']:
-                    flash("Your account is pending Owner approval.", "error")
+                    flash("Your account is still waiting for Owner approval.", "error")
                     return redirect(url_for('auth.login'))
 
                 _start_session(best_match_user)
@@ -387,48 +451,70 @@ def login():
                     status="success",
                     details=f"User ID {best_match_user['user_id']} authenticated via Face ID (dist={lowest_distance:.3f})."
                 )
-                flash(f"Welcome back, {best_match_user['first_name']}! Face Login successful.", "success")
-                return redirect(url_for('public.index'))
+                flash(f"Welcome back, {best_match_user['first_name']}!", "success")
+                return redirect(url_for('dashboard.index'))
 
-            _log_audit("Face Login Failed", details="Face not recognized in database.")
-            flash("Face not recognized. Please try standard login or re-scan in better lighting.", "error")
+            _register_failed_face_attempt(
+                "Face not recognized in database",
+                "We couldn't recognize your face. Try again in better lighting."
+            )
             return redirect(url_for('auth.login'))
 
-        # --- 2. STANDARD USERNAME & PASSWORD LOGIN ---
+        # --- 2. STANDARD USERNAME & PASSWORD SIGN IN (WITH 3-ATTEMPT COOLDOWN) ---
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
 
         if username and password:
+            pwd_lockout_until = float(session.get('pwd_lockout_until', 0))
+            if now_ts < pwd_lockout_until:
+                wait_secs = int(pwd_lockout_until - now_ts)
+                flash(f"Too many failed sign-in attempts. Please wait {wait_secs} seconds before trying again.", "error")
+                return redirect(url_for('auth.login'))
+            elif pwd_lockout_until > 0:
+                session.pop('pwd_lockout_until', None)
+                session.pop('pwd_failed_attempts', None)
+
             with get_db_cursor() as cursor:
                 cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
                 user = cursor.fetchone()
 
             if user and user['password'] and check_password_hash(user['password'], password):
                 if not user['is_active']:
-                    flash("Your account is pending Owner approval.", "error")
+                    flash("Your account is still waiting for Owner approval.", "error")
                     return redirect(url_for('auth.login'))
 
                 _start_session(user)
                 _record_login(user['user_id'])
-                flash("Login successful!", "success")
-                return redirect(url_for('public.index'))
+                flash(f"Welcome back, {user['first_name']}!", "success")
+                return redirect(url_for('dashboard.index'))
 
-            _log_audit("Password Login Failed", details=f"Invalid credentials for username: {username}")
-            flash("Invalid username or password.", "error")
+            pwd_attempts = int(session.get('pwd_failed_attempts', 0)) + 1
+            session['pwd_failed_attempts'] = pwd_attempts
+
+            if pwd_attempts >= MAX_PASSWORD_ATTEMPTS:
+                session['pwd_lockout_until'] = time.time() + PASSWORD_LOCKOUT_SECONDS
+                _log_audit("Password Login Lockout", details=f"3 failed password attempts for username: {username}")
+                flash("Too many failed attempts! Sign in is locked for 60 seconds.", "error")
+            else:
+                rem = MAX_PASSWORD_ATTEMPTS - pwd_attempts
+                _log_audit("Password Login Failed", details=f"Invalid credentials for username: {username} ({pwd_attempts}/3)")
+                flash(f"Incorrect username or password. ({rem} {'attempt' if rem == 1 else 'attempts'} left)", "error")
+
             return redirect(url_for('auth.login'))
 
-    return render_template('auth/login.html')
+    face_locked = now_ts < float(session.get('face_lockout_until', 0))
+    return render_template('auth/login.html', face_locked=face_locked)
 
 
 @bp.route('/logout')
 def logout():
     session.clear()
-    flash("You have been securely logged out.", "success")
+    flash("You have signed out.", "success")
     return redirect(url_for('auth.login'))
 
 
 # ==============================================================================
-# GOOGLE OAUTH 2.0
+# GOOGLE OAUTH 2.0 (WITH AUTOMATIC MIDDLE NAME SPLITTING)
 # ==============================================================================
 
 @bp.route('/login/google')
@@ -442,18 +528,21 @@ def google_callback():
     try:
         token = oauth.google.authorize_access_token()
     except Exception:
-        flash("Google authentication failed.", "error")
+        flash("Google sign-in was canceled or failed. Please try again.", "error")
         return redirect(url_for('auth.login'))
 
     user_info = token.get('userinfo')
     if not user_info:
-        flash("Google did not return user info.", "error")
+        flash("We couldn't get your profile details from Google.", "error")
         return redirect(url_for('auth.login'))
 
     email = user_info.get('email', '').lower()
-    first_name = user_info.get('given_name', '')
-    last_name = user_info.get('family_name', '')
+    raw_given = user_info.get('given_name', '')
+    raw_family = user_info.get('family_name', '')
     google_id = user_info.get('sub')
+
+    # Smartly separate middle initial (e.g., "M. Oli" -> middle="M.", last="Oli")
+    first_name, middle_name, last_name = _split_google_name(raw_given, raw_family)
 
     with get_db_cursor() as cursor:
         cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
@@ -461,19 +550,23 @@ def google_callback():
 
     if existing:
         if not existing['is_active']:
-            flash("Account deactivated or pending approval.", "error")
+            flash("Your account is deactivated or waiting for Owner approval.", "error")
             return redirect(url_for('auth.login'))
         _start_session(existing)
         _record_login(existing['user_id'])
         flash(f"Welcome back, {existing['first_name']}!", "success")
-        return redirect(url_for('public.index'))
+        return redirect(url_for('dashboard.index'))
 
+    # Pre-fill session fields for new Google Sign-Up completion
+    suggested_uname = re.sub(r'[^a-zA-Z0-9_]', '', email.split('@')[0])[:25]
     session['google_email'] = email
     session['google_fname'] = first_name
+    session['google_mname'] = middle_name
     session['google_lname'] = last_name
+    session['google_uname'] = suggested_uname
     session['google_id'] = google_id
 
-    flash("Google verified. Please complete your registration details.", "success")
+    flash("Google email verified! Please review your details and complete the face scan.", "success")
     return redirect(url_for('auth.register', from_google='1'))
 
 
@@ -495,12 +588,12 @@ def forgot_password():
             reset_url = url_for('auth.reset_password', token=token, _external=True)
             try:
                 msg = Message('WashWise — Password Reset', recipients=[email])
-                msg.body = f"Hello {user['first_name']},\n\nReset link: {reset_url}\n\nExpires in 15 minutes."
+                msg.body = f"Hello {user['first_name']},\n\nClick the link below to reset your password:\n{reset_url}\n\nThis link expires in 15 minutes."
                 mail.send(msg)
             except Exception as e:
                 print(f"[SMTP ERROR] {e}")
 
-        flash("If registered, you will receive a reset link.", "success")
+        flash("If that email is registered, we've sent a password reset link.", "success")
         return redirect(url_for('auth.login'))
 
     return render_template('auth/forgot_password.html')
@@ -512,22 +605,22 @@ def reset_password(token):
     try:
         email = serializer.loads(token, salt='password-reset-salt', max_age=900)
     except Exception:
-        flash("Reset link invalid or expired.", "error")
+        flash("This reset link is invalid or has expired. Please request a new one.", "error")
         return redirect(url_for('auth.forgot_password'))
 
     if request.method == 'POST':
         new_password = request.form.get('password', '')
         if len(new_password) < 8:
-            flash("Password must be 8+ chars.", "error")
+            flash("Your new password must be at least 8 characters long.", "error")
             return redirect(url_for('auth.reset_password', token=token))
 
         hashed = generate_password_hash(new_password)
         try:
             with get_db_cursor(commit=True) as cursor:
                 cursor.execute("UPDATE users SET password = %s WHERE email = %s", (hashed, email))
-            flash("Password updated. Log in now.", "success")
+            flash("Your password has been updated! You can now sign in.", "success")
             return redirect(url_for('auth.login'))
         except Exception:
-            flash("Failed to update password.", "error")
+            flash("We couldn't update your password right now. Please try again.", "error")
 
     return render_template('auth/reset_password.html')
