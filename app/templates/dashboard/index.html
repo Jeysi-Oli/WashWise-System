@@ -3,77 +3,38 @@
 {% block page_title %}Dashboard{% endblock %}
 {% block breadcrumb %}Dashboard{% endblock %}
 
-{% block extra_css %}
-<style>
-    /* Itago ang "New Order" button sa topbar kapag nasa Dashboard page para hindi doble */
-    body.dashboard-layout .topbar-right .btn-primary.btn-sm {
-        display: none !important;
-    }
-</style>
-{% endblock %}
-
-{% block page_header %}
-<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px;">
-    <div>
-        <h1 class="page-title">
-            {% if session.get('role') == 'Owner' %}
-                Owner Dashboard
-            {% else %}
-                Welcome back, {{ session.get('first_name', 'Staff') }}
-            {% endif %}
-        </h1>
-        <p class="page-subtitle">
-            {% if session.get('role') == 'Owner' %}
-                Business overview for WashWise Laundry Shop.
-            {% else %}
-                Here is your workload for today.
-            {% endif %}
-        </p>
-    </div>
-    
-    <!-- New Order Button dito na nakalagay sa tabi ng title -->
-    <a href="{{ url_for('orders.orders') }}" class="btn-primary" style="margin-top: 5px;">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-        </svg>
-        New Order
-    </a>
-</div>
-{% endblock %}
-
 {% block content %}
 
-<!-- KPI cards — pareho sa owner at staff -->
+<!-- 1. ROLE-BASED KPI SUMMARY CARDS -->
 <section class="dashboard-cards" aria-label="Today's summary">
 
+    {% if session.get('role') == 'Owner' %}
+    <article class="dashboard-card kpi-done">
+        <div class="kpi-top">
+            <h3>Total Sales Today</h3>
+            <span class="kpi-icon kpi-peso-icon" aria-hidden="true">₱</span>
+        </div>
+        <p id="todaySalesCard">₱{{ "%.2f"|format(today_sales|default(0)) }}</p>
+        <div class="card-trend">Paid revenue today</div>
+    </article>
+    {% else %}
     <article class="dashboard-card kpi-assigned">
         <div class="kpi-top">
-            <h3>Assigned Orders</h3>
+            <h3>My Assigned Orders</h3>
             <span class="kpi-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
                     <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
                 </svg>
             </span>
-    <!-- OWNER EXCLUSIVE SECTION: User Management   -->
-    {% if session.get('role') == 'Owner' %}
-    <section class="analytics-panel" style="margin-bottom: 24px;">
-        <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
-            <h3>User Management</h3>
-            
-            <!-- Registration Toggle Switch -->
-            <form action="{{ url_for('dashboard.toggle_registration') }}" method="POST" style="margin: 0;">
-                <button type="submit" class="btn-small {{ 'btn-cancel' if registration_open else 'btn-primary' }}">
-                    Registration: {{ 'OPEN (Click to Close)' if registration_open else 'CLOSED (Click to Open)' }}
-                </button>
-            </form>
         </div>
         <p id="assignedCount">{{ assigned_count|default(0) }}</p>
-        <div class="card-trend">Assigned to you today</div>
+        <div class="card-trend">Encoded by you today</div>
     </article>
+    {% endif %}
 
     <article class="dashboard-card kpi-pending">
         <div class="kpi-top">
-            <h3>Pending Orders</h3>
+            <h3>{% if session.get('role') == 'Owner' %}Pending Orders{% else %}My Pending{% endif %}</h3>
             <span class="kpi-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
                     <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
@@ -81,12 +42,12 @@
             </span>
         </div>
         <p id="pendingCount">{{ pending_count|default(0) }}</p>
-        <div class="card-trend">Waiting to be processed</div>
+        <div class="card-trend">Waiting to be washed</div>
     </article>
 
     <article class="dashboard-card kpi-progress">
         <div class="kpi-top">
-            <h3>In Progress</h3>
+            <h3>{% if session.get('role') == 'Owner' %}In Progress{% else %}My In-Progress{% endif %}</h3>
             <span class="kpi-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
                     <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
@@ -94,12 +55,12 @@
             </span>
         </div>
         <p id="inProgressCount">{{ in_progress_count|default(0) }}</p>
-        <div class="card-trend">Currently being washed</div>
+        <div class="card-trend">Currently in the machines</div>
     </article>
 
-    <article class="dashboard-card kpi-done">
+    <article class="dashboard-card kpi-assigned">
         <div class="kpi-top">
-            <h3>Completed Today</h3>
+            <h3>{% if session.get('role') == 'Owner' %}Completed Today{% else %}My Completed Today{% endif %}</h3>
             <span class="kpi-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
@@ -107,50 +68,37 @@
             </span>
         </div>
         <p id="completedCount">{{ completed_count|default(0) }}</p>
-        <div class="card-trend">Picked up today</div>
+        <div class="card-trend">Claimed today</div>
     </article>
+
 </section>
 
-
-<!-- Main analytics — owner may chart, staff may recent orders; machine status shared -->
+<!-- 2. OPERATIONAL ROW: RECENT ORDERS TABLE & CLICKABLE MACHINE TRACKER -->
 <section class="analytics-row">
 
-    {% if session.get('role') == 'Owner' %}
-    <!-- Owner lang: 7-day order trend chart -->
     <div class="analytics-panel panel-table">
         <div class="panel-header">
-            <h3>Order Trends (Last 7 Days)</h3>
-            <a href="{{ url_for('orders.orders') }}" class="panel-link">View all</a>
-        </div>
-        <div style="padding: 20px 10px 20px 0; position: relative; height: 300px;">
-            <canvas id="orderTrendChart"></canvas>
-        </div>
-    </div>
-    {% else %}
-    <!-- Staff lang: recent orders table -->
-    <div class="analytics-panel panel-table">
-        <div class="panel-header">
-            <h3>Recent Orders</h3>
-            <a href="{{ url_for('orders.orders') }}" class="panel-link">View all</a>
+            <h3>{% if session.get('role') == 'Owner' %}Recent Shop Orders{% else %}My Recent Orders{% endif %}</h3>
+            <a href="{{ url_for('orders.orders') }}" class="panel-link">View all &rarr;</a>
         </div>
         <div class="table-wrap">
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Cust. ID</th>
-                        <th>Name</th>
+                        <th>Tracking No.</th>
+                        <th>Customer</th>
                         <th>Service</th>
-                        <th>Address</th>
+                        <th>Total</th>
                         <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for order in recent_orders|default([]) %}
                     <tr>
-                        <td class="cell-id">CUST-{{ order.customer_id }}</td>
+                        <td class="cell-id">{{ order.order_number }}</td>
                         <td class="cell-strong">{{ order.first_name }} {{ order.last_name }}</td>
                         <td>{{ order.service_name or '—' }}</td>
-                        <td class="cell-muted">{{ order.address }}</td>
+                        <td class="cell-money">₱{{ "%.2f"|format(order.total_amount|default(0)) }}</td>
                         <td>
                             <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">
                                 {{ (order.status or '')|upper }}
@@ -164,21 +112,20 @@
             </table>
         </div>
     </div>
-    {% endif %}
 
-    <!-- Machine status — shared sa dalawa -->
     <div class="analytics-panel progress-panel">
         <div class="panel-header">
             <h3>Machine Status</h3>
-            <span class="live-indicator"><span class="live-dot"></span> Live</span>
+            <span class="count-chip">Click machine to toggle</span>
         </div>
-        <div class="machine-grid">
+        <div class="machine-grid" id="machineGrid">
             {% for machine in ['Washer #1', 'Washer #2', 'Dryer #1', 'Dryer #2'] %}
-            <div class="machine-card">
+            <div class="machine-card" data-machine-id="machine-{{ loop.index }}" role="button" tabindex="0" aria-pressed="false" title="Click to toggle Available / In Use">
                 <h4>{{ machine }}</h4>
                 <div class="machine-circle-wrapper">
                     <svg class="machine-circle" viewBox="0 0 100 100" aria-hidden="true">
                         <circle class="circle-bg" cx="50" cy="50" r="45" />
+                        <circle class="circle-fill" cx="50" cy="50" r="45" />
                     </svg>
                     <div class="machine-icon">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="26" height="26">
@@ -186,185 +133,69 @@
                         </svg>
                     </div>
                 </div>
-                <span class="machine-badge idle">Idle</span>
+                <span class="machine-badge idle">Available</span>
             </div>
             {% endfor %}
         </div>
     </div>
+
 </section>
 
-
-<!-- Ikalawang row — User Management (owner) katabi ng Recent Orders/Notifications -->
-<section class="analytics-grid-3">
-
-    <!-- Recent Orders / Notifications panel -->
-    <div class="analytics-panel">
-        <div class="panel-header">
-            <h3>{% if session.get('role') == 'Owner' %}Recent Orders{% else %}Notifications{% endif %}</h3>
-            {% if session.get('role') == 'Owner' %}
-            <a href="{{ url_for('orders.orders') }}" class="panel-link">View all</a>
-            {% endif %}
-        </div>
-
-        <div class="recent-list">
-            {% if session.get('role') == 'Owner' %}
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Cust. ID</th>
-                            <th>Name</th>
-                            <th>Service</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for order in recent_orders|default([]) %}
-                        <tr>
-                            <td class="cell-id">CUST-{{ order.customer_id }}</td>
-                            <td class="cell-strong">{{ order.first_name }} {{ order.last_name }}</td>
-                            <td>{{ order.service_name or '—' }}</td>
-                            <td>
-                                <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">
-                                    {{ (order.status or '')|upper }}
-                                </span>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr><td colspan="4" class="table-empty">No recent orders yet.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+<!-- 3. MERGED BUSINESS INTELLIGENCE & ANALYTICS (OWNER VIEW) -->
+{% if session.get('role') == 'Owner' %}
+<div id="analyticsSection">
+    <section class="analytics-row">
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Sales Revenue Trend</h3>
+                <select id="salesRangeFilter" class="btn-small chart-filter-select">
+                    <option value="7">Last 7 Days</option>
+                    <option value="30" selected>Last 30 Days</option>
+                    <option value="90">Last 90 Days</option>
+                </select>
             </div>
-            {% else %}
-            <p class="empty-text">No notifications yet.</p>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- User Management — owner lang, katabi ng Recent Orders -->
-    {% if session.get('role') == 'Owner' %}
-    <div class="analytics-panel">
-        <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
-            <h3>User Management</h3>
-            <form action="{{ url_for('dashboard.toggle_registration') }}" method="POST" style="margin: 0;">
-                <button type="submit" class="btn-small {{ 'btn-cancel' if registration_open else 'btn-primary' }}">
-                    {{ 'Close Reg.' if registration_open else 'Open Reg.' }}
-                </button>
-            </form>
+            <div class="chart-stage">
+                <canvas id="salesTrendChart"></canvas>
+            </div>
         </div>
 
-        <div class="recent-list">
-            {% if pending_users %}
-            <ul class="pending-user-list">
-                {% for user in pending_users %}
-                <li class="pending-user-item">
-                    <div class="pending-user-info">
-                        <strong>{{ user.first_name }} {{ user.last_name }}</strong>
-                        <small>{{ user.email }}</small>
-                        <small class="pending-role">Requested: {{ user.role }}</small>
-                    </div>
-                    <div class="pending-user-actions">
-                        <form action="{{ url_for('dashboard.approve_user', user_id=user.user_id) }}" method="POST" style="margin: 0;">
-                            <button type="submit" class="btn-primary btn-small">Approve</button>
-                        </form>
-                        <form action="{{ url_for('dashboard.reject_user', user_id=user.user_id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Reject this user?');">
-                            <button type="submit" class="btn-cancel btn-small">Reject</button>
-                        </form>
-                    </div>
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="empty-text">No pending account requests.</p>
-            {% endif %}
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Service Breakdown</h3>
+            </div>
+            <div class="chart-stage">
+                <canvas id="serviceBreakdownChart"></canvas>
+            </div>
         </div>
-    </div>
-    {% endif %}
+    </section>
 
-    <!-- Tasks — staff lang meron nito -->
-    {% if session.get('role') == 'Staff' %}
-    <div class="analytics-panel">
-        <div class="panel-header">
-            <h3>My Tasks</h3>
+    <section class="analytics-grid-2">
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Payment Method Distribution</h3>
+            </div>
+            <div class="chart-stage">
+                <canvas id="paymentMethodsChart"></canvas>
+            </div>
         </div>
-        <div class="recent-list">
-            <ul class="task-list">
-                <li><label class="task-item"><input type="checkbox"><span>Check machine 1 water level</span></label></li>
-                <li><label class="task-item"><input type="checkbox"><span>Fold clothes for Order #123</span></label></li>
-                <li><label class="task-item"><input type="checkbox"><span>Sanitize laundry area</span></label></li>
-            </ul>
-        </div>
-    </div>
-    {% endif %}
-</section>
 
-<div id="orderTrackingContainer" class="order-tracking"></div>
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Top 5 Customers by Spending</h3>
+            </div>
+            <div class="chart-stage">
+                <canvas id="topCustomersChart"></canvas>
+            </div>
+        </div>
+    </section>
+</div>
+{% endif %}
 
 {% endblock %}
-
 
 {% block scripts %}
 {% if session.get('role') == 'Owner' %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const canvas = document.getElementById('orderTrendChart');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-    gradient.addColorStop(0, 'rgba(75, 192, 192, 0.45)');
-    gradient.addColorStop(1, 'rgba(75, 192, 192, 0.0)');
-
-    // Dummy data muna — palitan na lang pag ready na ang API
-    const trendLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const trendData   = [12, 19, 3, 5, 2, 3, 10];
-
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: trendLabels,
-            datasets: [{
-                label: 'Orders Completed',
-                data: trendData,
-                borderColor: '#4bc0c0',
-                backgroundColor: gradient,
-                borderWidth: 3,
-                pointBackgroundColor: '#fff',
-                pointBorderColor: '#4bc0c0',
-                pointBorderWidth: 2,
-                pointRadius: 4,
-                pointHoverRadius: 6,
-                fill: true,
-                tension: 0.4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: '#1f2937',
-                    padding: 10,
-                    displayColors: false
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    grid: { color: '#f1f5f9' },
-                    ticks: { color: '#64748b' }
-                },
-                x: {
-                    grid: { display: false },
-                    ticks: { color: '#64748b' }
-                }
-            }
-        }
-    });
-});
-</script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
 {% endif %}
 {% endblock %}

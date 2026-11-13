@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Settings{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+
+{% block content %}
+
+<div class="bento-grid">
+
+    <!-- Left Tile: User Sign-Up Access & Pending Approvals -->
+    <section class="panel bento-6">
+        <header class="panel-head">
+            <h2 class="panel-title">
+                User Sign-Up Access
+                {% if registration_open %}
+                    <span class="status status-completed">Open</span>
+                {% else %}
+                    <span class="status status-cancelled">Closed</span>
+                {% endif %}
+            </h2>
+
+            <form action="{{ url_for('dashboard.toggle_registration') }}" method="POST" class="no-margin-form">
+                <button type="submit" class="btn-small {{ 'btn-danger-soft' if registration_open else 'btn-primary' }}">
+                    {{ 'Close Sign Up' if registration_open else 'Open Sign Up' }}
+                </button>
+            </form>
+        </header>
+
+        <p class="settings-desc">
+            Turn on User Sign-Up Access when a new owner or staff member needs to create an account. New accounts still require your approval below before they can sign in.
+        </p>
+
+        <h3 class="settings-subhead">
+            Pending Account Requests <span class="count-chip">{{ pending_users|length }}</span>
+        </h3>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name &amp; Email</th>
+                        <th>Role</th>
+                        <th class="th-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in pending_users %}
+                    <tr>
+                        <td>
+                            <div class="cell-strong">{{ user.first_name }} {{ user.last_name }}</div>
+                            <div class="cell-sub">{{ user.email }}</div>
+                        </td>
+                        <td>
+                            <span class="status">{{ user.role }}</span>
+                        </td>
+                        <td class="cell-actions">
+                            <div class="action-btn-group">
+                                <form action="{{ url_for('dashboard.approve_user', user_id=user.user_id) }}" method="POST">
+                                    <button type="submit" class="btn-primary btn-small">Approve</button>
+                                </form>
+                                <form action="{{ url_for('dashboard.reject_user', user_id=user.user_id) }}" method="POST" onsubmit="return confirm('Decline this account request?');">
+                                    <button type="submit" class="btn-danger-soft btn-small">Decline</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="table-empty">No pending account requests right now.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Right Tile: Automatic Combined SMS Pickup Alert + E-Receipt -->
+    <section class="panel bento-6">
+        <header class="panel-head">
+            <h2 class="panel-title">SMS Pickup &amp; E-Receipt</h2>
+            <span class="count-chip">Semaphore API</span>
+        </header>
+
+        <p class="settings-desc">
+            When an order is marked as <strong>READY</strong>, WashWise automatically sends a single text message containing your custom greeting below together with the customer's itemized <strong>E-Receipt</strong>.
+        </p>
+
+        <form action="{{ url_for('dashboard.update_sms_template') }}" method="POST">
+            <div class="field">
+                <label for="sms_template">Custom Pickup Greeting</label>
+                <textarea name="sms_template" id="sms_template" rows="3" required placeholder="e.g. Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!">{{ sms_template }}</textarea>
+            </div>
+
+            <div class="sms-preview-box">
+                <strong>Automatic SMS E-Receipt Sent to Customer:</strong>
+                <span class="sms-preview-text">
+                    BM's Laundry Shop E-Receipt<br>
+                    Hi Maria! {{ sms_template }}<br>
+                    Order: ORD-20261114-101<br>
+                    Service: Wash and Dry (5 kg)<br>
+                    Total: PHP 300.00 (PAID via GCASH)
+                </span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Save Message</button>
+            </div>
+        </form>
+    </section>
+
+</div>
+
+<!-- Bottom Panel: Active Team Directory -->
+<section class="panel">
+    <header class="panel-head">
+        <h2 class="panel-title">Active Team Members <span class="count-chip">{{ active_users|length }}</span></h2>
+    </header>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Email Address</th>
+                    <th>Role</th>
+                    <th>Last Sign In</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in active_users %}
+                <tr>
+                    <td class="cell-strong">{{ u.first_name }} {{ u.last_name }}</td>
+                    <td class="cell-id">@{{ u.username }}</td>
+                    <td class="cell-muted">{{ u.email }}</td>
+                    <td><span class="status {{ 'status-completed' if u.role == 'Owner' else '' }}">{{ u.role }}</span></td>
+                    <td class="cell-nowrap">{{ u.last_login_at.strftime('%Y-%m-%d %I:%M %p') if u.last_login_at else 'Never' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="table-empty">No active team members found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}
