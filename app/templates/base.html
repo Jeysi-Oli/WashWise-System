@@ -78,6 +78,11 @@
                         <img src="{{ url_for('static', filename='images/payment.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Payments</span>
                     </a>
+
+                    <a href="{{ url_for('messages.messages') }}" title="Messages" class="{% if request.endpoint == 'messages.messages' %}active{% endif %}">
+                        <img src="{{ url_for('static', filename='images/message.png') }}" alt="" class="nav-icon" />
+                        <span class="sidebar-text">Messages</span>
+                    </a>
                 </nav>
 
                 {% if session.get('role') == 'Owner' %}
