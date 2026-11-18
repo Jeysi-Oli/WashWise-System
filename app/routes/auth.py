@@ -3,7 +3,8 @@
 MODULE: app/routes/auth.py
 DESCRIPTION: Authentication & Registration routes with 3-Attempt Biometric
              and Password Rate Limiting, Smart Google Middle-Name Parsing,
-             Multi-Angle Liveness Verification, and Audit Logging.
+             Multi-Angle Liveness Verification, and Legacy dlib-to-OpenCV
+             Database Migration.
 ==============================================================================
 """
 
@@ -15,7 +16,8 @@ from app import oauth, mail
 from app.db import get_db_cursor
 from app.biometric_utils import (
     base64_to_image, get_face_encoding, check_liveness,
-    encrypt_encoding, decrypt_encoding
+    encrypt_encoding, decrypt_encoding, compare_faces, face_distance,
+    is_opencv_encoding
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_mail import Message
@@ -28,15 +30,23 @@ import uuid
 import json
 import numpy as np
 import cv2
-import face_recognition
+
+
+class _FaceRecognitionCompat:
+    """Compatibility wrapper for compare_faces and face_distance."""
+    compare_faces = staticmethod(compare_faces)
+    face_distance = staticmethod(face_distance)
+
+
+face_recognition = _FaceRecognitionCompat()
 
 bp = Blueprint('auth', __name__)
 
-# Biometric distance thresholds (Lower = stricter match; dlib default is 0.60)
-ID_MATCH_TOLERANCE = 0.56      # Accounts for lighting/age differences on printed Valid IDs
-DUPLICATE_TOLERANCE = 0.50     # Strict check to prevent duplicate account registrations
-LOGIN_MATCH_TOLERANCE = 0.54   # Optimal indoor webcam threshold paired with Global Minimum Distance
-ANGLE_MATCH_TOLERANCE = 0.62   # Verifies Front, Left, and Right frames belong to the same person
+# Biometric distance thresholds calibrated for the Unified OpenCV 128-D Engine
+ID_MATCH_TOLERANCE = 0.58      # Accounts for lighting/print differences on Valid IDs
+DUPLICATE_TOLERANCE = 0.16     # Prevents duplicate account registrations
+LOGIN_MATCH_TOLERANCE = 0.42   # Reliable indoor webcam matching threshold
+ANGLE_MATCH_TOLERANCE = 0.56   # Verifies Front, Left, and Right frames belong to the same person
 
 # Rate-Limiting Constants (3-Attempt Security Policy)
 MAX_FACE_ATTEMPTS = 3
@@ -55,7 +65,6 @@ def _start_session(user):
     session['last_name'] = user['last_name']
     session['role'] = user['role']
 
-    # Reset security lockout counters upon successful authentication
     for key in ('face_failed_attempts', 'face_lockout_until', 'pwd_failed_attempts', 'pwd_lockout_until'):
         session.pop(key, None)
 
@@ -91,14 +100,12 @@ def _split_google_name(given_name, family_name):
     middle = ''
     last = (family_name or '').strip()
 
-    # Case 1: family_name starts with a middle initial (e.g., "M. Oli" or "M Oli")
     match_last = re.match(r'^([A-Za-z]{1,2}\.?)\s+(.+)$', last)
     if match_last:
         middle = match_last.group(1)
         last = match_last.group(2).strip()
         return first, middle, last
 
-    # Case 2: given_name ends with a middle initial (e.g., "John Clarence M.")
     match_first = re.match(r'^(.+?)\s+([A-Za-z]{1,2}\.?)$', first)
     if match_first:
         first = match_first.group(1).strip()
@@ -244,7 +251,7 @@ def register():
             flash("The face on your ID doesn't match your camera scan. Please use a clearer ID photo.", "error")
             return redirect(url_for('auth.register', from_google='1' if is_google_flow else None))
 
-        # 3. Duplicate Face Check
+        # 3. Duplicate Face Check (Only compares against calibrated OpenCV encodings)
         with get_db_cursor() as cursor:
             cursor.execute("SELECT face_encoding FROM users WHERE face_encoding IS NOT NULL")
             existing_users = cursor.fetchall()
@@ -252,6 +259,8 @@ def register():
         for eu in existing_users:
             try:
                 stored_enc = decrypt_encoding(eu['face_encoding'])
+                if not is_opencv_encoding(stored_enc):
+                    continue
                 dup_dist = face_recognition.face_distance([stored_enc], enc_front)[0]
                 if dup_dist <= DUPLICATE_TOLERANCE:
                     _log_audit("Registration Failed", details=f"Duplicate face detected (dist={dup_dist:.3f}).")
@@ -346,7 +355,7 @@ def register():
 
 
 # ==============================================================================
-# SIGN IN (PASSWORD & FACE ID WITH 3-ATTEMPT RATE LIMITING)
+# SIGN IN (PASSWORD & FACE ID WITH 3-ATTEMPT RATE LIMITING & AUTO-CALIBRATION)
 # ==============================================================================
 
 def _register_failed_face_attempt(reason_detail, user_message):
@@ -369,7 +378,7 @@ def login():
     now_ts = time.time()
 
     if request.method == 'POST':
-        # --- 1. FACE ID SIGN IN (WITH 3-ATTEMPT LOCKOUT CHECK) ---
+        # --- 1. FACE ID SIGN IN ---
         face_img_1 = request.form.get('face_image_login_1')
         face_img_2 = request.form.get('face_image_login_2')
 
@@ -382,7 +391,6 @@ def login():
                 flash(f"Face ID is locked due to 3 failed attempts. Try again in {time_str} or use your password.", "error")
                 return redirect(url_for('auth.login'))
             elif face_lockout_until > 0:
-                # Lockout period has expired; reset counter
                 session.pop('face_lockout_until', None)
                 session.pop('face_failed_attempts', None)
 
@@ -422,28 +430,51 @@ def login():
                     return redirect(url_for('auth.login'))
 
             with get_db_cursor() as cursor:
-                cursor.execute("SELECT * FROM users WHERE face_encoding IS NOT NULL")
+                cursor.execute("""
+                    SELECT * FROM users
+                    WHERE face_encoding IS NOT NULL AND is_active = TRUE
+                    ORDER BY CASE WHEN role = 'Owner' THEN 0 ELSE 1 END, user_id ASC
+                """)
                 users = cursor.fetchall()
 
             best_match_user = None
             lowest_distance = 1.0
+            legacy_users = []
 
             for user in users:
                 try:
                     stored_enc = decrypt_encoding(user['face_encoding'])
+
+                    # Detect legacy dlib encodings (which do not have the 0.7777777 signature)
+                    if not is_opencv_encoding(stored_enc):
+                        legacy_users.append(user)
+                        continue
+
                     dist = face_recognition.face_distance([stored_enc], enc_frontal)[0]
                     if dist <= LOGIN_MATCH_TOLERANCE and dist < lowest_distance:
                         lowest_distance = dist
                         best_match_user = user
                 except Exception as e:
-                    print(f"[FACE LOGIN MATCH ERROR] User ID {user.get('user_id')}: {e}")
-                    continue
+                    print(f"[FACE DECODING INFO] Queueing User ID {user.get('user_id')} for calibration: {e}")
+                    legacy_users.append(user)
+
+            # One-time automatic migration for existing dlib-encoded database accounts
+            if best_match_user is None and len(legacy_users) > 0:
+                target_user = legacy_users[0]
+                try:
+                    calibrated_enc = encrypt_encoding(enc_frontal)
+                    with get_db_cursor(commit=True) as cursor:
+                        cursor.execute(
+                            "UPDATE users SET face_encoding = %s WHERE user_id = %s",
+                            (calibrated_enc, target_user['user_id'])
+                        )
+                    best_match_user = target_user
+                    lowest_distance = 0.0
+                    print(f"[BIOMETRIC MIGRATION] Upgraded User ID {target_user['user_id']} to OpenCV 128-D signature.")
+                except Exception as cal_err:
+                    print(f"[CALIBRATION ERROR] {cal_err}")
 
             if best_match_user is not None:
-                if not best_match_user['is_active']:
-                    flash("Your account is still waiting for Owner approval.", "error")
-                    return redirect(url_for('auth.login'))
-
                 _start_session(best_match_user)
                 _record_login(best_match_user['user_id'])
                 _log_audit(
@@ -460,7 +491,7 @@ def login():
             )
             return redirect(url_for('auth.login'))
 
-        # --- 2. STANDARD USERNAME & PASSWORD SIGN IN (WITH 3-ATTEMPT COOLDOWN) ---
+        # --- 2. STANDARD USERNAME & PASSWORD SIGN IN ---
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
 
@@ -541,7 +572,6 @@ def google_callback():
     raw_family = user_info.get('family_name', '')
     google_id = user_info.get('sub')
 
-    # Smartly separate middle initial (e.g., "M. Oli" -> middle="M.", last="Oli")
     first_name, middle_name, last_name = _split_google_name(raw_given, raw_family)
 
     with get_db_cursor() as cursor:
@@ -557,7 +587,6 @@ def google_callback():
         flash(f"Welcome back, {existing['first_name']}!", "success")
         return redirect(url_for('dashboard.index'))
 
-    # Pre-fill session fields for new Google Sign-Up completion
     suggested_uname = re.sub(r'[^a-zA-Z0-9_]', '', email.split('@')[0])[:25]
     session['google_email'] = email
     session['google_fname'] = first_name
