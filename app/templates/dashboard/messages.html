@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Messages{% endblock %}
+{% block breadcrumb %}Messages{% endblock %}
+
+{% block content %}
+
+<!-- 1. TOP KPI SUMMARY CARDS (3-COLUMN GLASSMORPHISM GRID) -->
+<section class="dashboard-cards cards-3" aria-label="SMS summary metrics">
+
+    <article class="dashboard-card kpi-assigned">
+        <div class="kpi-top">
+            <h3>SMS Sent Today</h3>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
+            </span>
+        </div>
+        <p>{{ sent_today|default(0) }}</p>
+        <div class="card-trend">Dispatched today</div>
+    </article>
+
+    <article class="dashboard-card kpi-progress">
+        <div class="kpi-top">
+            <h3>Total SMS Logged</h3>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z" />
+                </svg>
+            </span>
+        </div>
+        <p>{{ total_sent|default(0) }}</p>
+        <div class="card-trend">All-time notifications</div>
+    </article>
+
+    <article class="dashboard-card kpi-pending">
+        <div class="kpi-top">
+            <h3>Ready for Pickup</h3>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+                </svg>
+            </span>
+        </div>
+        <p>{{ ready_pickup_count|default(0) }}</p>
+        <div class="card-trend">Awaiting customer claim</div>
+    </article>
+
+</section>
+
+<!-- 2. MAIN WORKSPACE: LEFT SMS COMPOSER (BENTO-4) + RIGHT ACTIVITY LOG (BENTO-8) -->
+<section class="bento-grid">
+
+    <!-- Left Panel: Compose Customer SMS -->
+    <div class="panel bento-4">
+        <div class="panel-head">
+            <h2 class="panel-title">Compose Customer SMS</h2>
+            <span class="count-chip">Semaphore SMS</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('messages.messages') }}" id="smsForm" class="no-margin-form">
+            <div class="field field-spaced">
+                <label for="customerSelect">Recipient Customer *</label>
+                <select name="customer_id" id="customerSelect" required>
+                    <option value="" data-name="" data-phone="">Select Customer</option>
+                    {% for c in customers %}
+                    <option value="{{ c.customer_id }}"
+                            data-name="{{ c.first_name }} {{ c.last_name }}"
+                            data-phone="{{ c.phone_number }}">
+                        {{ c.first_name }} {{ c.last_name }} ({{ c.phone_number }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field field-spaced">
+                <label for="orderSelect">
+                    Link Active Order <span class="label-optional">(Optional)</span>
+                </label>
+                <select name="order_id" id="orderSelect">
+                    <option value="">General Notification</option>
+                    {% for o in active_orders %}
+                    <option value="{{ o.order_id }}"
+                            data-order-number="{{ o.order_number }}"
+                            data-customer="{{ o.customer_id }}"
+                            data-amount="{{ '%.2f'|format(o.total_amount or 0) }}"
+                            data-status="{{ o.order_status|upper }}"
+                            data-service="{{ o.service_name or 'Laundry Service' }}">
+                        {{ o.order_number }} — {{ o.first_name }} {{ o.last_name }} (₱{{ '%.2f'|format(o.total_amount or 0) }} | {{ o.order_status|title }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field field-spaced">
+                <label for="templateSelect">Message Template</label>
+                <select name="message_type" id="templateSelect">
+                    <option value="Pickup Alert">Ready for Pickup Alert</option>
+                    <option value="Payment Reminder">Unpaid Order Reminder</option>
+                    <option value="Status Update">In-Process Laundry Update</option>
+                    <option value="Custom SMS">Custom Message</option>
+                </select>
+            </div>
+
+            <div class="field field-spaced">
+                <label for="messageBody" class="field-label-row">
+                    <span>SMS Message *</span>
+                    <span id="charCount" class="label-optional">0 / 320</span>
+                </label>
+                <textarea name="message_body" id="messageBody" rows="5" maxlength="320" required
+                          placeholder="Select a customer and template or type a custom SMS message..."></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary btn-block">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                    </svg>
+                    <span>Send SMS Notification</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Right Panel: SMS Activity Log Table -->
+    <div class="panel bento-8">
+        <div class="panel-head">
+            <h2 class="panel-title">SMS Activity Log</h2>
+            <span class="count-chip">{{ total_sent|default(0) }} Recorded</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date &amp; Time</th>
+                        <th>Recipient</th>
+                        <th>Type</th>
+                        <th>Message Preview</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in sms_logs|default([]) %}
+                    <tr>
+                        <td class="cell-nowrap cell-sub">
+                            {{ log.created_at.strftime('%b %d, %Y %I:%M %p') if log.created_at and log.created_at.strftime is defined else (log.created_at or '—') }}
+                        </td>
+                        <td>
+                            <div class="cell-strong">{{ log.recipient_name }}</div>
+                            <div class="cell-sub">
+                                {{ log.phone_number }}{% if log.order_id %} &bull; Order #{{ log.order_id }}{% endif %}
+                            </div>
+                        </td>
+                        <td class="cell-nowrap">
+                            <span class="status status-ready">
+                                {{ log.message_type }}
+                            </span>
+                        </td>
+                        <td class="cell-message-preview">
+                            {{ log.message_body }}
+                        </td>
+                        <td class="cell-nowrap">
+                            <span class="status status-completed">
+                                {{ log.delivery_status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="table-empty">
+                            No SMS messages logged yet. Use the composer on the left to send your first notification.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/messages.js') }}"></script>
+{% endblock %}

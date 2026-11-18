@@ -114,13 +114,7 @@ body.dashboard-layout [hidden] {
 }
 
 /* ==========================================================================
-   4. SIDEBAR GEOMETRY (EXACT 44PX VERTICAL ICON AXIS ALIGNMENT)
-   - Both .sidebar-header and .sidebar-inner use 22px horizontal padding.
-   - .logo-tile is 44px wide -> its horizontal center sits at 22px + 22px = 44px.
-   - .sidebar-nav a uses 12px left padding + 20px .nav-icon -> icon center sits
-     at 22px + 12px + 10px = 44px!
-   - Every icon is aligned directly below the center of the Logo in both
-     Expanded (256px) and Collapsed (88px) modes.
+4. SIDEBAR GEOMETRY (EXACT 44PX VERTICAL ICON AXIS ALIGNMENT)
    ========================================================================== */
 body.dashboard-layout .sidebar {
     position: fixed;
@@ -248,7 +242,6 @@ html.sidebar-ready body.dashboard-layout #toggleIcon {
     width: 100%;
 }
 
-/* Small gap below Logo, then stacks links cleanly at the top while pushing Settings to the bottom */
 .dashboard-layout .sidebar-main {
     flex: 1 1 auto;
     justify-content: flex-start;
@@ -261,7 +254,6 @@ html.sidebar-ready body.dashboard-layout #toggleIcon {
     border-top: 1px solid rgba(42, 157, 143, 0.15);
 }
 
-/* 12px left padding places the 20px icon's center at 22px + 12px + 10px = 44px (exact center of 44px logo-tile!) */
 .dashboard-layout .sidebar-nav a {
     display: flex;
     align-items: center;
@@ -325,7 +317,6 @@ html.sidebar-ready body.dashboard-layout #toggleIcon {
         display: none !important;
     }
 
-    /* 88px width - 44px padding (22px left + 22px right) = 44px square button centered on the 44px axis */
     html.sidebar-is-collapsed .dashboard-layout .sidebar .sidebar-nav a {
         width: 44px;
         padding: 0 12px;
@@ -345,10 +336,7 @@ html.sidebar-ready body.dashboard-layout #toggleIcon {
 }
 
 /* ==========================================================================
-   5. MAIN AREA & ZERO-POP TOPBAR
-   - .header-clock reserves a fixed min-width (118px) so injecting the live
-     date/time never shifts the "New Order" button to the left.
-   - .topbar-new-order-btn has locked height and padding with no layout transition.
+5. MAIN AREA & ZERO-POP TOPBAR
    ========================================================================== */
 body.dashboard-layout .main-content {
     position: relative;
@@ -438,7 +426,6 @@ body.dashboard-layout .topbar {
     cursor: pointer;
 }
 
-/* Fixed min-width prevents the clock from expanding from 0px and pushing the New Order button */
 .dashboard-layout .header-clock {
     display: flex;
     flex-direction: column;
@@ -467,7 +454,6 @@ body.dashboard-layout .topbar {
     white-space: nowrap;
 }
 
-/* Locked dimensions for the Topbar "New Order" button so it never flashes or resizes */
 body.dashboard-layout .topbar-new-order-btn {
     height: 38px !important;
     min-height: 38px !important;
@@ -1244,6 +1230,10 @@ body.dashboard-layout .dashboard-cards {
     margin-bottom: 22px;
 }
 
+body.dashboard-layout .dashboard-cards.cards-3 {
+    grid-template-columns: repeat(3, 1fr);
+}
+
 body.dashboard-layout .dashboard-card {
     display: flex;
     flex-direction: column;
@@ -1617,7 +1607,7 @@ body.dashboard-layout .service-body .price {
     width: 100% !important;
 }
 
-/* Settings Page Helpers */
+/* Settings & Messages Helpers */
 .dashboard-layout .settings-desc {
     font-size: 13.5px;
     color: var(--ww-muted);
@@ -1652,6 +1642,18 @@ body.dashboard-layout .service-body .price {
 
 .dashboard-layout .no-margin-form {
     margin: 0 !important;
+}
+
+.dashboard-layout .field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.dashboard-layout .cell-message-preview {
+    max-width: 360px;
+    line-height: 1.45;
+    word-break: break-word;
 }
 
 /* 15. Confirmation & Form Modals */
@@ -1800,7 +1802,8 @@ body.dashboard-layout .app-footer {
     .dashboard-layout .hamburger-btn {
         display: flex;
     }
-    body.dashboard-layout .dashboard-cards {
+    body.dashboard-layout .dashboard-cards,
+    body.dashboard-layout .dashboard-cards.cards-3 {
         grid-template-columns: repeat(2, 1fr);
     }
 }
@@ -1812,7 +1815,9 @@ body.dashboard-layout .app-footer {
     .dashboard-layout .col-8 {
         grid-column: span 12;
     }
-    body.dashboard-layout .service-grid {
+    body.dashboard-layout .service-grid,
+    body.dashboard-layout .dashboard-cards,
+    body.dashboard-layout .dashboard-cards.cards-3 {
         grid-template-columns: 1fr;
     }
 }
