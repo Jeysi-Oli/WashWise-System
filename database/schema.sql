@@ -1,17 +1,18 @@
 -- ============================================================================
 -- MODULE: database/schema.sql
 -- DESCRIPTION: WashWise Database Schema for BM's Laundry Shop
---              Run this entire script in MySQL Workbench to reset & initialize.
 -- ============================================================================
 
-CREATE DATABASE washwise_db
+-- DROP DATABASE IF EXISTS washwise_db;
+
+CREATE DATABASE IF NOT EXISTS washwise_db
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
 USE washwise_db;
 
 -- 1. USERS (Staff & Owner Accounts)
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     user_id            INT AUTO_INCREMENT PRIMARY KEY,
     first_name         VARCHAR(100) NOT NULL,
     middle_name        VARCHAR(100) NULL,
@@ -35,7 +36,7 @@ CREATE TABLE users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. CUSTOMERS
-CREATE TABLE customers (
+CREATE TABLE IF NOT EXISTS customers (
     customer_id        INT AUTO_INCREMENT PRIMARY KEY,
     first_name         VARCHAR(100) NOT NULL,
     last_name          VARCHAR(100) NOT NULL,
@@ -45,11 +46,12 @@ CREATE TABLE customers (
     created_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_customers_last_name (last_name),
+    INDEX idx_customers_contact (contact_number),
     INDEX idx_customers_is_active (is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. SERVICES
-CREATE TABLE services (
+CREATE TABLE IF NOT EXISTS services (
     service_id         INT AUTO_INCREMENT PRIMARY KEY,
     service_name       VARCHAR(100) NOT NULL,
     service_type       ENUM('per_kg', 'per_piece', 'fixed') NOT NULL DEFAULT 'per_kg',
@@ -65,7 +67,7 @@ CREATE TABLE services (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. ORDERS
-CREATE TABLE orders (
+CREATE TABLE IF NOT EXISTS orders (
     order_id            INT AUTO_INCREMENT PRIMARY KEY,
     order_number        VARCHAR(50) NOT NULL UNIQUE,
     customer_id         INT NOT NULL,
@@ -88,6 +90,8 @@ CREATE TABLE orders (
     FOREIGN KEY (user_id)      REFERENCES users(user_id)         ON DELETE RESTRICT,
     FOREIGN KEY (cancelled_by) REFERENCES users(user_id)         ON DELETE SET NULL,
     CHECK (total_amount >= 0),
+    CHECK (subtotal_amount >= 0),
+    CHECK (discount_amount >= 0),
     CHECK (total_weight_kg >= 0),
     INDEX idx_orders_created_at (created_at),
     INDEX idx_orders_status (status),
@@ -96,13 +100,13 @@ CREATE TABLE orders (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. ORDER ITEMS
-CREATE TABLE order_items (
+CREATE TABLE IF NOT EXISTS order_items (
     order_item_id      INT AUTO_INCREMENT PRIMARY KEY,
     order_id           INT NOT NULL,
     service_id         INT NOT NULL,
     service_name       VARCHAR(100) NOT NULL,
     quantity           DECIMAL(8, 2) NOT NULL,
-    unit_type          ENUM('kg', 'piece') NOT NULL DEFAULT 'kg',
+    unit_type          ENUM('kg', 'piece', 'fixed') NOT NULL DEFAULT 'kg',
     rate_applied       DECIMAL(10, 2) NOT NULL,
     subtotal           DECIMAL(10, 2) NOT NULL,
     notes              VARCHAR(255) NULL,
@@ -110,13 +114,14 @@ CREATE TABLE order_items (
     FOREIGN KEY (order_id)   REFERENCES orders(order_id)     ON DELETE CASCADE,
     FOREIGN KEY (service_id) REFERENCES services(service_id) ON DELETE RESTRICT,
     CHECK (quantity > 0),
+    CHECK (rate_applied >= 0),
     CHECK (subtotal >= 0),
     INDEX idx_order_items_order (order_id),
     INDEX idx_order_items_service (service_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. PAYMENTS
-CREATE TABLE payments (
+CREATE TABLE IF NOT EXISTS payments (
     payment_id            INT AUTO_INCREMENT PRIMARY KEY,
     order_id              INT NOT NULL,
     received_by           INT NOT NULL,
@@ -128,15 +133,19 @@ CREATE TABLE payments (
     paid_at               DATETIME NOT NULL,
     created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (order_id)    REFERENCES orders(order_id) ON DELETE CASCADE,
+    -- RESTRICT prevents accidental financial ledger loss if an order delete is attempted
+    FOREIGN KEY (order_id)    REFERENCES orders(order_id) ON DELETE RESTRICT,
     FOREIGN KEY (received_by) REFERENCES users(user_id)   ON DELETE RESTRICT,
     CHECK (amount > 0),
+    -- Prevents duplicate PayMongo/e-wallet postings while allowing multiple NULLs for cash
+    UNIQUE INDEX uq_payments_tx_ref (transaction_reference),
+    INDEX idx_payments_order (order_id),
     INDEX idx_payments_paid_at (paid_at),
     INDEX idx_payments_analytics (payment_status, payment_method, paid_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. SMS NOTIFICATIONS
-CREATE TABLE sms_notifications (
+CREATE TABLE IF NOT EXISTS sms_notifications (
     sms_id                BIGINT AUTO_INCREMENT PRIMARY KEY,
     recipient_number      VARCHAR(20) NOT NULL,
     message_content       TEXT NOT NULL,
@@ -149,18 +158,19 @@ CREATE TABLE sms_notifications (
     created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (order_id)    REFERENCES orders(order_id)       ON DELETE SET NULL,
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE SET NULL,
-    INDEX idx_sms_created (created_at)
+    INDEX idx_sms_created (created_at),
+    INDEX idx_sms_status (semaphore_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. SYSTEM SETTINGS
-CREATE TABLE system_settings (
+CREATE TABLE IF NOT EXISTS system_settings (
     setting_key           VARCHAR(50) PRIMARY KEY,
     setting_value         TEXT NOT NULL,
     updated_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 9. AUDIT LOG
-CREATE TABLE audit_log (
+CREATE TABLE IF NOT EXISTS audit_log (
     log_id                BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id               INT NULL,
     action                VARCHAR(50) NOT NULL,
@@ -172,17 +182,26 @@ CREATE TABLE audit_log (
     user_agent            VARCHAR(255) NULL,
     created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL,
-    INDEX idx_audit_created (created_at)
+    INDEX idx_audit_created (created_at),
+    INDEX idx_audit_entity (entity_type, entity_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
--- BOOTSTRAP DEFAULT SETTINGS & INITIAL SERVICES
+-- BOOTSTRAP DEFAULT SETTINGS & INITIAL SERVICES (Idempotent)
 -- ============================================================================
-INSERT INTO system_settings (setting_key, setting_value) VALUES
+INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES
 ('registration_open', 'true'),
 ('sms_template', 'Your laundry order at BM''s Laundry Shop is now ready for pickup. Thank you!');
 
-INSERT INTO services (service_name, service_type, price, unit_label, description, is_active) VALUES
-('Wash', 'per_kg', 40.00, 'kg', 'Regular wash service per kilogram', TRUE),
-('Wash and Dry', 'per_kg', 60.00, 'kg', 'Wash with machine drying per kilogram', TRUE),
-('Dry Clean', 'per_piece', 80.00, 'piece', 'Dry cleaning service per piece', TRUE);
+-- Insert starter services only if they do not already exist
+INSERT INTO services (service_name, service_type, price, unit_label, description, is_active)
+SELECT 'Wash', 'per_kg', 40.00, 'kg', 'Regular wash service per kilogram', TRUE
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Wash');
+
+INSERT INTO services (service_name, service_type, price, unit_label, description, is_active)
+SELECT 'Wash and Dry', 'per_kg', 60.00, 'kg', 'Wash with machine drying per kilogram', TRUE
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Wash and Dry');
+
+INSERT INTO services (service_name, service_type, price, unit_label, description, is_active)
+SELECT 'Dry Clean', 'per_piece', 80.00, 'piece', 'Dry cleaning service per piece', TRUE
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM services WHERE service_name = 'Dry Clean');
