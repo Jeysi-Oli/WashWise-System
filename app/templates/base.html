@@ -3,6 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="csrf-token" content="{{ csrf_token() }}" />
         <title>WashWise - {% block page_title %}Dashboard{% endblock %}</title>
 
         <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
@@ -14,12 +15,8 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
         {% block extra_css %}{% endblock %}
 
-        <!-- Apply saved collapsed sidebar state BEFORE first paint to prevent layout flash -->
-        <script>
-            if (localStorage.getItem('sidebarCollapsed') === 'true') {
-                document.documentElement.classList.add('sidebar-is-collapsed');
-            }
-        </script>
+        <!-- Restores collapsed sidebar state before first paint to prevent layout flash -->
+        <script src="{{ url_for('static', filename='js/sidebar_init.js') }}"></script>
     </head>
 
     <body class="dashboard-layout">
@@ -28,15 +25,7 @@
 
         <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
-        <!-- ==================================================================
-             LEFT SIDEBAR NAVIGATION
-             Layout:
-               [Logo & Name]
-               (Small gap)
-               Dashboard -> Services -> Customers -> Orders -> Payments
-               (Large flexible space)
-               Settings
-             ================================================================== -->
+        <!-- Primary sidebar navigation -->
         <aside class="sidebar" id="mainSidebar" aria-label="Sidebar">
             <div class="sidebar-header">
                 <a href="{{ url_for('public.index') }}" class="logo" title="Back to Landing Page" aria-label="WashWise home">
@@ -46,7 +35,7 @@
                     <span class="sidebar-text logo-name">WashWise</span>
                 </a>
                 <button id="sidebarToggleBtn" class="sidebar-toggle" type="button" aria-label="Toggle sidebar">
-                    <svg id="toggleIcon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <svg id="toggleIcon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                         <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/>
                     </svg>
                 </button>
@@ -54,32 +43,62 @@
 
             <div class="sidebar-inner">
                 <nav class="sidebar-nav sidebar-main" aria-label="Main menu">
-                    <a href="{{ url_for('dashboard.index') }}" title="Dashboard" class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                    <a
+                        href="{{ url_for('dashboard.index') }}"
+                        title="Dashboard"
+                        class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}"
+                        {% if request.endpoint == 'dashboard.index' %}aria-current="page"{% endif %}
+                    >
                         <img src="{{ url_for('static', filename='images/dashboard.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Dashboard</span>
                     </a>
 
-                    <a href="{{ url_for('services.services') }}" title="Services" class="{% if request.endpoint == 'services.services' %}active{% endif %}">
+                    <a
+                        href="{{ url_for('services.services') }}"
+                        title="Services"
+                        class="{% if request.endpoint == 'services.services' %}active{% endif %}"
+                        {% if request.endpoint == 'services.services' %}aria-current="page"{% endif %}
+                    >
                         <img src="{{ url_for('static', filename='images/services.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Services</span>
                     </a>
 
-                    <a href="{{ url_for('customers.customer') }}" title="Customers" class="{% if request.endpoint == 'customers.customer' %}active{% endif %}">
+                    <a
+                        href="{{ url_for('customers.customer') }}"
+                        title="Customers"
+                        class="{% if request.endpoint == 'customers.customer' %}active{% endif %}"
+                        {% if request.endpoint == 'customers.customer' %}aria-current="page"{% endif %}
+                    >
                         <img src="{{ url_for('static', filename='images/customer-service.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Customers</span>
                     </a>
 
-                    <a href="{{ url_for('orders.orders') }}" title="Orders" class="{% if request.endpoint == 'orders.orders' %}active{% endif %}">
+                    <a
+                        href="{{ url_for('orders.orders') }}"
+                        title="Orders"
+                        class="{% if request.endpoint == 'orders.orders' %}active{% endif %}"
+                        {% if request.endpoint == 'orders.orders' %}aria-current="page"{% endif %}
+                    >
                         <img src="{{ url_for('static', filename='images/order.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Orders</span>
                     </a>
 
-                    <a href="{{ url_for('payments.payments') }}" title="Payments" class="{% if request.endpoint == 'payments.payments' %}active{% endif %}">
+                    <a
+                        href="{{ url_for('payments.payments') }}"
+                        title="Payments"
+                        class="{% if request.endpoint == 'payments.payments' %}active{% endif %}"
+                        {% if request.endpoint == 'payments.payments' %}aria-current="page"{% endif %}
+                    >
                         <img src="{{ url_for('static', filename='images/payment.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Payments</span>
                     </a>
 
-                    <a href="{{ url_for('messages.messages') }}" title="Messages" class="{% if request.endpoint == 'messages.messages' %}active{% endif %}">
+                    <a
+                        href="{{ url_for('messages.messages') }}"
+                        title="Messages"
+                        class="{% if request.endpoint == 'messages.messages' %}active{% endif %}"
+                        {% if request.endpoint == 'messages.messages' %}aria-current="page"{% endif %}
+                    >
                         <img src="{{ url_for('static', filename='images/message.png') }}" alt="" class="nav-icon" />
                         <span class="sidebar-text">Messages</span>
                     </a>
@@ -87,7 +106,12 @@
 
                 {% if session.get('role') == 'Owner' %}
                 <nav class="sidebar-nav sidebar-bottom" aria-label="Settings">
-                    <a href="{{ url_for('dashboard.settings') }}" title="Settings" class="{% if request.endpoint == 'dashboard.settings' %}active{% endif %}">
+                    <a
+                        href="{{ url_for('dashboard.settings') }}"
+                        title="Settings"
+                        class="{% if request.endpoint == 'dashboard.settings' %}active{% endif %}"
+                        {% if request.endpoint == 'dashboard.settings' %}aria-current="page"{% endif %}
+                    >
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon" aria-hidden="true">
                             <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
                         </svg>
@@ -98,15 +122,20 @@
             </div>
         </aside>
 
-        <!-- ==================================================================
-             MAIN WORKSPACE AREA & STICKY TOPBAR
-             ================================================================== -->
+        <!-- Main workspace container and sticky topbar -->
         <div class="main-content" id="mainWorkspace">
 
             <header class="topbar">
                 <div class="topbar-left">
-                    <button class="hamburger-btn" id="hamburgerBtn" type="button" aria-label="Open menu">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                    <button
+                        class="hamburger-btn"
+                        id="hamburgerBtn"
+                        type="button"
+                        aria-label="Open menu"
+                        aria-controls="mainSidebar"
+                        aria-expanded="false"
+                    >
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                             <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
                         </svg>
                     </button>
@@ -117,7 +146,7 @@
                 </div>
 
                 <div class="topbar-right">
-                    <!-- Strictly render "New Order" ONLY on Customers and Payments pages -->
+                    <!-- Quick New Order shortcut rendered exclusively on Customers and Payments pages -->
                     {% if request.endpoint in ('customers.customer', 'payments.payments') %}
                     <a href="{{ url_for('orders.orders') }}" class="btn-primary btn-sm topbar-new-order-btn">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -132,8 +161,20 @@
                         <span class="header-clock-time" id="headerTime">&nbsp;</span>
                     </div>
 
-                    <div class="notif-wrap" id="notifWrap">
-                        <button class="notif-btn" id="notifBtn" type="button" aria-label="View notifications">
+                    <div
+                        class="notif-wrap"
+                        id="notifWrap"
+                        data-notif-sig="{{ (notifications or [])|map(attribute='title')|join('|') }}"
+                    >
+                        <button
+                            class="notif-btn"
+                            id="notifBtn"
+                            type="button"
+                            aria-label="View notifications"
+                            aria-haspopup="true"
+                            aria-controls="notifDropdown"
+                            aria-expanded="false"
+                        >
                             <img src="{{ url_for('static', filename='images/notification.png') }}" alt="" class="notif-icon" />
                             {% if notif_count and notif_count > 0 %}
                                 <span class="notif-badge" id="notifBadge">{{ notif_count }}</span>
@@ -152,8 +193,8 @@
                                 {% if notifications and notifications|length > 0 %}
                                     {% for item in notifications %}
                                     <a href="{{ item.url }}" class="notif-item">
-                                        <div class="notif-dot-icon">
-                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                                        <div class="notif-dot-icon notif-tone-{{ item.tone|default('teal') }}">
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
                                                 <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
                                             </svg>
                                         </div>
@@ -172,13 +213,20 @@
                     </div>
 
                     <div class="profile-wrap">
-                        <button class="profile-btn" id="profileBtn" type="button" aria-haspopup="true">
+                        <button
+                            class="profile-btn"
+                            id="profileBtn"
+                            type="button"
+                            aria-haspopup="true"
+                            aria-controls="profileDropdown"
+                            aria-expanded="false"
+                        >
                             <img src="{{ url_for('static', filename='images/profile.png') }}" alt="" class="profile-avatar">
                             <span class="profile-text">
                                 <strong>{{ session.get('first_name', 'Staff') }}</strong>
                                 <small>{{ session.get('role', 'User') }}</small>
                             </span>
-                            <svg class="profile-caret" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                            <svg class="profile-caret" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                                 <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
                             </svg>
                         </button>

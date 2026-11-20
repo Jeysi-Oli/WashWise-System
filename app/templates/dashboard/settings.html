@@ -7,7 +7,7 @@
 
 <div class="bento-grid">
 
-    <!-- Left Tile: User Sign-Up Access & Pending Approvals -->
+    <!-- Left Tile: User Sign-Up Access & Pending KYC Approvals -->
     <section class="panel bento-6">
         <header class="panel-head">
             <h2 class="panel-title">
@@ -19,7 +19,8 @@
                 {% endif %}
             </h2>
 
-            <form action="{{ url_for('dashboard.toggle_registration') }}" method="POST" class="no-margin-form">
+            <form action="{{ url_for('dashboard.toggle_registration') }}" method="POST" class="no-margin-form js-once-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                 <button type="submit" class="btn-small {{ 'btn-danger-soft' if registration_open else 'btn-primary' }}">
                     {{ 'Close Sign Up' if registration_open else 'Open Sign Up' }}
                 </button>
@@ -27,7 +28,7 @@
         </header>
 
         <p class="settings-desc">
-            Turn on User Sign-Up Access when a new owner or staff member needs to create an account. New accounts still require your approval below before they can sign in.
+            Turn on User Sign-Up Access when a new owner or staff member needs to create an account. Review each applicant's Valid ID below before granting access.
         </p>
 
         <h3 class="settings-subhead">
@@ -55,11 +56,42 @@
                         </td>
                         <td class="cell-actions">
                             <div class="action-btn-group">
-                                <form action="{{ url_for('dashboard.approve_user', user_id=user.user_id) }}" method="POST">
+                                {% if user.has_id_image %}
+                                <button
+                                    type="button"
+                                    class="btn-small"
+                                    data-view-id-url="{{ url_for('dashboard.view_user_id', user_id=user.user_id) }}"
+                                    data-user-name="{{ user.first_name }} {{ user.last_name }}"
+                                    data-user-role="{{ user.role }}"
+                                >
+                                    View ID
+                                </button>
+                                {% endif %}
+
+                                <form
+                                    action="{{ url_for('dashboard.approve_user', user_id=user.user_id) }}"
+                                    method="POST"
+                                    class="js-once-form"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                                     <button type="submit" class="btn-primary btn-small">Approve</button>
                                 </form>
-                                <form action="{{ url_for('dashboard.reject_user', user_id=user.user_id) }}" method="POST" onsubmit="return confirm('Decline this account request?');">
-                                    <button type="submit" class="btn-danger-soft btn-small">Decline</button>
+
+                                <form
+                                    action="{{ url_for('dashboard.reject_user', user_id=user.user_id) }}"
+                                    method="POST"
+                                    id="declineForm-{{ user.user_id }}"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                                    <button
+                                        type="button"
+                                        class="btn-danger-soft btn-small"
+                                        data-decline-form="declineForm-{{ user.user_id }}"
+                                        data-user-name="{{ user.first_name }} {{ user.last_name }}"
+                                        data-user-role="{{ user.role }}"
+                                    >
+                                        Decline
+                                    </button>
                                 </form>
                             </div>
                         </td>
@@ -85,17 +117,36 @@
             When an order is marked as <strong>READY</strong>, WashWise automatically sends a single text message containing your custom greeting below together with the customer's itemized <strong>E-Receipt</strong>.
         </p>
 
-        <form action="{{ url_for('dashboard.update_sms_template') }}" method="POST">
+        <form action="{{ url_for('dashboard.update_sms_template') }}" method="POST" class="js-once-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
             <div class="field">
-                <label for="sms_template">Custom Pickup Greeting</label>
-                <textarea name="sms_template" id="sms_template" rows="3" required placeholder="e.g. Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!">{{ sms_template }}</textarea>
+                <div class="field-label-row">
+                    <label for="sms_template">Custom Pickup Greeting</label>
+                    <span
+                        class="sms-char-counter"
+                        id="smsCharCounter"
+                        data-max-length="{{ max_sms_length|default(300) }}"
+                        aria-live="polite"
+                    >
+                        {{ sms_template|length }} / {{ max_sms_length|default(300) }} chars
+                    </span>
+                </div>
+                <textarea
+                    name="sms_template"
+                    id="sms_template"
+                    rows="3"
+                    maxlength="{{ max_sms_length|default(300) }}"
+                    required
+                    placeholder="e.g. Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!"
+                >{{ sms_template }}</textarea>
             </div>
 
             <div class="sms-preview-box">
                 <strong>Automatic SMS E-Receipt Sent to Customer:</strong>
                 <span class="sms-preview-text">
                     BM's Laundry Shop E-Receipt<br>
-                    Hi Maria! {{ sms_template }}<br>
+                    Hi Maria! <span id="smsPreviewGreeting">{{ sms_template }}</span><br>
                     Order: ORD-20261114-101<br>
                     Service: Wash and Dry (5 kg)<br>
                     Total: PHP 300.00 (PAID via GCASH)
@@ -125,6 +176,7 @@
                     <th>Email Address</th>
                     <th>Role</th>
                     <th>Last Sign In</th>
+                    <th class="th-actions">Valid ID</th>
                 </tr>
             </thead>
             <tbody>
@@ -135,10 +187,25 @@
                     <td class="cell-muted">{{ u.email }}</td>
                     <td><span class="status {{ 'status-completed' if u.role == 'Owner' else '' }}">{{ u.role }}</span></td>
                     <td class="cell-nowrap">{{ u.last_login_at.strftime('%Y-%m-%d %I:%M %p') if u.last_login_at else 'Never' }}</td>
+                    <td class="cell-actions">
+                        {% if u.has_id_image %}
+                        <button
+                            type="button"
+                            class="btn-small"
+                            data-view-id-url="{{ url_for('dashboard.view_user_id', user_id=u.user_id) }}"
+                            data-user-name="{{ u.first_name }} {{ u.last_name }}"
+                            data-user-role="{{ u.role }}"
+                        >
+                            View ID
+                        </button>
+                        {% else %}
+                        <span class="cell-muted">&mdash;</span>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="5" class="table-empty">No active team members found.</td>
+                    <td colspan="6" class="table-empty">No active team members found.</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -146,4 +213,58 @@
     </div>
 </section>
 
+{% endblock %}
+
+{% block modals %}
+<!-- Protected Valid ID Inspection Modal (Owner only) -->
+<div class="confirm-overlay" id="idPreviewModal" hidden>
+    <div class="modal-box modal-box-wide" role="dialog" aria-modal="true" aria-labelledby="idPreviewTitle">
+        <header class="modal-header">
+            <h2 id="idPreviewTitle">Valid ID Verification</h2>
+        </header>
+        <div class="modal-body modal-body-centered">
+            <p class="modal-text">
+                Submitted ID for <strong class="modal-highlight" id="idPreviewName">&mdash;</strong>
+                (<span id="idPreviewRole">Staff</span>)
+            </p>
+            <div class="id-preview-stage">
+                <p class="id-preview-status" id="idPreviewLoading">Loading Valid ID image...</p>
+                <p class="id-preview-status id-preview-error" id="idPreviewError" hidden>
+                    Unable to load the Valid ID image. The file may be missing on the server.
+                </p>
+                <img id="idPreviewImg" class="id-preview-img" alt="Uploaded Valid ID preview" hidden />
+            </div>
+            <p class="modal-text-sm">
+                This inspection is logged in the WashWise security audit trail.
+            </p>
+        </div>
+        <footer class="modal-footer">
+            <button type="button" class="btn-primary" id="closeIdPreviewBtn">Close Preview</button>
+        </footer>
+    </div>
+</div>
+
+<!-- Glassmorphism Decline Account Confirmation Modal -->
+<div class="confirm-overlay" id="declineUserModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="declineModalTitle">
+        <header class="modal-header">
+            <h2 id="declineModalTitle">Decline Account Request</h2>
+        </header>
+        <div class="modal-body modal-body-centered">
+            <p class="modal-text">Are you sure you want to decline this account request?</p>
+            <p class="confirm-detail" id="declineUserName">&mdash;</p>
+            <p class="modal-text-sm">
+                This will remove the pending <strong id="declineUserRole">Staff</strong> application and permanently delete their uploaded Valid ID photo from the server.
+            </p>
+        </div>
+        <footer class="modal-footer">
+            <button type="button" class="btn-cancel" id="cancelDeclineBtn">Cancel</button>
+            <button type="button" class="btn-danger-soft" id="confirmDeclineBtn">Yes, Decline</button>
+        </footer>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
 {% endblock %}
