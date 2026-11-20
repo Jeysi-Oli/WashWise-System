@@ -221,3 +221,6 @@ __marimo__/
 
 *.backup
 instance/
+
+# Ignore temporary uploaded images (Face/ID scans)
+app/static/images/services/*.jpg
