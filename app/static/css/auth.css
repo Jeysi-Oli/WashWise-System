@@ -1,7 +1,8 @@
 /* ==========================================================================
    MODULE: app/static/css/auth.css
-   DESCRIPTION: Sign In, Sign Up Wizard, Password Strength Meter, and Biometric
-                Pop-up Scanner Modal styles (WashWise Teal Glassmorphism).
+   DESCRIPTION: Sign In, Sign Up Wizard, Password Strength & Visibility
+                Controls, and Biometric Pop-up Scanner Modal styles
+                (WashWise Teal Glassmorphism).
    ========================================================================== */
 
 .login-page {
@@ -81,12 +82,19 @@
     border-radius: 12px;
     padding: 0;
     transition: all 0.25s ease;
+    overflow: hidden;
 }
 
 .input-group:focus-within {
     border-color: #2a9d8f;
     box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.15);
     background: #ffffff;
+}
+
+/* Muted container state for verified readonly inputs such as Google OAuth email */
+.input-group:has(input[readonly]) {
+    background: rgba(230, 243, 239, 0.65);
+    border-color: rgba(42, 157, 143, 0.22);
 }
 
 .input-icon {
@@ -115,6 +123,7 @@
 .input-group input,
 .input-group select {
     flex: 1;
+    min-width: 0;
     outline: none;
     background: transparent !important;
     border: none !important;
@@ -125,17 +134,114 @@
     box-shadow: none;
 }
 
+.input-group input[readonly] {
+    color: #5f7a78 !important;
+    cursor: not-allowed;
+}
+
 .input-group input::placeholder {
     color: rgba(30, 58, 58, 0.45) !important;
 }
 
-/* Password Strength Indicator */
+/* Harmonizes Chromium/Edge autofill styling with the glassmorphism input surface */
+.input-group input:-webkit-autofill,
+.input-group input:-webkit-autofill:hover,
+.input-group input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #1e3a3a !important;
+    -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.96) inset !important;
+    transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Suppresses Edge/IE native password reveal icons to prevent duplicate eye controls */
+.input-group input[type="password"]::-ms-reveal,
+.input-group input[type="password"]::-ms-clear {
+    display: none;
+}
+
+/* Seamless right-aligned embedded password visibility toggle */
+.input-group.has-pwd-toggle input {
+    padding-right: 6px;
+}
+
+.pwd-toggle-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    margin: 0 6px 0 auto !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 50% !important;
+    box-shadow: none !important;
+    color: #5f7a78 !important;
+    opacity: 0.85;
+    cursor: pointer;
+    transform: none !important;
+    transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+
+.pwd-toggle-btn:hover {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    color: #2a9d8f !important;
+    opacity: 1;
+    transform: scale(1.08) !important;
+}
+
+.pwd-toggle-btn:active {
+    transform: scale(0.95) !important;
+}
+
+.pwd-toggle-btn:focus {
+    outline: none;
+}
+
+.pwd-toggle-btn:focus-visible {
+    outline: 2px solid rgba(42, 157, 143, 0.55);
+    outline-offset: 1px;
+}
+
+.pwd-toggle-btn svg {
+    pointer-events: none;
+}
+
+/* Class-driven SVG icon state: slashed eye when hidden, regular eye when visible */
+.pwd-toggle-btn .icon-eye-open {
+    display: none !important;
+}
+
+.pwd-toggle-btn .icon-eye-closed {
+    display: block !important;
+}
+
+.pwd-toggle-btn.is-visible .icon-eye-open {
+    display: block !important;
+}
+
+.pwd-toggle-btn.is-visible .icon-eye-closed {
+    display: none !important;
+}
+
+/* Password Strength & Confirmation Indicators */
 .pwd-strength-wrap {
     margin: -4px 2px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+}
+
+.pwd-strength-wrap[hidden],
+.pwd-match-text[hidden] {
+    display: none !important;
 }
 
 .pwd-strength-bars {
@@ -169,6 +275,14 @@
     font-weight: 700;
     color: #5f7a78;
     min-width: 90px;
+    text-align: right;
+}
+
+.pwd-match-text {
+    margin: -6px 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5f7a78;
     text-align: right;
 }
 
@@ -286,6 +400,12 @@
     box-shadow: 0 6px 16px rgba(20, 92, 84, 0.16);
 }
 
+.social-btn:focus-visible,
+.bio-close-btn:focus-visible {
+    outline: 2px solid #2a9d8f;
+    outline-offset: 2px;
+}
+
 .auth-bottom-text {
     text-align: center;
     margin-top: 20px;
@@ -370,7 +490,6 @@
     margin-bottom: 14px;
 }
 
-/* Solid border instead of dashed border */
 .bio-status-card {
     border: 1.5px solid rgba(42, 157, 143, 0.35);
     background: rgba(230, 243, 239, 0.6);
@@ -397,7 +516,6 @@
     margin-top: 0 !important;
 }
 
-/* Center-Aligned "Upload Valid ID" Section */
 .bio-file-upload {
     margin-top: 14px;
     text-align: center;
@@ -567,6 +685,7 @@
     border: 2px solid rgba(42, 157, 143, 0.4);
 }
 
+/* Mirrors live preview horizontally for intuitive user alignment */
 .bio-cam-stage video {
     width: 100%;
     height: 100%;
@@ -584,7 +703,7 @@
 }
 
 .bio-modal-footer {
-    margin-top: 16px;
+    margin-top: 0;
     display: flex;
     gap: 10px;
     justify-content: center;
@@ -593,7 +712,7 @@
 .bio-retry-btn {
     display: none;
     width: 100%;
-    margin-top: 0 !important;
+    margin-top: 14px !important;
 }
 
 .bio-helper-tip {
@@ -674,8 +793,37 @@
 .bubble-4 { width: 50px; height: 50px; bottom: 30%; left: 20%; opacity: 0.8; animation-duration: 5s; animation-delay: -1s; }
 .bubble-5 { width: 40px; height: 40px; top: 40%; right: 30%; background: radial-gradient(circle at 30% 30%, #ffffff, #88c9c0); animation-duration: 7s; animation-delay: -3s; }
 
+/* Keyframe Animations */
 @keyframes float-bubble {
     0%   { transform: translateY(0px) translateX(0px); }
     50%  { transform: translateY(-20px) translateX(10px); }
     100% { transform: translateY(0px) translateX(0px); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Responsive Adjustments */
+@media (max-width: 480px) {
+    .login-box {
+        padding: 46px 24px 30px;
+        border-radius: 20px;
+    }
+
+    .bio-modal-card {
+        padding: 20px 18px;
+    }
 }
