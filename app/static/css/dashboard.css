@@ -1,7 +1,9 @@
 /* ==========================================================================
    MODULE: app/static/css/dashboard.css
-   DESCRIPTION: WashWise Dashboard & Analytics Stylesheet
-                Features 44px Vertical Icon Axis Alignment & Zero-Pop Topbar.
+   DESCRIPTION: WashWise Dashboard, Settings & Analytics Stylesheet.
+                Features 44px Vertical Icon Axis Alignment, Zero-Pop Topbar,
+                Color-Coded Notifications, KYC ID Preview Modal, and
+                WashWise Teal Glassmorphism surfaces.
    ========================================================================== */
 
 /* 1. Design tokens */
@@ -97,6 +99,14 @@ body.dashboard-layout [hidden] {
     top: 16px;
 }
 
+/* Accessible keyboard focus indicator for interactive workspace controls */
+body.dashboard-layout button:focus-visible,
+body.dashboard-layout a:focus-visible,
+body.dashboard-layout .machine-card:focus-visible {
+    outline: 2.5px solid var(--ww-primary);
+    outline-offset: 2px;
+}
+
 /* 3. Glass surface */
 .dashboard-layout .sidebar,
 .dashboard-layout .topbar,
@@ -114,7 +124,7 @@ body.dashboard-layout [hidden] {
 }
 
 /* ==========================================================================
-4. SIDEBAR GEOMETRY (EXACT 44PX VERTICAL ICON AXIS ALIGNMENT)
+   4. SIDEBAR GEOMETRY (EXACT 44PX VERTICAL ICON AXIS ALIGNMENT)
    ========================================================================== */
 body.dashboard-layout .sidebar {
     position: fixed;
@@ -336,7 +346,7 @@ html.sidebar-ready body.dashboard-layout #toggleIcon {
 }
 
 /* ==========================================================================
-5. MAIN AREA & ZERO-POP TOPBAR
+   5. MAIN AREA & ZERO-POP TOPBAR
    ========================================================================== */
 body.dashboard-layout .main-content {
     position: relative;
@@ -384,10 +394,12 @@ body.dashboard-layout .topbar {
 
 .dashboard-layout .topbar-left {
     gap: 14px;
+    min-width: 0;
 }
 
 .dashboard-layout .topbar-right {
     gap: 16px;
+    flex-shrink: 0;
 }
 
 .dashboard-layout .header-breadcrumb {
@@ -397,6 +409,7 @@ body.dashboard-layout .topbar {
     display: flex;
     align-items: center;
     line-height: 1;
+    white-space: nowrap;
 }
 
 .dashboard-layout .header-breadcrumb .separator {
@@ -557,7 +570,7 @@ body.dashboard-layout .profile-btn {
     color: var(--ww-primary);
 }
 
-/* 6. Dropdowns */
+/* 6. Dropdowns & Notification Tones */
 body.dashboard-layout .notif-dropdown,
 body.dashboard-layout .profile-dropdown {
     position: absolute;
@@ -638,6 +651,21 @@ body.dashboard-layout .link-button {
     flex-shrink: 0;
     background: rgba(42, 157, 143, 0.14);
     color: var(--ww-primary-dark);
+}
+
+.dashboard-layout .notif-dot-icon.notif-tone-amber {
+    background: rgba(245, 158, 11, 0.18);
+    color: #b45309;
+}
+
+.dashboard-layout .notif-dot-icon.notif-tone-teal {
+    background: rgba(42, 157, 143, 0.16);
+    color: #0f766e;
+}
+
+.dashboard-layout .notif-dot-icon.notif-tone-blue {
+    background: rgba(59, 130, 246, 0.15);
+    color: #2563eb;
 }
 
 .dashboard-layout .notif-body {
@@ -732,6 +760,13 @@ body.dashboard-layout .btn-confirm {
     box-shadow: 0 8px 18px rgba(27, 107, 97, 0.25);
 }
 
+body.dashboard-layout .btn-primary:disabled,
+body.dashboard-layout .btn-danger-soft:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
 body.dashboard-layout .btn-cancel {
     border: 1px solid rgba(42, 157, 143, 0.35);
     background: rgba(255, 255, 255, 0.88);
@@ -746,7 +781,7 @@ body.dashboard-layout .btn-danger-soft {
     box-shadow: none;
 }
 
-body.dashboard-layout .btn-danger-soft:hover {
+body.dashboard-layout .btn-danger-soft:hover:not(:disabled) {
     background: #ef4444;
     border-color: #ef4444;
     color: #ffffff;
@@ -1273,6 +1308,7 @@ body.dashboard-layout .dashboard-card h3 {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     width: 42px;
     height: 42px;
     border-radius: 14px;
@@ -1280,10 +1316,18 @@ body.dashboard-layout .dashboard-card h3 {
     color: var(--kpi-color);
 }
 
+.dashboard-layout .kpi-peso-icon {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+}
+
 body.dashboard-layout .dashboard-card p {
     margin: 12px 0 4px;
-    font-size: 34px;
+    font-size: clamp(24px, 2.2vw, 34px);
     font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
     color: var(--ww-ink);
 }
 
@@ -1320,6 +1364,24 @@ body.dashboard-layout .analytics-grid-2 .analytics-panel {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.dashboard-layout .chart-state-msg {
+    padding: 18px 24px;
+    border-radius: 16px;
+    border: 1px dashed rgba(42, 157, 143, 0.35);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--ww-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: center;
+    max-width: 340px;
+}
+
+.dashboard-layout .chart-state-msg.is-error {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(254, 242, 242, 0.85);
+    color: #dc2626;
 }
 
 .dashboard-layout .chart-filter-select {
@@ -1638,6 +1700,18 @@ body.dashboard-layout .service-body .price {
     color: var(--ww-muted);
     display: block;
     margin-top: 4px;
+    word-break: break-word;
+}
+
+.dashboard-layout .sms-char-counter {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ww-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-layout .sms-char-counter.is-near-limit {
+    color: #d97706;
 }
 
 .dashboard-layout .no-margin-form {
@@ -1648,6 +1722,7 @@ body.dashboard-layout .service-body .price {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
 }
 
 .dashboard-layout .cell-message-preview {
@@ -1656,7 +1731,7 @@ body.dashboard-layout .service-body .price {
     word-break: break-word;
 }
 
-/* 15. Confirmation & Form Modals */
+/* 15. Confirmation, Form & Valid ID Preview Modals */
 body.dashboard-layout .confirm-overlay {
     position: fixed;
     inset: 0;
@@ -1676,6 +1751,11 @@ body.dashboard-layout .confirm-overlay .modal-box {
     border-radius: 26px;
     background: rgba(255, 255, 255, 0.96);
     box-shadow: 0 30px 70px -12px rgba(10, 30, 30, 0.4);
+    overflow: hidden;
+}
+
+body.dashboard-layout .confirm-overlay .modal-box.modal-box-wide {
+    max-width: 560px;
 }
 
 body.dashboard-layout .confirm-overlay .modal-header {
@@ -1728,6 +1808,39 @@ body.dashboard-layout .confirm-overlay .modal-body-centered {
     font-weight: 800;
     color: #dc2626;
     text-align: center;
+}
+
+.dashboard-layout .id-preview-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    max-height: 360px;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(42, 157, 143, 0.25);
+    background: rgba(230, 243, 239, 0.55);
+    overflow: hidden;
+}
+
+.dashboard-layout .id-preview-img {
+    display: block;
+    max-width: 100%;
+    max-height: 336px;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(16, 68, 62, 0.14);
+}
+
+.dashboard-layout .id-preview-status {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ww-muted);
+}
+
+.dashboard-layout .id-preview-error {
+    color: #dc2626;
 }
 
 body.dashboard-layout .confirm-overlay .modal-footer {
@@ -1819,5 +1932,21 @@ body.dashboard-layout .app-footer {
     body.dashboard-layout .dashboard-cards,
     body.dashboard-layout .dashboard-cards.cards-3 {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    body.dashboard-layout .topbar {
+        padding: 0 12px 0 14px;
+    }
+    .dashboard-layout .topbar-right {
+        gap: 10px;
+    }
+    .dashboard-layout .header-clock,
+    .dashboard-layout .profile-text {
+        display: none;
+    }
+    body.dashboard-layout .profile-btn {
+        padding: 4px 8px 4px 4px;
     }
 }
