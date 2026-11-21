@@ -6,7 +6,8 @@
 {% block content %}
 
     <!-- New Order Form Panel (2x2 Symmetrical Input Grid + Summary Tile) -->
-    <form action="{{ url_for('orders.orders') }}" method="POST" class="bento-grid">
+    <form action="{{ url_for('orders.orders') }}" method="POST" id="newOrderForm" class="bento-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
         <section class="panel bento-8">
             <header class="panel-head">
@@ -18,18 +19,29 @@
                 <div class="field col-6 relative-dropdown">
                     <label for="customer_search">Customer</label>
                     <div class="searchable-wrapper">
-                        <input type="text" id="customer_search" placeholder="Search customer name or phone..." autocomplete="off" required />
-                        <input type="hidden" name="customer_id" id="customer_id" required />
+                        <input
+                            type="text"
+                            id="customer_search"
+                            placeholder="Search customer name or phone..."
+                            autocomplete="off"
+                            required
+                        />
+                        <input type="hidden" name="customer_id" id="customer_id" />
 
                         <div class="searchable-list" id="customer_list" hidden>
                             {% for c in customers %}
-                            <!-- Uses "First Name + Last Name" format -->
-                            <div class="searchable-item" data-id="{{ c.customer_id }}" data-name="{{ c.first_name }} {{ c.last_name }}">
+                            <div
+                                class="searchable-item"
+                                data-id="{{ c.customer_id }}"
+                                data-name="{{ c.first_name }} {{ c.last_name }}"
+                            >
                                 <strong>{{ c.first_name }} {{ c.last_name }}</strong>
                                 <span>{{ c.contact_number }}</span>
                             </div>
                             {% endfor %}
-                            <div class="searchable-empty" hidden>No matching customer found.</div>
+                            <div class="searchable-empty" {% if customers %}hidden{% endif %}>
+                                {% if customers %}No matching customer found.{% else %}No active customers yet.{% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -37,27 +49,40 @@
                 <div class="field col-6 relative-dropdown">
                     <label for="service_search">Service</label>
                     <div class="searchable-wrapper">
-                        <input type="text" id="service_search" placeholder="Select laundry service..." autocomplete="off" required />
-                        <input type="hidden" name="service_id" id="service_id" required />
+                        <input
+                            type="text"
+                            id="service_search"
+                            placeholder="Select laundry service..."
+                            autocomplete="off"
+                            required
+                        />
+                        <input type="hidden" name="service_id" id="service_id" />
 
                         <div class="searchable-list" id="service_list" hidden>
                             {% for s in services %}
-                            <div class="searchable-item"
-                                 data-id="{{ s.service_id }}"
-                                 data-name="{{ s.service_name }}"
-                                 data-price="{{ s.price }}"
-                                 data-unit="{{ s.unit_label }}">
+                            {% set resolved_unit = s.unit_label or ('piece' if s.service_type == 'per_piece' else ('load' if s.service_type == 'fixed' else 'kg')) %}
+                            <div
+                                class="searchable-item"
+                                data-id="{{ s.service_id }}"
+                                data-name="{{ s.service_name }}"
+                                data-price="{{ '%.2f'|format((s.price or 0)|float) }}"
+                                data-unit="{{ resolved_unit }}"
+                                data-type="{{ s.service_type }}"
+                            >
                                 <strong>{{ s.service_name }}</strong>
                                 <span>
-                                    ₱{{ "%.2f" | format(s.price) }}
-                                    {% if s.service_type == 'per_kg' %}/ kg
-                                    {% elif s.service_type == 'per_piece' %}/ piece
-                                    {% else %}fixed
+                                    ₱{{ "{:,.2f}".format((s.price or 0)|float) }}
+                                    {% if s.service_type == 'fixed' and (s.unit_label or '')|lower in ('', 'fixed') %}
+                                        fixed
+                                    {% else %}
+                                        / {{ resolved_unit }}
                                     {% endif %}
                                 </span>
                             </div>
                             {% endfor %}
-                            <div class="searchable-empty" hidden>No matching service found.</div>
+                            <div class="searchable-empty" {% if services %}hidden{% endif %}>
+                                {% if services %}No matching service found.{% else %}No active services available.{% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -65,14 +90,29 @@
                 <div class="field col-6">
                     <label for="weight_kg">Weight / Quantity</label>
                     <div class="input-affix">
-                        <input type="number" name="weight_kg" id="weight_kg" min="0" step="0.5" value="0" placeholder="0" required />
-                        <span class="affix">kg / pcs</span>
+                        <input
+                            type="number"
+                            name="weight_kg"
+                            id="weight_kg"
+                            min="0.1"
+                            max="500"
+                            step="0.5"
+                            placeholder="0"
+                            required
+                        />
+                        <span class="affix" id="weightUnitAffix">kg / pcs</span>
                     </div>
                 </div>
 
                 <div class="field col-6">
                     <label for="notes">Notes <span class="label-optional">optional</span></label>
-                    <input type="text" name="notes" id="notes" placeholder="e.g. Separate white clothes" />
+                    <input
+                        type="text"
+                        name="notes"
+                        id="notes"
+                        maxlength="500"
+                        placeholder="e.g., Separate white clothes"
+                    />
                 </div>
             </div>
         </section>
@@ -82,7 +122,15 @@
 
             <div class="total-display">
                 <span class="total-currency">₱</span>
-                <input type="text" name="total_amount" id="total_amount" class="total-input" value="0.00" readonly aria-label="Total price" />
+                <input
+                    type="text"
+                    name="total_amount"
+                    id="total_amount"
+                    class="total-input"
+                    value="0.00"
+                    readonly
+                    aria-label="Total price"
+                />
             </div>
 
             <dl class="summary-lines">
@@ -100,11 +148,11 @@
                 </div>
             </dl>
 
-            <button type="submit" class="btn-primary btn-block">Place Order</button>
+            <button type="submit" class="btn-primary btn-block" id="placeOrderBtn">Place Order</button>
         </aside>
     </form>
 
-    <!-- Active Orders Data Table -->
+    <!-- Active Orders Data Table (10-Row Paginated & Deep-Linkable via ?q=) -->
     <section class="panel">
         <header class="panel-head">
             <h2 class="panel-title">
@@ -115,18 +163,23 @@
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                     <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
                 </svg>
-                <input type="search" placeholder="Search orders..." aria-label="Search orders" data-filter-table="orderTable" />
+                <input
+                    type="search"
+                    placeholder="Search orders..."
+                    aria-label="Search orders"
+                    data-filter-table="orderTable"
+                />
             </label>
         </header>
 
         <div class="table-card">
-            <table class="data-table" id="orderTable">
+            <table class="data-table" id="orderTable" data-page-size="10">
                 <thead>
                     <tr>
                         <th scope="col">Tracking No.</th>
                         <th scope="col">Customer</th>
                         <th scope="col">Service</th>
-                        <th scope="col">Weight</th>
+                        <th scope="col">Qty / Weight</th>
                         <th scope="col">Total</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="th-actions">Actions</th>
@@ -134,23 +187,37 @@
                 </thead>
                 <tbody>
                     {% for order in orders %}
+                    {% set status_clean = (order.status or '')|lower %}
+                    {% set is_terminal = status_clean in ('completed', 'cancelled', 'voided') %}
                     <tr>
                         <td class="cell-id">{{ order.order_number }}</td>
                         <td class="cell-strong">{{ order.first_name }} {{ order.last_name }}</td>
                         <td>{{ order.service_name or '—' }}</td>
-                        <td class="cell-nowrap">{{ order.weight_kg }} kg</td>
-                        <td class="cell-money">₱{{ "%.2f" | format(order.total_amount) }}</td>
+                        <td class="cell-nowrap">
+                            {{ "%g"|format((order.weight_kg or 0)|float) }} {{ order.unit_label or 'kg' }}
+                        </td>
+                        <td class="cell-money">₱{{ "{:,.2f}".format((order.total_amount or 0)|float) }}</td>
                         <td>
-                            <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">{{ (order.status or '')|upper }}</span>
+                            <span class="status status-{{ status_clean|replace(' ', '-')|replace('_', '-') }}">
+                                {{ (order.status or '')|upper }}
+                            </span>
                         </td>
                         <td class="cell-actions">
                             <div class="action-btn-group">
-                                <button type="button" class="btn-small update-status-btn"
+                                {% if is_terminal %}
+                                    <span class="cell-muted cell-sub">Locked</span>
+                                {% else %}
+                                    <button
+                                        type="button"
+                                        class="btn-small update-status-btn"
                                         data-update-url="{{ url_for('orders.update_status', order_id=order.order_id) }}"
                                         data-order-num="{{ order.order_number }}"
-                                        data-is-paid="{{ '1' if order.is_paid else '0' }}">
-                                    Update
-                                </button>
+                                        data-current-status="{{ status_clean }}"
+                                        data-is-paid="{{ '1' if order.is_paid else '0' }}"
+                                    >
+                                        Update
+                                    </button>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
@@ -168,14 +235,20 @@
         </div>
     </section>
 
-    <!-- Update Status Modal -->
+{% endblock %}
+
+{% block modals %}
+
+    <!-- Update Order Status Modal -->
     <div class="confirm-overlay" id="updateStatusModal" hidden>
-        <div class="confirm-box modal-box" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
             <header class="modal-header">
                 <h2 id="statusModalTitle">Update Order Status</h2>
             </header>
 
             <form method="POST" id="updateStatusForm" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
                 <div class="modal-body">
                     <p class="modal-text">
                         Order Number: <strong id="modalOrderNum" class="modal-highlight"></strong>
@@ -192,14 +265,15 @@
                             {% endif %}
                         </select>
                     </div>
+
                     <p class="modal-text-sm" id="unpaidOrderHint" hidden>
-                        Note: This order is still unpaid. Please record the payment on the Payments page to mark it as Completed.
+                        Note: This order is still unpaid. Please record the payment on the Payments page before marking it as Completed.
                     </p>
                 </div>
 
                 <footer class="modal-footer">
                     <button type="button" class="btn-cancel" id="closeStatusModal">Cancel</button>
-                    <button type="submit" class="btn-confirm">Save Status</button>
+                    <button type="submit" class="btn-confirm" id="saveStatusBtn">Save Status</button>
                 </footer>
             </form>
         </div>
