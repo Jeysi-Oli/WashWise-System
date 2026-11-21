@@ -94,6 +94,16 @@
                         <span class="sidebar-section-label">Operations</span>
                         <nav class="sidebar-nav" aria-label="Operations navigation">
                             <a
+                                href="{{ url_for('customers.customer') }}"
+                                title="Customers"
+                                class="{% if request.endpoint == 'customers.customer' %}active{% endif %}"
+                                {% if request.endpoint == 'customers.customer' %}aria-current="page"{% endif %}
+                            >
+                                <img src="{{ url_for('static', filename='images/customer-service.png') }}" alt="" class="nav-icon" />
+                                <span class="sidebar-text">Customers</span>
+                            </a>
+
+                            <a
                                 href="{{ url_for('orders.orders') }}"
                                 title="Orders"
                                 class="{% if request.endpoint == 'orders.orders' %}active{% endif %}"
@@ -111,16 +121,6 @@
                             >
                                 <img src="{{ url_for('static', filename='images/payment.png') }}" alt="" class="nav-icon" />
                                 <span class="sidebar-text">Payments</span>
-                            </a>
-
-                            <a
-                                href="{{ url_for('customers.customer') }}"
-                                title="Customers"
-                                class="{% if request.endpoint == 'customers.customer' %}active{% endif %}"
-                                {% if request.endpoint == 'customers.customer' %}aria-current="page"{% endif %}
-                            >
-                                <img src="{{ url_for('static', filename='images/customer-service.png') }}" alt="" class="nav-icon" />
-                                <span class="sidebar-text">Customers</span>
                             </a>
 
                             <a
