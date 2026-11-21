@@ -1,79 +1,239 @@
 /* ==========================================================================
    MODULE: app/static/js/customers.js
-   DESCRIPTION: Controls the Edit Customer Modal and the Deactivate Customer
-                Confirmation Modal on the Customers page.
+   DESCRIPTION: Controls live PH mobile number validation & normalization,
+                event-delegated Edit and Deactivate Customer modals (with
+                Staff-aware focus handling), double-submit guards, and
+                Escape key closing on the Customers page.
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
-    // 1. Edit Customer Modal Controller
-    const editBtns = document.querySelectorAll('.edit-cust-btn');
-    const editModal = document.getElementById('editCustomerModal');
-    const editForm = document.getElementById('editCustomerForm');
-    const closeBtn = document.getElementById('closeEditModal');
+(() => {
+    "use strict";
 
-    const fnameInput = document.getElementById('editCustFname');
-    const lnameInput = document.getElementById('editCustLname');
-    const contactInput = document.getElementById('editCustContact');
-    const addressInput = document.getElementById('editCustAddress');
+    // Mirrors backend _PH_MOBILE_PATTERN in app/routes/customers.py
+    const PH_MOBILE_REGEX = /^(?:\+63|63|0)(9\d{9})$/;
 
-    if (editBtns.length > 0 && editModal) {
-        editBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = btn.dataset.id;
-                fnameInput.value = btn.dataset.fname || '';
-                lnameInput.value = btn.dataset.lname || '';
-                contactInput.value = btn.dataset.contact || '';
-                addressInput.value = btn.dataset.address || '';
-
-                editForm.action = `/customer/edit/${id}`;
-                editModal.hidden = false;
-            });
-        });
-
-        if (closeBtn) {
-            closeBtn.addEventListener('click', () => {
-                editModal.hidden = true;
-            });
-        }
-        editModal.addEventListener('click', (e) => {
-            if (e.target === editModal) editModal.hidden = true;
-        });
+    /**
+     * Parses a raw Philippine mobile string and returns 09XXXXXXXXX if valid.
+     */
+    function normalizePhMobile(rawValue) {
+        const cleaned = String(rawValue || "").replace(/[\s\-().]+/g, "").trim();
+        const match = PH_MOBILE_REGEX.exec(cleaned);
+        return match ? `0${match[1]}` : null;
     }
 
-    // 2. Deactivate Customer Confirmation Modal Controller
-    const deactivateModal = document.getElementById('deactivateCustomerModal');
-    const deactivateNameEl = document.getElementById('deactivateCustomerName');
-    const confirmDeactivateBtn = document.getElementById('confirmDeactivateCustBtn');
-    const closeDeactivateBtn = document.getElementById('closeDeactivateCustModal');
-    let targetDeactivateFormId = null;
+    /**
+     * Sanitizes characters live so letters and stray symbols cannot be entered.
+     */
+    function sanitizePhoneInput(rawValue) {
+        const trimmedStart = String(rawValue || "").replace(/^\s+/, "");
+        const hasLeadingPlus = trimmedStart.startsWith("+");
+        const body = trimmedStart.replace(/[^0-9\s-]/g, "");
+        return hasLeadingPlus ? `+${body}` : body;
+    }
 
-    if (deactivateModal) {
-        document.querySelectorAll('.deactivate-cust-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = btn.dataset.id;
-                if (deactivateNameEl) deactivateNameEl.textContent = btn.dataset.name;
-                targetDeactivateFormId = `deactivateCustForm-${id}`;
-                deactivateModal.hidden = false;
-            });
-        });
+    /**
+     * Validates a phone input using HTML5 inline constraint messaging and
+     * normalizes valid numbers into 09XXXXXXXXX format.
+     */
+    function validatePhMobileInput(inputEl, reportError = true) {
+        if (!inputEl) return true;
+        inputEl.setCustomValidity("");
 
-        if (closeDeactivateBtn) {
-            closeDeactivateBtn.addEventListener('click', () => {
-                deactivateModal.hidden = true;
-            });
+        const raw = inputEl.value.trim();
+        if (!raw) return true; // Defer empty check to native required attribute
+
+        const normalized = normalizePhMobile(raw);
+        if (!normalized) {
+            inputEl.setCustomValidity(
+                "Enter a valid PH mobile number (e.g., 09171234567 or +639171234567)."
+            );
+            if (reportError) inputEl.reportValidity();
+            return false;
         }
 
-        deactivateModal.addEventListener('click', (e) => {
-            if (e.target === deactivateModal) deactivateModal.hidden = true;
-        });
+        inputEl.value = normalized;
+        return true;
+    }
 
-        if (confirmDeactivateBtn) {
-            confirmDeactivateBtn.addEventListener('click', () => {
-                if (targetDeactivateFormId) {
-                    const formEl = document.getElementById(targetDeactivateFormId);
-                    if (formEl) formEl.submit();
+    /**
+     * Locks a submit button once a valid form submission starts.
+     */
+    function lockSubmitButton(btn, busyText) {
+        if (!btn) return;
+        btn.disabled = true;
+        btn.classList.add("is-busy");
+        if (busyText) btn.textContent = busyText;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const $ = (id) => document.getElementById(id);
+
+        /**
+         * Attaches live sanitization and blur normalization to a PH mobile field.
+         */
+        function bindPhMobileField(inputEl) {
+            if (!inputEl) return;
+
+            inputEl.addEventListener("input", () => {
+                const sanitized = sanitizePhoneInput(inputEl.value);
+                if (sanitized !== inputEl.value) {
+                    inputEl.value = sanitized;
+                }
+                inputEl.setCustomValidity("");
+            });
+
+            inputEl.addEventListener("blur", () => {
+                if (inputEl.value.trim()) {
+                    const normalized = normalizePhMobile(inputEl.value);
+                    if (normalized) {
+                        inputEl.value = normalized;
+                        inputEl.setCustomValidity("");
+                    }
                 }
             });
         }
-    }
-});
+
+        // =====================================================================
+        // 1. ADD NEW CUSTOMER FORM (PH MOBILE GUARD + DOUBLE-SUBMIT LOCK)
+        // =====================================================================
+        const addForm = $("addCustomerForm");
+        const addContactInput = $("contact_number");
+        const saveCustomerBtn = $("saveCustomerBtn");
+
+        bindPhMobileField(addContactInput);
+
+        if (addForm) {
+            addForm.addEventListener("submit", (e) => {
+                if (!validatePhMobileInput(addContactInput, true)) {
+                    e.preventDefault();
+                    return;
+                }
+                lockSubmitButton(saveCustomerBtn, "Saving...");
+            });
+        }
+
+        // =====================================================================
+        // 2. EDIT CUSTOMER MODAL CONTROLLER
+        // =====================================================================
+        const customerTable = $("customerTable");
+        const editModal = $("editCustomerModal");
+        const editForm = $("editCustomerForm");
+        const closeEditBtn = $("closeEditModal");
+        const saveEditBtn = $("saveEditCustomerBtn");
+
+        const fnameInput = $("editCustFname");
+        const lnameInput = $("editCustLname");
+        const contactInput = $("editCustContact");
+        const addressInput = $("editCustAddress");
+
+        bindPhMobileField(contactInput);
+
+        const closeEditModal = () => {
+            if (!editModal) return;
+            editModal.hidden = true;
+        };
+
+        if (editModal && editForm) {
+            if (closeEditBtn) {
+                closeEditBtn.addEventListener("click", closeEditModal);
+            }
+
+            editModal.addEventListener("click", (e) => {
+                if (e.target === editModal) closeEditModal();
+            });
+
+            editForm.addEventListener("submit", (e) => {
+                if (!validatePhMobileInput(contactInput, true)) {
+                    e.preventDefault();
+                    return;
+                }
+                lockSubmitButton(saveEditBtn, "Saving...");
+            });
+        }
+
+        // =====================================================================
+        // 3. DEACTIVATE CUSTOMER CONFIRMATION MODAL (OWNER ONLY)
+        // =====================================================================
+        const deactivateModal = $("deactivateCustomerModal");
+        const deactivateNameEl = $("deactivateCustomerName");
+        const confirmDeactivateBtn = $("confirmDeactivateCustBtn");
+        const closeDeactivateBtn = $("closeDeactivateCustModal");
+        let targetDeactivateFormId = null;
+
+        const closeDeactivateModal = () => {
+            if (!deactivateModal) return;
+            deactivateModal.hidden = true;
+            targetDeactivateFormId = null;
+        };
+
+        if (deactivateModal) {
+            if (closeDeactivateBtn) {
+                closeDeactivateBtn.addEventListener("click", closeDeactivateModal);
+            }
+
+            deactivateModal.addEventListener("click", (e) => {
+                if (e.target === deactivateModal) closeDeactivateModal();
+            });
+
+            if (confirmDeactivateBtn) {
+                confirmDeactivateBtn.addEventListener("click", () => {
+                    if (!targetDeactivateFormId) return;
+                    const formEl = $(targetDeactivateFormId);
+                    if (formEl) {
+                        lockSubmitButton(confirmDeactivateBtn, "Deactivating...");
+                        formEl.submit();
+                    }
+                });
+            }
+        }
+
+        // =====================================================================
+        // 4. EVENT-DELEGATED TABLE ROW ACTIONS (PAGINATION-SAFE)
+        // =====================================================================
+        if (customerTable) {
+            customerTable.addEventListener("click", (e) => {
+                const editBtn = e.target.closest(".edit-cust-btn");
+                if (editBtn && editModal && editForm) {
+                    const id = editBtn.dataset.id;
+                    if (fnameInput) fnameInput.value = editBtn.dataset.fname || "";
+                    if (lnameInput) lnameInput.value = editBtn.dataset.lname || "";
+                    if (contactInput) {
+                        contactInput.value = editBtn.dataset.contact || "";
+                        contactInput.setCustomValidity("");
+                    }
+                    if (addressInput) addressInput.value = editBtn.dataset.address || "";
+
+                    editForm.action = `/customer/edit/${encodeURIComponent(id)}`;
+                    editModal.hidden = false;
+
+                    // Focus first editable field based on Owner vs. Staff RBAC lock
+                    if (fnameInput && !fnameInput.readOnly) {
+                        fnameInput.focus();
+                    } else if (contactInput) {
+                        contactInput.focus();
+                    }
+                    return;
+                }
+
+                const deactivateBtn = e.target.closest(".deactivate-cust-btn");
+                if (deactivateBtn && deactivateModal) {
+                    const id = deactivateBtn.dataset.id;
+                    if (deactivateNameEl) {
+                        deactivateNameEl.textContent = deactivateBtn.dataset.name || "";
+                    }
+                    targetDeactivateFormId = `deactivateCustForm-${id}`;
+                    deactivateModal.hidden = false;
+                }
+            });
+        }
+
+        // =====================================================================
+        // 5. GLOBAL ESCAPE KEY HANDLER FOR CUSTOMER MODALS
+        // =====================================================================
+        document.addEventListener("keydown", (e) => {
+            if (e.key !== "Escape") return;
+            if (editModal && !editModal.hidden) closeEditModal();
+            if (deactivateModal && !deactivateModal.hidden) closeDeactivateModal();
+        });
+    });
+})();
