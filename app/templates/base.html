@@ -15,7 +15,7 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
         {% block extra_css %}{% endblock %}
 
-        <!-- Restores collapsed sidebar state before first paint to prevent layout flash -->
+        <!-- Restores collapsed sidebar state before first paint to prevent layout flicker -->
         <script src="{{ url_for('static', filename='js/sidebar_init.js') }}"></script>
     </head>
 
@@ -27,14 +27,27 @@
 
         <!-- Primary sidebar navigation -->
         <aside class="sidebar" id="mainSidebar" aria-label="Sidebar">
+            <div class="sidebar-top-accent" aria-hidden="true"></div>
+
             <div class="sidebar-header">
-                <a href="{{ url_for('public.index') }}" class="logo" title="Back to Landing Page" aria-label="WashWise home">
+                <a
+                    href="{{ url_for('public.index') }}"
+                    class="logo logo-home-link"
+                    title="Back to WashWise Home"
+                >
                     <span class="logo-tile">
                         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="WashWise Logo" class="logo-img" />
                     </span>
                     <span class="sidebar-text logo-name">WashWise</span>
                 </a>
-                <button id="sidebarToggleBtn" class="sidebar-toggle" type="button" aria-label="Toggle sidebar">
+
+                <button
+                    id="sidebarToggleBtn"
+                    class="sidebar-toggle"
+                    type="button"
+                    aria-label="Toggle sidebar"
+                    aria-expanded="true"
+                >
                     <svg id="toggleIcon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                         <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/>
                     </svg>
@@ -42,83 +55,205 @@
             </div>
 
             <div class="sidebar-inner">
-                <nav class="sidebar-nav sidebar-main" aria-label="Main menu">
-                    <a
-                        href="{{ url_for('dashboard.index') }}"
-                        title="Dashboard"
-                        class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}"
-                        {% if request.endpoint == 'dashboard.index' %}aria-current="page"{% endif %}
-                    >
-                        <img src="{{ url_for('static', filename='images/dashboard.png') }}" alt="" class="nav-icon" />
-                        <span class="sidebar-text">Dashboard</span>
-                    </a>
+                <div class="sidebar-scroll">
 
-                    <a
-                        href="{{ url_for('services.services') }}"
-                        title="Services"
-                        class="{% if request.endpoint == 'services.services' %}active{% endif %}"
-                        {% if request.endpoint == 'services.services' %}aria-current="page"{% endif %}
-                    >
-                        <img src="{{ url_for('static', filename='images/services.png') }}" alt="" class="nav-icon" />
-                        <span class="sidebar-text">Services</span>
-                    </a>
+                    <!-- Section 1: Overview -->
+                    <div class="sidebar-group">
+                        <span class="sidebar-section-label">Overview</span>
+                        <nav class="sidebar-nav" aria-label="Overview navigation">
+                            <a
+                                href="{{ url_for('dashboard.index') }}"
+                                title="Dashboard"
+                                class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}"
+                                {% if request.endpoint == 'dashboard.index' %}aria-current="page"{% endif %}
+                            >
+                                <img src="{{ url_for('static', filename='images/dashboard.png') }}" alt="" class="nav-icon" />
+                                <span class="sidebar-text">Dashboard</span>
+                            </a>
 
-                    <a
-                        href="{{ url_for('customers.customer') }}"
-                        title="Customers"
-                        class="{% if request.endpoint == 'customers.customer' %}active{% endif %}"
-                        {% if request.endpoint == 'customers.customer' %}aria-current="page"{% endif %}
-                    >
-                        <img src="{{ url_for('static', filename='images/customer-service.png') }}" alt="" class="nav-icon" />
-                        <span class="sidebar-text">Customers</span>
-                    </a>
+                            {% if session.get('role') == 'Owner' %}
+                            <a
+                                href="{{ url_for('analytics.index') }}"
+                                title="Analytics"
+                                class="{% if request.endpoint == 'analytics.index' %}active{% endif %}"
+                                {% if request.endpoint == 'analytics.index' %}aria-current="page"{% endif %}
+                            >
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon nav-icon-svg" aria-hidden="true">
+                                    <path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>
+                                </svg>
+                                <span class="sidebar-text">Analytics</span>
+                            </a>
+                            {% endif %}
+                        </nav>
+                    </div>
 
-                    <a
-                        href="{{ url_for('orders.orders') }}"
-                        title="Orders"
-                        class="{% if request.endpoint == 'orders.orders' %}active{% endif %}"
-                        {% if request.endpoint == 'orders.orders' %}aria-current="page"{% endif %}
-                    >
-                        <img src="{{ url_for('static', filename='images/order.png') }}" alt="" class="nav-icon" />
-                        <span class="sidebar-text">Orders</span>
-                    </a>
+                    <hr class="sidebar-divider" aria-hidden="true" />
 
-                    <a
-                        href="{{ url_for('payments.payments') }}"
-                        title="Payments"
-                        class="{% if request.endpoint == 'payments.payments' %}active{% endif %}"
-                        {% if request.endpoint == 'payments.payments' %}aria-current="page"{% endif %}
-                    >
-                        <img src="{{ url_for('static', filename='images/payment.png') }}" alt="" class="nav-icon" />
-                        <span class="sidebar-text">Payments</span>
-                    </a>
+                    <!-- Section 2: Operations -->
+                    <div class="sidebar-group">
+                        <span class="sidebar-section-label">Operations</span>
+                        <nav class="sidebar-nav" aria-label="Operations navigation">
+                            <a
+                                href="{{ url_for('orders.orders') }}"
+                                title="Orders"
+                                class="{% if request.endpoint == 'orders.orders' %}active{% endif %}"
+                                {% if request.endpoint == 'orders.orders' %}aria-current="page"{% endif %}
+                            >
+                                <img src="{{ url_for('static', filename='images/order.png') }}" alt="" class="nav-icon" />
+                                <span class="sidebar-text">Orders</span>
+                            </a>
 
-                    <a
-                        href="{{ url_for('messages.messages') }}"
-                        title="Messages"
-                        class="{% if request.endpoint == 'messages.messages' %}active{% endif %}"
-                        {% if request.endpoint == 'messages.messages' %}aria-current="page"{% endif %}
-                    >
-                        <img src="{{ url_for('static', filename='images/message.png') }}" alt="" class="nav-icon" />
-                        <span class="sidebar-text">Messages</span>
-                    </a>
-                </nav>
+                            <a
+                                href="{{ url_for('payments.payments') }}"
+                                title="Payments"
+                                class="{% if request.endpoint == 'payments.payments' %}active{% endif %}"
+                                {% if request.endpoint == 'payments.payments' %}aria-current="page"{% endif %}
+                            >
+                                <img src="{{ url_for('static', filename='images/payment.png') }}" alt="" class="nav-icon" />
+                                <span class="sidebar-text">Payments</span>
+                            </a>
 
-                {% if session.get('role') == 'Owner' %}
-                <nav class="sidebar-nav sidebar-bottom" aria-label="Settings">
-                    <a
-                        href="{{ url_for('dashboard.settings') }}"
-                        title="Settings"
-                        class="{% if request.endpoint == 'dashboard.settings' %}active{% endif %}"
-                        {% if request.endpoint == 'dashboard.settings' %}aria-current="page"{% endif %}
+                            <a
+                                href="{{ url_for('customers.customer') }}"
+                                title="Customers"
+                                class="{% if request.endpoint == 'customers.customer' %}active{% endif %}"
+                                {% if request.endpoint == 'customers.customer' %}aria-current="page"{% endif %}
+                            >
+                                <img src="{{ url_for('static', filename='images/customer-service.png') }}" alt="" class="nav-icon" />
+                                <span class="sidebar-text">Customers</span>
+                            </a>
+
+                            <a
+                                href="{{ url_for('messages.messages') }}"
+                                title="Messages"
+                                class="{% if request.endpoint == 'messages.messages' %}active{% endif %}"
+                                {% if request.endpoint == 'messages.messages' %}aria-current="page"{% endif %}
+                            >
+                                <img src="{{ url_for('static', filename='images/message.png') }}" alt="" class="nav-icon" />
+                                <span class="sidebar-text">Messages</span>
+                            </a>
+                        </nav>
+                    </div>
+
+                    <hr class="sidebar-divider" aria-hidden="true" />
+
+                    <!-- Section 3: Management -->
+                    <div class="sidebar-group">
+                        <span class="sidebar-section-label">Management</span>
+                        <nav class="sidebar-nav" aria-label="Management navigation">
+                            <a
+                                href="{{ url_for('services.services') }}"
+                                title="Services"
+                                class="{% if request.endpoint == 'services.services' %}active{% endif %}"
+                                {% if request.endpoint == 'services.services' %}aria-current="page"{% endif %}
+                            >
+                                <img src="{{ url_for('static', filename='images/services.png') }}" alt="" class="nav-icon" />
+                                <span class="sidebar-text">Services</span>
+                            </a>
+
+                            {% if session.get('role') == 'Owner' %}
+                            <a
+                                href="{{ url_for('dashboard.settings') }}"
+                                title="Settings"
+                                class="{% if request.endpoint == 'dashboard.settings' %}active{% endif %}"
+                                {% if request.endpoint == 'dashboard.settings' %}aria-current="page"{% endif %}
+                            >
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon nav-icon-svg" aria-hidden="true">
+                                    <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+                                </svg>
+                                <span class="sidebar-text">Settings</span>
+                            </a>
+                            {% endif %}
+                        </nav>
+                    </div>
+
+                </div>
+
+                <!-- Section 4: Minimalist Profile Popover & Ghost Sign Out Button -->
+                <div class="sidebar-profile-footer" id="sidebarProfileWrap">
+                    <button
+                        type="button"
+                        id="profileMenuBtn"
+                        class="sidebar-profile-trigger"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="profilePopover"
+                        title="{{ current_user_name or session.get('first_name', 'Staff') }} ({{ session.get('role', 'User') }})"
                     >
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon" aria-hidden="true">
-                            <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+                        <img
+                            src="{{ current_user_avatar or url_for('static', filename='images/profile.png') }}"
+                            data-fallback-src="{{ url_for('static', filename='images/profile.png') }}"
+                            alt=""
+                            class="sidebar-profile-avatar"
+                            referrerpolicy="no-referrer"
+                        />
+                        <span class="sidebar-text sidebar-profile-meta">
+                            <strong class="sidebar-profile-name">
+                                {{ current_user_name or session.get('first_name', 'Staff') }}
+                            </strong>
+                            <small class="sidebar-profile-role">{{ session.get('role', 'User') }}</small>
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        id="openSignOutModalBtn"
+                        class="sidebar-signout-btn"
+                        title="Sign Out"
+                        aria-label="Sign Out"
+                    >
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                            <path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17A8.932 8.932 0 0 0 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/>
                         </svg>
-                        <span class="sidebar-text">Settings</span>
-                    </a>
-                </nav>
-                {% endif %}
+                    </button>
+
+                    <!-- Upward Minimalist Profile Popover -->
+                    <div class="profile-popover" id="profilePopover" hidden>
+                        <div class="profile-popover-head">
+                            <img
+                                src="{{ current_user_avatar or url_for('static', filename='images/profile.png') }}"
+                                data-fallback-src="{{ url_for('static', filename='images/profile.png') }}"
+                                alt=""
+                                class="profile-popover-avatar"
+                                referrerpolicy="no-referrer"
+                            />
+                            <div class="profile-popover-identity">
+                                <strong>{{ current_user_name or session.get('first_name', 'Staff') }}</strong>
+                                {% if current_user_username %}
+                                <span class="profile-popover-handle">@{{ current_user_username }}</span>
+                                {% endif %}
+                                {% if current_user_email %}
+                                <span class="profile-popover-email">{{ current_user_email }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="profile-popover-body">
+                            <div class="profile-popover-row">
+                                <span>Access Role</span>
+                                <span class="status {% if session.get('role') == 'Owner' %}status-ready{% else %}status-in-process{% endif %}">
+                                    {{ session.get('role', 'User') }}
+                                </span>
+                            </div>
+
+                            {% if session.get('role') == 'Owner' %}
+                            <a href="{{ url_for('dashboard.settings') }}" class="profile-popover-link">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                                    <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+                                </svg>
+                                Account &amp; Shop Settings
+                            </a>
+                            {% endif %}
+
+                            <button type="button" class="profile-popover-link is-danger" id="popoverSignOutBtn">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                                    <path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17A8.932 8.932 0 0 0 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/>
+                                </svg>
+                                Sign Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </aside>
 
@@ -146,21 +281,76 @@
                 </div>
 
                 <div class="topbar-right">
-                    <!-- Quick New Order shortcut rendered exclusively on Customers and Payments pages -->
-                    {% if request.endpoint in ('customers.customer', 'payments.payments') %}
-                    <a href="{{ url_for('orders.orders') }}" class="btn-primary btn-sm topbar-new-order-btn">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-                        </svg>
-                        <span>New Order</span>
-                    </a>
-                    {% endif %}
+                    <!-- Icon-only expandable Global Search (results centered to viewport) -->
+                    <div class="global-search-wrap" id="globalSearchWrap">
+                        <div class="global-search-box" id="globalSearchBox">
+                            <button
+                                type="button"
+                                class="global-search-trigger"
+                                id="globalSearchTrigger"
+                                aria-label="Search customers, orders, or payments"
+                                aria-expanded="false"
+                                aria-controls="globalSearchInput"
+                            >
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                                    <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                                </svg>
+                            </button>
 
+                            <input
+                                type="search"
+                                id="globalSearchInput"
+                                class="global-search-input"
+                                autocomplete="off"
+                                aria-label="Search customers, orders, or payments"
+                            />
+
+                            <button
+                                type="button"
+                                class="global-search-clear"
+                                id="globalSearchClear"
+                                aria-label="Clear search"
+                                hidden
+                            >
+                                &times;
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Equal-Width Quick Action Shortcuts -->
+                    <div class="topbar-quick-actions">
+                        <a
+                            href="{{ url_for('customers.customer') }}"
+                            class="btn-small topbar-quick-btn topbar-new-customer-btn"
+                            title="Add New Customer"
+                        >
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                                <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                            </svg>
+                            <span class="quick-btn-label">New Customer</span>
+                        </a>
+
+                        <a
+                            href="{{ url_for('orders.orders') }}"
+                            class="btn-primary btn-small topbar-quick-btn topbar-new-order-btn"
+                            title="Create New Order"
+                        >
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                            </svg>
+                            <span class="quick-btn-label">New Order</span>
+                        </a>
+                    </div>
+
+                    <span class="topbar-divider" aria-hidden="true"></span>
+
+                    <!-- Borderless Live Date & Time -->
                     <div class="header-clock" aria-live="off">
                         <span class="header-clock-date" id="headerDate">&nbsp;</span>
                         <span class="header-clock-time" id="headerTime">&nbsp;</span>
                     </div>
 
+                    <!-- Role-Scoped Notification Bell -->
                     <div
                         class="notif-wrap"
                         id="notifWrap"
@@ -211,40 +401,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <div class="profile-wrap">
-                        <button
-                            class="profile-btn"
-                            id="profileBtn"
-                            type="button"
-                            aria-haspopup="true"
-                            aria-controls="profileDropdown"
-                            aria-expanded="false"
-                        >
-                            <img src="{{ url_for('static', filename='images/profile.png') }}" alt="" class="profile-avatar">
-                            <span class="profile-text">
-                                <strong>{{ session.get('first_name', 'Staff') }}</strong>
-                                <small>{{ session.get('role', 'User') }}</small>
-                            </span>
-                            <svg class="profile-caret" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
-                            </svg>
-                        </button>
-
-                        <div class="profile-dropdown" id="profileDropdown" hidden>
-                            {% if session.get('role') == 'Owner' %}
-                            <a href="{{ url_for('dashboard.settings') }}" class="dropdown-item">
-                                <img src="{{ url_for('static', filename='images/profile.png') }}" alt="" class="dropdown-icon" />
-                                Settings
-                            </a>
-                            {% endif %}
-
-                            <a href="{{ url_for('auth.logout') }}" id="logoutBtn" class="dropdown-item dropdown-item-danger">
-                                <img src="{{ url_for('static', filename='images/power-off.png') }}" alt="" class="dropdown-icon" />
-                                Sign Out
-                            </a>
-                        </div>
-                    </div>
                 </div>
             </header>
 
@@ -257,11 +413,42 @@
 
             <footer class="app-footer">
                 <span>&copy; 2026 WashWise &mdash; BM's Laundry Shop</span>
-                <span class="footer-status">
-                    <span class="footer-status-dot" aria-hidden="true"></span>
-                    System Online
+                <span class="footer-status" id="footerStatusWrap">
+                    <span class="footer-status-dot" id="footerStatusDot" aria-hidden="true"></span>
+                    <span id="footerStatusText">System Online</span>
                 </span>
             </footer>
+        </div>
+
+        <!-- Viewport-Centered Spotlight Global Search Dropdown -->
+        <div
+            class="global-search-dropdown"
+            id="globalSearchResults"
+            role="region"
+            aria-label="Global search results"
+            hidden
+        >
+            <div class="global-search-body" id="globalSearchBody"></div>
+        </div>
+
+        <!-- Global Sign Out Confirmation Modal -->
+        <div class="confirm-overlay" id="signOutModal" hidden>
+            <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="signOutModalTitle">
+                <header class="modal-header">
+                    <h2 id="signOutModalTitle">Sign Out</h2>
+                </header>
+                <div class="modal-body modal-body-centered">
+                    <p class="modal-text">Are you sure you want to sign out of WashWise?</p>
+                    <p class="modal-text-sm">
+                        Signed in as <strong class="modal-highlight">{{ current_user_name or session.get('first_name', 'User') }}</strong>
+                        ({{ session.get('role', 'User') }}).
+                    </p>
+                </div>
+                <footer class="modal-footer">
+                    <button type="button" class="btn-cancel" id="cancelSignOutBtn">Cancel</button>
+                    <a href="{{ url_for('auth.logout') }}" class="btn-danger-soft" id="confirmSignOutBtn">Yes, Sign Out</a>
+                </footer>
+            </div>
         </div>
 
         {% block modals %}{% endblock %}

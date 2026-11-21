@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Analytics{% endblock %}
+{% block breadcrumb %}Analytics{% endblock %}
+
+{% block content %}
+
+<!-- Global Analytics Toolbar with Unified Filter + Refresh Control Pill -->
+<section class="panel analytics-toolbar" aria-label="Analytics controls">
+    <div class="analytics-toolbar-meta">
+        <h2 class="panel-title">Business Intelligence</h2>
+        <p class="analytics-subtitle" id="analyticsLastUpdated" aria-live="polite">
+            Loading financial analytics...
+        </p>
+    </div>
+
+    <div class="analytics-control-pill" role="group" aria-label="Date range and refresh controls">
+        <label for="analyticsRangeFilter" class="sr-only">Select analytics time period</label>
+        <select
+            id="analyticsRangeFilter"
+            class="analytics-range-select"
+            aria-label="Global analytics date range"
+        >
+            <option value="7">Last 7 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="all">All Time</option>
+        </select>
+
+        <span class="analytics-control-divider" aria-hidden="true"></span>
+
+        <button
+            type="button"
+            id="analyticsRefreshBtn"
+            class="analytics-refresh-btn"
+            title="Refresh analytics data"
+            aria-label="Refresh analytics data"
+        >
+            <svg class="refresh-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+            </svg>
+            <span class="refresh-label">Refresh</span>
+        </button>
+    </div>
+</section>
+
+<!-- Period-Scoped Executive KPI Summary Cards -->
+<section class="dashboard-cards" aria-label="Period financial summary">
+
+    <article class="dashboard-card kpi-done">
+        <div class="kpi-top">
+            <h3>Period Revenue</h3>
+            <span class="kpi-icon kpi-peso-icon" aria-hidden="true">₱</span>
+        </div>
+        <p id="kpiPeriodRevenue">₱0.00</p>
+        <div class="card-trend" id="kpiPeriodRevSub">Paid revenue (Last 30 Days)</div>
+    </article>
+
+    <article class="dashboard-card kpi-assigned">
+        <div class="kpi-top">
+            <h3>Orders Recorded</h3>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
+                </svg>
+            </span>
+        </div>
+        <p id="kpiPeriodOrders">0</p>
+        <div class="card-trend" id="kpiPaidTxnSub">0 paid transactions</div>
+    </article>
+
+    <article class="dashboard-card kpi-progress">
+        <div class="kpi-top">
+            <h3>Avg. Order Value</h3>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z" />
+                </svg>
+            </span>
+        </div>
+        <p id="kpiAvgOrderValue">₱0.00</p>
+        <div class="card-trend">Average per paid transaction</div>
+    </article>
+
+    <article class="dashboard-card kpi-pending">
+        <div class="kpi-top">
+            <h3>Top Service</h3>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                    <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                </svg>
+            </span>
+        </div>
+        <p id="kpiTopService" class="kpi-text-value">&mdash;</p>
+        <div class="card-trend">Highest revenue generator</div>
+    </article>
+
+</section>
+
+<!-- Synchronized 4-Chart Business Intelligence Grid -->
+<div id="analyticsSection">
+
+    <section class="analytics-row">
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Sales Revenue Trend</h3>
+                <span class="count-chip" id="salesRangeChip">Last 30 Days</span>
+            </div>
+            <div class="chart-stage">
+                <canvas id="salesTrendChart" role="img" aria-label="Sales revenue trend line chart"></canvas>
+                <div class="chart-state-msg" id="salesTrendEmpty" hidden></div>
+            </div>
+        </div>
+
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Service Breakdown</h3>
+            </div>
+            <div class="chart-stage">
+                <canvas id="serviceBreakdownChart" role="img" aria-label="Service revenue breakdown doughnut chart"></canvas>
+                <div class="chart-state-msg" id="serviceBreakdownEmpty" hidden></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="analytics-grid-2">
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Payment Method Distribution</h3>
+            </div>
+            <div class="chart-stage">
+                <canvas id="paymentMethodsChart" role="img" aria-label="Payment method distribution pie chart"></canvas>
+                <div class="chart-state-msg" id="paymentMethodsEmpty" hidden></div>
+            </div>
+        </div>
+
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <h3>Top 5 Customers by Spending</h3>
+            </div>
+            <div class="chart-stage">
+                <canvas id="topCustomersChart" role="img" aria-label="Top 5 customers by spending horizontal bar chart"></canvas>
+                <div class="chart-state-msg" id="topCustomersEmpty" hidden></div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

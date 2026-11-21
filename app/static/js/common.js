@@ -1,11 +1,12 @@
 /* ==========================================================================
    MODULE: app/static/js/common.js
-   DESCRIPTION: Global UI controller for WashWise.
-                Handles anti-flash sidebar transitions, live clock, mutually
-                exclusive topbar dropdowns, signature-based notification
-                clearing, table search, centered toast auto-dismissal,
-                clickable machine cards, live Change (Sukli) computation,
-                and the digital E-Receipt modal.
+   DESCRIPTION: Global UI engine for WashWise.
+                Manages anti-flash sidebar transitions, upward minimalist
+                Profile popover, offline Google avatar fallbacks, Sign Out
+                confirmation modal, live clock, viewport-centered Global
+                Search popover, role-scoped notification clearing, reusable
+                10-row table pagination with URL ?q= deep-linking, live
+                online/offline status indicator, and toast dismissal.
    ========================================================================== */
 
 (function () {
@@ -57,7 +58,26 @@
         });
 
         // =====================================================================
-        // 1. LIVE DATE AND TIME (TOPBAR)
+        // 1. OFFLINE IMAGE FALLBACK HANDLER (GOOGLE AVATARS -> LOCAL PROFILE.PNG)
+        // =====================================================================
+        document.querySelectorAll("img[data-fallback-src]").forEach((img) => {
+            const applyFallback = () => {
+                if (img.dataset.fallbackApplied === "1") return;
+                const fallbackUrl = img.dataset.fallbackSrc;
+                if (!fallbackUrl) return;
+                img.dataset.fallbackApplied = "1";
+                img.src = fallbackUrl;
+            };
+
+            img.addEventListener("error", applyFallback);
+            // Catch images that already failed before DOMContentLoaded fired
+            if (img.complete && img.naturalWidth === 0) {
+                applyFallback();
+            }
+        });
+
+        // =====================================================================
+        // 2. LIVE DATE AND TIME (BORDERLESS TOPBAR CLOCK)
         // =====================================================================
         const headerDate = $("headerDate");
         const headerTime = $("headerTime");
@@ -87,13 +107,90 @@
         }
 
         // =====================================================================
-        // 2. SIDEBAR TOGGLE (DESKTOP COLLAPSE & MOBILE DRAWER)
+        // 3. LIVE ONLINE / OFFLINE STATUS INDICATOR (FOOTER)
+        // =====================================================================
+        const footerStatusWrap = $("footerStatusWrap");
+        const footerStatusText = $("footerStatusText");
+
+        function syncNetworkStatus() {
+            if (!footerStatusWrap || !footerStatusText) return;
+            const isOnline = navigator.onLine !== false;
+            footerStatusWrap.classList.toggle("is-offline", !isOnline);
+            footerStatusText.textContent = isOnline ? "System Online" : "Offline Mode (Local)";
+        }
+
+        syncNetworkStatus();
+        window.addEventListener("online", syncNetworkStatus);
+        window.addEventListener("offline", syncNetworkStatus);
+
+        // =====================================================================
+        // 4. SHARED OVERLAY REFERENCES & MUTUAL-EXCLUSION HELPERS
         // =====================================================================
         const sidebarToggleBtn = $("sidebarToggleBtn");
         const mainSidebar = $("mainSidebar");
         const hamburgerBtn = $("hamburgerBtn");
         const sidebarBackdrop = $("sidebarBackdrop");
 
+        const profileWrap = $("sidebarProfileWrap");
+        const profileMenuBtn = $("profileMenuBtn");
+        const profilePopover = $("profilePopover");
+        const popoverSignOutBtn = $("popoverSignOutBtn");
+
+        const openSignOutBtn = $("openSignOutModalBtn");
+        const signOutModal = $("signOutModal");
+        const cancelSignOutBtn = $("cancelSignOutBtn");
+        const confirmSignOutBtn = $("confirmSignOutBtn");
+
+        const notifWrap = $("notifWrap");
+        const notifBtn = $("notifBtn");
+        const notifDropdown = $("notifDropdown");
+        const notifClear = $("notifClear");
+        const notifList = $("notifList");
+        const notifBadge = $("notifBadge");
+
+        const searchWrap = $("globalSearchWrap");
+        const searchBox = $("globalSearchBox");
+        const searchTrigger = $("globalSearchTrigger");
+        const searchInput = $("globalSearchInput");
+        const searchClear = $("globalSearchClear");
+        const searchDropdown = $("globalSearchResults");
+        const searchBody = $("globalSearchBody");
+
+        function closeProfilePopover() {
+            if (profilePopover && !profilePopover.hidden) {
+                profilePopover.hidden = true;
+                if (profileMenuBtn) profileMenuBtn.setAttribute("aria-expanded", "false");
+            }
+        }
+
+        function closeNotifDropdown() {
+            if (notifDropdown && !notifDropdown.hidden) {
+                notifDropdown.hidden = true;
+                if (notifBtn) notifBtn.setAttribute("aria-expanded", "false");
+            }
+        }
+
+        function closeGlobalSearch(collapseIfEmpty = true) {
+            if (searchDropdown) {
+                searchDropdown.hidden = true;
+            }
+            if (collapseIfEmpty && searchBox && searchInput && !searchInput.value.trim()) {
+                searchBox.classList.remove("is-open");
+                if (searchTrigger) searchTrigger.setAttribute("aria-expanded", "false");
+            }
+        }
+
+        function setMobileSidebar(open) {
+            if (!mainSidebar) return;
+            mainSidebar.classList.toggle("open", open);
+            if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
+            if (hamburgerBtn) hamburgerBtn.setAttribute("aria-expanded", String(open));
+            if (!open) closeProfilePopover();
+        }
+
+        // =====================================================================
+        // 5. SIDEBAR TOGGLE (DESKTOP COLLAPSE & MOBILE DRAWER)
+        // =====================================================================
         if (sidebarToggleBtn && mainSidebar) {
             const syncSidebarAria = () => {
                 const collapsed = rootElement.classList.contains("sidebar-is-collapsed");
@@ -102,19 +199,13 @@
 
             syncSidebarAria();
             sidebarToggleBtn.addEventListener("click", () => {
+                closeProfilePopover();
                 rootElement.classList.add("sidebar-ready");
                 const willCollapse = !rootElement.classList.contains("sidebar-is-collapsed");
                 rootElement.classList.toggle("sidebar-is-collapsed", willCollapse);
                 safeStorageSet(window.localStorage, "sidebarCollapsed", String(willCollapse));
                 syncSidebarAria();
             });
-        }
-
-        function setMobileSidebar(open) {
-            if (!mainSidebar) return;
-            mainSidebar.classList.toggle("open", open);
-            if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
-            if (hamburgerBtn) hamburgerBtn.setAttribute("aria-expanded", String(open));
         }
 
         if (hamburgerBtn && mainSidebar) {
@@ -130,56 +221,100 @@
         }
 
         // =====================================================================
-        // 3. MUTUALLY EXCLUSIVE TOPBAR DROPDOWNS & SMART NOTIFICATION CLEARING
+        // 6. MINIMALIST UPWARD PROFILE POPOVER & SIGN OUT CONFIRMATION MODAL
         // =====================================================================
-        const registeredDropdowns = [];
+        const openSignOutModal = () => {
+            if (!signOutModal) return;
+            closeProfilePopover();
+            closeNotifDropdown();
+            closeGlobalSearch(true);
+            setMobileSidebar(false);
+            signOutModal.hidden = false;
+        };
 
-        function closeOtherDropdowns(exceptDropdown) {
-            registeredDropdowns.forEach(({ btn, dropdown }) => {
-                if (dropdown !== exceptDropdown && !dropdown.hidden) {
-                    dropdown.hidden = true;
-                    btn.setAttribute("aria-expanded", "false");
-                }
-            });
-        }
+        const closeSignOutModal = () => {
+            if (!signOutModal) return;
+            signOutModal.hidden = true;
+        };
 
-        function setupDropdown(btnId, dropdownId) {
-            const btn = $(btnId);
-            const dropdown = $(dropdownId);
-            if (!btn || !dropdown) return;
-
-            registeredDropdowns.push({ btn, dropdown });
-
-            btn.addEventListener("click", (e) => {
+        if (profileMenuBtn && profilePopover) {
+            profileMenuBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
-                const willOpen = dropdown.hidden;
-                if (willOpen) closeOtherDropdowns(dropdown);
-                dropdown.hidden = !willOpen;
-                btn.setAttribute("aria-expanded", String(willOpen));
+                const willOpen = profilePopover.hidden;
+                if (willOpen) {
+                    closeNotifDropdown();
+                    closeGlobalSearch(true);
+                }
+                profilePopover.hidden = !willOpen;
+                profileMenuBtn.setAttribute("aria-expanded", String(willOpen));
             });
 
             document.addEventListener("click", (e) => {
-                if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
-                    dropdown.hidden = true;
-                    btn.setAttribute("aria-expanded", "false");
+                if (profileWrap && !profileWrap.contains(e.target)) {
+                    closeProfilePopover();
                 }
             });
 
             document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape") {
-                    dropdown.hidden = true;
-                    btn.setAttribute("aria-expanded", "false");
+                if (e.key === "Escape") closeProfilePopover();
+            });
+        }
+
+        if (openSignOutBtn && signOutModal) {
+            openSignOutBtn.addEventListener("click", openSignOutModal);
+        }
+
+        if (popoverSignOutBtn && signOutModal) {
+            popoverSignOutBtn.addEventListener("click", openSignOutModal);
+        }
+
+        if (signOutModal) {
+            if (cancelSignOutBtn) {
+                cancelSignOutBtn.addEventListener("click", closeSignOutModal);
+            }
+
+            if (confirmSignOutBtn) {
+                confirmSignOutBtn.addEventListener("click", () => {
+                    confirmSignOutBtn.classList.add("is-busy");
+                });
+            }
+
+            signOutModal.addEventListener("click", (e) => {
+                if (e.target === signOutModal) closeSignOutModal();
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && !signOutModal.hidden) {
+                    closeSignOutModal();
                 }
             });
         }
 
-        setupDropdown("notifBtn", "notifDropdown");
-        setupDropdown("profileBtn", "profileDropdown");
+        // =====================================================================
+        // 7. NOTIFICATION BELL DROPDOWN & SPOTLIGHT GLOBAL SEARCH
+        // =====================================================================
+        if (notifBtn && notifDropdown) {
+            notifBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const willOpen = notifDropdown.hidden;
+                if (willOpen) {
+                    closeProfilePopover();
+                    closeGlobalSearch(true);
+                }
+                notifDropdown.hidden = !willOpen;
+                notifBtn.setAttribute("aria-expanded", String(willOpen));
+            });
 
-        const notifWrap = $("notifWrap");
-        const notifClear = $("notifClear");
-        const notifList = $("notifList");
-        const notifBadge = $("notifBadge");
+            document.addEventListener("click", (e) => {
+                if (!notifDropdown.contains(e.target) && !notifBtn.contains(e.target)) {
+                    closeNotifDropdown();
+                }
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeNotifDropdown();
+            });
+        }
 
         function renderEmptyNotifications() {
             if (notifList) {
@@ -215,8 +350,199 @@
             }
         }
 
+        // --- Icon-Only Expandable Global Search (Viewport-Centered Results) ---
+        if (searchWrap && searchBox && searchTrigger && searchInput && searchDropdown && searchBody) {
+            let searchDebounceTimer = null;
+            let searchAbortController = null;
+
+            function showSearchMessage(message, isError = false) {
+                searchBody.textContent = "";
+                const msgEl = document.createElement("p");
+                msgEl.className = isError ? "global-search-empty is-error" : "global-search-empty";
+                msgEl.textContent = message;
+                searchBody.appendChild(msgEl);
+                searchDropdown.hidden = false;
+            }
+
+            function renderSearchGroup(label, items) {
+                if (!Array.isArray(items) || items.length === 0) return null;
+
+                const group = document.createElement("div");
+                group.className = "global-search-group";
+
+                const heading = document.createElement("div");
+                heading.className = "global-search-group-label";
+                heading.textContent = label;
+                group.appendChild(heading);
+
+                items.forEach((item) => {
+                    const link = document.createElement("a");
+                    link.className = "global-search-item";
+                    link.href = item.url || "#";
+
+                    const main = document.createElement("div");
+                    main.className = "global-search-item-main";
+
+                    const title = document.createElement("strong");
+                    title.className = "global-search-item-title";
+                    title.textContent = item.title || "";
+
+                    const subtitle = document.createElement("span");
+                    subtitle.className = "global-search-item-sub";
+                    subtitle.textContent = item.subtitle || "";
+
+                    main.appendChild(title);
+                    main.appendChild(subtitle);
+
+                    const badge = document.createElement("span");
+                    badge.className = "global-search-item-badge";
+                    badge.textContent = item.badge || "";
+
+                    link.appendChild(main);
+                    link.appendChild(badge);
+                    group.appendChild(link);
+                });
+
+                return group;
+            }
+
+            async function executeGlobalSearch(rawQuery) {
+                const trimmed = rawQuery.trim();
+                if (!trimmed) {
+                    searchDropdown.hidden = true;
+                    return;
+                }
+
+                if (trimmed.length < 2) {
+                    showSearchMessage("Type at least 2 characters to search.");
+                    return;
+                }
+
+                if (searchAbortController) {
+                    searchAbortController.abort();
+                }
+                const controller = new AbortController();
+                searchAbortController = controller;
+
+                showSearchMessage("Searching records...");
+
+                try {
+                    const response = await fetch(
+                        `/api/global-search?q=${encodeURIComponent(trimmed)}`,
+                        {
+                            method: "GET",
+                            headers: { Accept: "application/json" },
+                            credentials: "same-origin",
+                            signal: controller.signal,
+                        }
+                    );
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    const data = await response.json();
+
+                    if (searchAbortController !== controller) return;
+
+                    searchBody.textContent = "";
+                    const groups = [
+                        renderSearchGroup("Customers", data.customers),
+                        renderSearchGroup("Orders", data.orders),
+                        renderSearchGroup("Payments", data.payments),
+                    ].filter(Boolean);
+
+                    if (groups.length === 0) {
+                        showSearchMessage(`No results found for "${trimmed}".`);
+                        return;
+                    }
+
+                    groups.forEach((grp) => searchBody.appendChild(grp));
+                    searchDropdown.hidden = false;
+                } catch (err) {
+                    if (err.name === "AbortError") return;
+                    console.error("[GlobalSearch] Request failed:", err);
+                    showSearchMessage("Unable to search records right now.", true);
+                }
+            }
+
+            function syncClearBtn() {
+                if (searchClear) {
+                    searchClear.hidden = searchInput.value.length === 0;
+                }
+            }
+
+            searchTrigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                closeNotifDropdown();
+                closeProfilePopover();
+
+                const isOpen = searchBox.classList.contains("is-open");
+                if (!isOpen) {
+                    searchBox.classList.add("is-open");
+                    searchTrigger.setAttribute("aria-expanded", "true");
+                    searchInput.focus();
+                    if (searchInput.value.trim().length >= 2) {
+                        executeGlobalSearch(searchInput.value);
+                    }
+                } else if (!searchInput.value.trim()) {
+                    closeGlobalSearch(true);
+                } else {
+                    searchInput.focus();
+                }
+            });
+
+            searchInput.addEventListener("focus", () => {
+                closeNotifDropdown();
+                closeProfilePopover();
+                searchBox.classList.add("is-open");
+                searchTrigger.setAttribute("aria-expanded", "true");
+            });
+
+            searchInput.addEventListener("input", () => {
+                syncClearBtn();
+                clearTimeout(searchDebounceTimer);
+
+                const val = searchInput.value.trim();
+                if (!val) {
+                    if (searchAbortController) searchAbortController.abort();
+                    searchDropdown.hidden = true;
+                    return;
+                }
+
+                searchDebounceTimer = setTimeout(() => {
+                    executeGlobalSearch(val);
+                }, 240);
+            });
+
+            if (searchClear) {
+                searchClear.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (searchAbortController) searchAbortController.abort();
+                    searchInput.value = "";
+                    syncClearBtn();
+                    searchDropdown.hidden = true;
+                    searchInput.focus();
+                });
+            }
+
+            // Treat clicks inside either the topbar input or the viewport-centered popover as inside
+            document.addEventListener("click", (e) => {
+                if (!searchWrap.contains(e.target) && !searchDropdown.contains(e.target)) {
+                    closeGlobalSearch(true);
+                }
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    if (document.activeElement === searchInput) {
+                        searchInput.blur();
+                    }
+                    closeGlobalSearch(true);
+                }
+            });
+        }
+
         // =====================================================================
-        // 4. AUTO-DISMISSING TOP-CENTER TOAST NOTIFICATIONS
+        // 8. AUTO-DISMISSING TOP-CENTER TOAST NOTIFICATIONS
         // =====================================================================
         const toasts = document.querySelectorAll("#toastStack .alert");
         toasts.forEach((toast, idx) => {
@@ -227,67 +553,192 @@
         });
 
         // =====================================================================
-        // 5. LIVE TABLE SEARCH FILTER
+        // 9. REUSABLE 10-ROW TABLE PAGINATION + LIVE SEARCH + ?q= DEEP-LINKING
         // =====================================================================
-        document.querySelectorAll("[data-filter-table]").forEach((searchInput) => {
-            const table = $(searchInput.dataset.filterTable);
-            if (!table) return;
+        const urlSearchQuery = (new URLSearchParams(window.location.search).get("q") || "").trim();
+        let deepLinkApplied = false;
 
-            const rows = table.querySelectorAll("tbody tr:not(.table-empty-row):not(.table-no-match)");
-            const noMatchRow = table.querySelector(".table-no-match");
+        function initSearchablePaginatedTable(table, searchInputEl) {
+            if (!table || table.dataset.wwTableBound === "1") return;
+            table.dataset.wwTableBound = "1";
 
-            searchInput.addEventListener("input", () => {
-                const query = searchInput.value.trim().toLowerCase();
-                let visibleCount = 0;
+            const tbody = table.querySelector("tbody");
+            if (!tbody) return;
 
-                rows.forEach((row) => {
-                    const isMatch = row.textContent.toLowerCase().includes(query);
-                    row.hidden = !isMatch;
-                    if (isMatch) visibleCount++;
+            const allDataRows = Array.from(
+                tbody.querySelectorAll("tr:not(.table-empty-row):not(.table-no-match)")
+            );
+            const noMatchRow = tbody.querySelector(".table-no-match");
+
+            const parsedPageSize = parseInt(table.dataset.pageSize || "10", 10);
+            const pageSize = Number.isNaN(parsedPageSize) || parsedPageSize <= 0 ? 10 : parsedPageSize;
+
+            let currentPage = 1;
+            let filteredRows = allDataRows.slice();
+
+            // Create pagination footer directly below the table wrapper container
+            const tableContainer = table.closest(".table-wrap, .table-card") || table;
+            const paginationBar = document.createElement("div");
+            paginationBar.className = "table-pagination";
+            paginationBar.setAttribute("aria-label", "Table pagination");
+            paginationBar.hidden = true;
+
+            const infoSpan = document.createElement("span");
+            infoSpan.className = "pagination-info";
+
+            const controlsWrap = document.createElement("div");
+            controlsWrap.className = "pagination-controls";
+
+            paginationBar.appendChild(infoSpan);
+            paginationBar.appendChild(controlsWrap);
+            tableContainer.insertAdjacentElement("afterend", paginationBar);
+
+            function buildPageList(totalPages, activePage) {
+                if (totalPages <= 7) {
+                    return Array.from({ length: totalPages }, (_, i) => i + 1);
+                }
+                const pages = [1];
+                const start = Math.max(2, activePage - 1);
+                const end = Math.min(totalPages - 1, activePage + 1);
+
+                if (start > 2) pages.push("ellipsis");
+                for (let p = start; p <= end; p++) pages.push(p);
+                if (end < totalPages - 1) pages.push("ellipsis");
+                pages.push(totalPages);
+                return pages;
+            }
+
+            function renderTablePage() {
+                const totalMatched = filteredRows.length;
+                const totalPages = Math.max(1, Math.ceil(totalMatched / pageSize));
+                if (currentPage > totalPages) currentPage = totalPages;
+                if (currentPage < 1) currentPage = 1;
+
+                const startIdx = (currentPage - 1) * pageSize;
+                const endIdx = startIdx + pageSize;
+
+                // Hide every data row first, then reveal only the active page slice
+                allDataRows.forEach((row) => {
+                    row.hidden = true;
+                });
+
+                filteredRows.slice(startIdx, endIdx).forEach((row) => {
+                    row.hidden = false;
                 });
 
                 if (noMatchRow) {
-                    noMatchRow.hidden = !(rows.length > 0 && visibleCount === 0);
+                    noMatchRow.hidden = !(allDataRows.length > 0 && totalMatched === 0);
                 }
-            });
+
+                if (totalMatched === 0) {
+                    paginationBar.hidden = true;
+                    return;
+                }
+
+                const showStart = startIdx + 1;
+                const showEnd = Math.min(endIdx, totalMatched);
+                infoSpan.textContent = `Showing ${showStart}\u2013${showEnd} of ${totalMatched}`;
+
+                controlsWrap.textContent = "";
+                if (totalPages > 1) {
+                    const prevBtn = document.createElement("button");
+                    prevBtn.type = "button";
+                    prevBtn.className = "page-btn";
+                    prevBtn.textContent = "Prev";
+                    prevBtn.disabled = currentPage <= 1;
+                    prevBtn.addEventListener("click", () => {
+                        if (currentPage > 1) {
+                            currentPage--;
+                            renderTablePage();
+                        }
+                    });
+                    controlsWrap.appendChild(prevBtn);
+
+                    buildPageList(totalPages, currentPage).forEach((entry) => {
+                        if (entry === "ellipsis") {
+                            const dots = document.createElement("span");
+                            dots.className = "page-ellipsis";
+                            dots.textContent = "\u2026";
+                            controlsWrap.appendChild(dots);
+                            return;
+                        }
+                        const numBtn = document.createElement("button");
+                        numBtn.type = "button";
+                        numBtn.className = entry === currentPage ? "page-btn is-active" : "page-btn";
+                        numBtn.textContent = String(entry);
+                        numBtn.setAttribute("aria-label", `Page ${entry}`);
+                        if (entry === currentPage) {
+                            numBtn.setAttribute("aria-current", "page");
+                        }
+                        numBtn.addEventListener("click", () => {
+                            currentPage = entry;
+                            renderTablePage();
+                        });
+                        controlsWrap.appendChild(numBtn);
+                    });
+
+                    const nextBtn = document.createElement("button");
+                    nextBtn.type = "button";
+                    nextBtn.className = "page-btn";
+                    nextBtn.textContent = "Next";
+                    nextBtn.disabled = currentPage >= totalPages;
+                    nextBtn.addEventListener("click", () => {
+                        if (currentPage < totalPages) {
+                            currentPage++;
+                            renderTablePage();
+                        }
+                    });
+                    controlsWrap.appendChild(nextBtn);
+                }
+
+                paginationBar.hidden = false;
+            }
+
+            function applyFilter(queryText) {
+                const normalized = (queryText || "").trim().toLowerCase();
+                if (!normalized) {
+                    filteredRows = allDataRows.slice();
+                } else {
+                    filteredRows = allDataRows.filter((row) =>
+                        row.textContent.toLowerCase().includes(normalized)
+                    );
+                }
+                currentPage = 1;
+                renderTablePage();
+            }
+
+            if (searchInputEl) {
+                searchInputEl.addEventListener("input", () => {
+                    applyFilter(searchInputEl.value);
+                });
+
+                // Auto-apply ?q= deep-link from Global Search, Priority Queue, or Notifications
+                if (urlSearchQuery && !deepLinkApplied) {
+                    deepLinkApplied = true;
+                    searchInputEl.value = urlSearchQuery;
+                    applyFilter(urlSearchQuery);
+                    tableContainer.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+            }
+
+            renderTablePage();
+        }
+
+        document.querySelectorAll("[data-filter-table]").forEach((searchInputEl) => {
+            const targetTable = $(searchInputEl.dataset.filterTable);
+            if (targetTable) {
+                initSearchablePaginatedTable(targetTable, searchInputEl);
+            }
+        });
+
+        // Also paginate any standalone tables explicitly opted in via data-page-size
+        document.querySelectorAll("table[data-page-size]").forEach((table) => {
+            initSearchablePaginatedTable(table, null);
         });
 
         // =====================================================================
-        // 6. INTERACTIVE CLICKABLE MACHINE STATUS CARDS (DASHBOARD)
-        // =====================================================================
-        const machineCards = document.querySelectorAll("#machineGrid .machine-card");
-        machineCards.forEach((card) => {
-            const key = "ww_" + card.dataset.machineId;
-            const badge = card.querySelector(".machine-badge");
-
-            const applyMachineState = (inUse) => {
-                card.classList.toggle("is-running", inUse);
-                card.setAttribute("aria-pressed", String(inUse));
-                if (badge) {
-                    badge.textContent = inUse ? "In Use" : "Available";
-                    badge.className = "machine-badge " + (inUse ? "running" : "idle");
-                }
-            };
-
-            applyMachineState(safeStorageGet(window.localStorage, key) === "true");
-
-            const toggleState = () => {
-                const nextState = !card.classList.contains("is-running");
-                safeStorageSet(window.localStorage, key, String(nextState));
-                applyMachineState(nextState);
-            };
-
-            card.addEventListener("click", toggleState);
-            card.addEventListener("keydown", (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    toggleState();
-                }
-            });
-        });
-
-        // =====================================================================
-        // 7. PAYMENT METHOD, AMOUNT TENDERED & LIVE CHANGE (SUKLI) CONTROLLER
+        // 10. LEGACY PAYMENTS HOOKS (TRANSITIONING TO payments.js IN BATCH 5)
         // =====================================================================
         const orderSelect = $("order_id");
         const methodSelect = $("payment_method");
@@ -352,7 +803,6 @@
                     referenceInput.disabled = false;
                     referenceInput.placeholder = `Enter ${val.toUpperCase()} Reference No.`;
                     if (refHint) refHint.textContent = "required";
-                    // Auto-fill exact order total for e-wallet payments
                     if (tenderedInput && due > 0) {
                         tenderedInput.value = due.toFixed(2);
                         tenderedInput.readOnly = true;
@@ -360,7 +810,7 @@
                 } else {
                     referenceInput.disabled = false;
                     referenceInput.placeholder = "Select payment method first";
-                    if (refHint) refHint.textContent = "GCash / Maya";
+                    if (refHint) refHint.textContent = "GCash";
                     if (tenderedInput) tenderedInput.readOnly = false;
                 }
                 computeChange();
@@ -384,9 +834,7 @@
             updatePaymentFields();
         }
 
-        // =====================================================================
-        // 8. DIGITAL E-RECEIPT MODAL CONTROLLER (VIEW-ONLY)
-        // =====================================================================
+        // Digital E-Receipt modal controller (moving to payments.js in Batch 5)
         const receiptModal = $("eReceiptModal");
         const closeReceiptBtn = $("closeReceiptModal");
 

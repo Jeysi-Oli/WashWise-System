@@ -5,7 +5,30 @@
 
 {% block content %}
 
-<!-- Role-based KPI summary cards -->
+<!-- Dynamic Greeting Capsule -->
+<section class="panel dashboard-greeting" aria-label="Welcome banner">
+    <div class="greeting-meta">
+        <h2 class="panel-title">
+            {{ greeting|default('Welcome') }}, {{ current_user_first_name or session.get('first_name', 'Team') }}!
+        </h2>
+        <p class="greeting-subtitle">
+            {% if session.get('role') == 'Owner' %}
+                Here is today's live counter overview for BM's Laundry Shop.
+            {% else %}
+                Here are your assigned counter tasks and active laundry orders for today.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="greeting-badges">
+        <span class="role-mode-pill {% if session.get('role') == 'Owner' %}is-owner{% else %}is-staff{% endif %}">
+            <span class="role-mode-dot" aria-hidden="true"></span>
+            {{ session.get('role', 'Staff') }} Workspace
+        </span>
+    </div>
+</section>
+
+<!-- Role-based daily KPI summary cards -->
 <section class="dashboard-cards" aria-label="Today's summary">
 
     {% if session.get('role') == 'Owner' %}
@@ -73,7 +96,7 @@
 
 </section>
 
-<!-- Operational row: recent orders table and interactive machine status tracker -->
+<!-- Operational workspace: recent orders feed + live weather & priority queue -->
 <section class="analytics-row">
 
     <div class="analytics-panel panel-table">
@@ -113,93 +136,97 @@
         </div>
     </div>
 
-    <div class="analytics-panel progress-panel">
+    <!-- Live Weather Advisory & Actionable Priority Queue -->
+    <div class="analytics-panel ops-focus-panel">
         <div class="panel-header">
-            <h3>Machine Status</h3>
-            <span class="count-chip">Click machine to toggle</span>
+            <h3>Counter Focus</h3>
+            <span class="count-chip">{{ (priority_orders or [])|length }} active</span>
         </div>
-        <div class="machine-grid" id="machineGrid">
-            {% for machine in ['Washer #1', 'Washer #2', 'Dryer #1', 'Dryer #2'] %}
-            <div class="machine-card" data-machine-id="machine-{{ loop.index }}" role="button" tabindex="0" aria-pressed="false" title="Click to toggle Available / In Use">
-                <h4>{{ machine }}</h4>
-                <div class="machine-circle-wrapper">
-                    <svg class="machine-circle" viewBox="0 0 100 100" aria-hidden="true">
-                        <circle class="circle-bg" cx="50" cy="50" r="45" />
-                        <circle class="circle-fill" cx="50" cy="50" r="45" />
-                    </svg>
-                    <div class="machine-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="26" height="26">
-                            <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM6 20V6h12v14H6z" />
-                        </svg>
-                    </div>
+
+        <!-- Local Weather & Laundry Drying Advisory -->
+        <div class="weather-advisory-card tone-{{ (weather.advisory_tone if weather else 'neutral')|default('neutral') }}">
+            <div class="weather-card-top">
+                <div class="weather-location-group">
+                    <span class="weather-location-name">
+                        {{ (weather.location if weather else 'San Jose, Batangas') }}
+                    </span>
+                    <span class="weather-condition-text">
+                        {% if weather and weather.available %}
+                            {{ weather.condition }}{% if weather.is_cached %} &bull; Cached{% endif %}
+                        {% else %}
+                            Offline Mode
+                        {% endif %}
+                    </span>
                 </div>
-                <span class="machine-badge idle">Available</span>
+
+                {% if weather and weather.available and weather.temp_c is not none %}
+                <div class="weather-temp-pill">
+                    <strong>{{ "%.1f"|format(weather.temp_c|float) }}&deg;C</strong>
+                </div>
+                {% endif %}
             </div>
-            {% endfor %}
+
+            {% if weather and weather.available %}
+            <div class="weather-metrics-row">
+                <span class="weather-metric-chip">
+                    Rain: <strong>{{ weather.rain_prob }}%</strong>
+                </span>
+                <span class="weather-metric-chip">
+                    Humidity: <strong>{{ weather.humidity }}%</strong>
+                </span>
+                {% if weather.updated_at %}
+                <span class="weather-updated-tag">{{ weather.updated_at }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <p class="weather-advisory-text">
+                {{ (weather.advisory if weather else 'Weather advisory unavailable offline.') }}
+            </p>
+        </div>
+
+        <!-- Ready-for-Pickup & Unpaid Priority Queue -->
+        <div class="priority-queue-section">
+            <div class="priority-queue-head">
+                <h4>Priority Queue</h4>
+                <span class="priority-queue-sub">Ready pickups &amp; unpaid orders</span>
+            </div>
+
+            <div class="priority-queue-list">
+                {% for item in priority_orders|default([]) %}
+                {% set is_ready = (item.status == 'ready') %}
+                {% set is_paid = (item.is_paid|int == 1) %}
+                <a
+                    href="{% if not is_paid %}{{ url_for('payments.payments', q=item.order_number) }}{% else %}{{ url_for('orders.orders', q=item.order_number) }}{% endif %}"
+                    class="priority-queue-item"
+                >
+                    <div class="priority-item-main">
+                        <span class="priority-item-id">{{ item.order_number }}</span>
+                        <span class="priority-item-customer">
+                            {{ item.first_name }} {{ item.last_name }} &bull; ₱{{ "{:,.2f}".format((item.total_amount or 0)|float) }}
+                        </span>
+                    </div>
+
+                    <div class="priority-item-tags">
+                        {% if is_ready %}
+                            <span class="status status-ready">Ready</span>
+                        {% endif %}
+                        {% if not is_paid %}
+                            <span class="status status-pending">Unpaid</span>
+                        {% else %}
+                            <span class="status status-completed">Paid</span>
+                        {% endif %}
+                    </div>
+                </a>
+                {% else %}
+                <div class="priority-queue-empty">
+                    All caught up! No pending pickups or unpaid orders in the queue.
+                </div>
+                {% endfor %}
+            </div>
         </div>
     </div>
 
 </section>
 
-<!-- Integrated Business Intelligence & Analytics section (Owner only) -->
-{% if session.get('role') == 'Owner' %}
-<div id="analyticsSection">
-    <section class="analytics-row">
-        <div class="analytics-panel">
-            <div class="panel-header">
-                <h3>Sales Revenue Trend</h3>
-                <select id="salesRangeFilter" class="btn-small chart-filter-select" aria-label="Sales trend date range">
-                    <option value="7">Last 7 Days</option>
-                    <option value="30" selected>Last 30 Days</option>
-                    <option value="90">Last 90 Days</option>
-                </select>
-            </div>
-            <div class="chart-stage">
-                <canvas id="salesTrendChart" role="img" aria-label="Sales revenue trend line chart"></canvas>
-                <div class="chart-state-msg" id="salesTrendEmpty" hidden></div>
-            </div>
-        </div>
-
-        <div class="analytics-panel">
-            <div class="panel-header">
-                <h3>Service Breakdown</h3>
-            </div>
-            <div class="chart-stage">
-                <canvas id="serviceBreakdownChart" role="img" aria-label="Service revenue breakdown doughnut chart"></canvas>
-                <div class="chart-state-msg" id="serviceBreakdownEmpty" hidden></div>
-            </div>
-        </div>
-    </section>
-
-    <section class="analytics-grid-2">
-        <div class="analytics-panel">
-            <div class="panel-header">
-                <h3>Payment Method Distribution</h3>
-            </div>
-            <div class="chart-stage">
-                <canvas id="paymentMethodsChart" role="img" aria-label="Payment method distribution pie chart"></canvas>
-                <div class="chart-state-msg" id="paymentMethodsEmpty" hidden></div>
-            </div>
-        </div>
-
-        <div class="analytics-panel">
-            <div class="panel-header">
-                <h3>Top 5 Customers by Spending</h3>
-            </div>
-            <div class="chart-stage">
-                <canvas id="topCustomersChart" role="img" aria-label="Top 5 customers by spending horizontal bar chart"></canvas>
-                <div class="chart-state-msg" id="topCustomersEmpty" hidden></div>
-            </div>
-        </div>
-    </section>
-</div>
-{% endif %}
-
-{% endblock %}
-
-{% block scripts %}
-{% if session.get('role') == 'Owner' %}
-<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
-<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
-{% endif %}
 {% endblock %}

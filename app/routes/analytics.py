@@ -1,17 +1,17 @@
 """
 ==============================================================================
 MODULE: app/routes/analytics.py
-DESCRIPTION: Owner-restricted Business Intelligence and Analytics API endpoints
-             powering the WashWise dashboard charts (sales revenue trends,
-             service revenue breakdown, payment method distribution, and top
-             customers by lifetime spending).
+DESCRIPTION: Owner-restricted Business Intelligence page and Analytics API
+             endpoints powering WashWise charts and KPI summaries. Supports
+             a unified global date-range filter (7, 30, 90 days, or all-time)
+             across all analytical views.
 ==============================================================================
 """
 
 import logging
 from datetime import date, timedelta
 
-from flask import Blueprint, jsonify, redirect, request, url_for
+from flask import Blueprint, jsonify, render_template, request
 
 from app.db import get_db_cursor
 from app.utils import login_required, role_required
@@ -31,21 +31,143 @@ def _parse_int_arg(param_name: str, default: int, min_val: int, max_val: int) ->
     return max(min_val, min(parsed, max_val))
 
 
+def _parse_period_arg(default_days: int = 30) -> tuple[int | None, str]:
+    """
+    Parses the global `?days=` filter parameter.
+
+    Returns:
+        tuple[int | None, str]: (day_count_or_none_for_all, normalized_label)
+    """
+    raw = (request.args.get("days") or str(default_days)).strip().lower()
+    if raw == "all":
+        return None, "all"
+
+    try:
+        parsed = int(raw)
+    except (TypeError, ValueError):
+        return default_days, str(default_days)
+
+    clamped = max(1, min(parsed, 365))
+    return clamped, str(clamped)
+
+
+def _get_date_bounds(period_days: int | None) -> tuple[date | None, date | None]:
+    """
+    Computes inclusive start date and exclusive next-day upper bound for SQL
+    range predicates so datetime indexes remain usable.
+    """
+    if period_days is None:
+        return None, None
+
+    end_date = date.today()
+    start_date = end_date - timedelta(days=period_days - 1)
+    next_day = end_date + timedelta(days=1)
+    return start_date, next_day
+
+
 @bp.route("/analytics")
 @login_required
 @role_required("Owner")
 def index():
-    """Redirects direct /analytics visits to the merged analytics section on the Owner Dashboard."""
-    return redirect(url_for("dashboard.index", _anchor="analyticsSection"))
+    """Renders the dedicated Owner-only Business Intelligence & Analytics page."""
+    return render_template("dashboard/analytics.html")
 
 
 @bp.route("/api/analytics/summary")
 @login_required
 @role_required("Owner")
 def summary():
-    """Returns real-time KPI summary metrics for the Owner view."""
+    """Returns period-scoped executive KPIs alongside live shop-wide totals."""
+    period_days, period_label = _parse_period_arg(default_days=30)
+    start_date, next_day = _get_date_bounds(period_days)
+
     try:
         with get_db_cursor() as cursor:
+            # 1. Period paid revenue and transaction volume
+            if start_date and next_day:
+                cursor.execute(
+                    """
+                    SELECT
+                        COALESCE(SUM(amount), 0) AS total_revenue,
+                        COUNT(*) AS paid_count
+                    FROM payments
+                    WHERE paid_at >= %s
+                      AND paid_at < %s
+                      AND payment_status = 'paid'
+                    """,
+                    (start_date.isoformat(), next_day.isoformat()),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT
+                        COALESCE(SUM(amount), 0) AS total_revenue,
+                        COUNT(*) AS paid_count
+                    FROM payments
+                    WHERE payment_status = 'paid'
+                    """
+                )
+            pay_row = cursor.fetchone()
+            period_revenue = float(pay_row["total_revenue"])
+            paid_transactions = int(pay_row["paid_count"])
+            avg_order_value = (
+                round(period_revenue / paid_transactions, 2)
+                if paid_transactions > 0
+                else 0.0
+            )
+
+            # 2. Non-cancelled order volume within the selected period
+            if start_date and next_day:
+                cursor.execute(
+                    """
+                    SELECT COUNT(*) AS cnt
+                    FROM orders
+                    WHERE created_at >= %s
+                      AND created_at < %s
+                      AND status != 'cancelled'
+                    """,
+                    (start_date.isoformat(), next_day.isoformat()),
+                )
+            else:
+                cursor.execute(
+                    "SELECT COUNT(*) AS cnt FROM orders WHERE status != 'cancelled'"
+                )
+            period_orders = int(cursor.fetchone()["cnt"])
+
+            # 3. Top revenue-generating service within the selected period
+            if start_date and next_day:
+                cursor.execute(
+                    """
+                    SELECT s.service_name, COALESCE(SUM(oi.subtotal), 0) AS revenue
+                    FROM order_items oi
+                    JOIN services s ON oi.service_id = s.service_id
+                    JOIN orders o   ON oi.order_id    = o.order_id
+                    WHERE o.status != 'cancelled'
+                      AND o.created_at >= %s
+                      AND o.created_at < %s
+                    GROUP BY s.service_id, s.service_name
+                    ORDER BY revenue DESC, s.service_name ASC
+                    LIMIT 1
+                    """,
+                    (start_date.isoformat(), next_day.isoformat()),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT s.service_name, COALESCE(SUM(oi.subtotal), 0) AS revenue
+                    FROM order_items oi
+                    JOIN services s ON oi.service_id = s.service_id
+                    JOIN orders o   ON oi.order_id    = o.order_id
+                    WHERE o.status != 'cancelled'
+                    GROUP BY s.service_id, s.service_name
+                    ORDER BY revenue DESC, s.service_name ASC
+                    LIMIT 1
+                    """
+                )
+            top_svc_row = cursor.fetchone()
+            top_service = top_svc_row["service_name"] if top_svc_row else "No data yet"
+
+            # 4. Live snapshot metrics preserved for backward compatibility
             cursor.execute(
                 """
                 SELECT COALESCE(SUM(amount), 0) AS total
@@ -75,6 +197,12 @@ def summary():
 
         return jsonify(
             {
+                "period": period_label,
+                "period_revenue": period_revenue,
+                "paid_transactions": paid_transactions,
+                "period_orders": period_orders,
+                "avg_order_value": avg_order_value,
+                "top_service": top_service,
                 "today_sales": today_sales,
                 "orders_today": orders_today,
                 "pending_orders": pending_orders,
@@ -91,29 +219,38 @@ def summary():
 @role_required("Owner")
 def sales_trend():
     """
-    Returns continuous daily paid revenue over the requested trailing window
-    (default 30 days), zero-filling days with no recorded sales so chart axes
-    remain chronologically accurate.
+    Returns daily paid revenue for the selected global window (7, 30, 90 days,
+    or all-time), zero-filling missing days when the span is bounded so trend
+    curves remain chronologically accurate.
     """
-    days = _parse_int_arg("days", default=30, min_val=1, max_val=365)
-    end_date = date.today()
-    start_date = end_date - timedelta(days=days - 1)
-    next_day = end_date + timedelta(days=1)
+    period_days, period_label = _parse_period_arg(default_days=30)
+    start_date, next_day = _get_date_bounds(period_days)
 
     try:
         with get_db_cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT DATE(paid_at) AS sale_date, COALESCE(SUM(amount), 0) AS revenue
-                FROM payments
-                WHERE paid_at >= %s
-                  AND paid_at < %s
-                  AND payment_status = 'paid'
-                GROUP BY DATE(paid_at)
-                ORDER BY sale_date ASC
-                """,
-                (start_date.isoformat(), next_day.isoformat()),
-            )
+            if start_date and next_day:
+                cursor.execute(
+                    """
+                    SELECT DATE(paid_at) AS sale_date, COALESCE(SUM(amount), 0) AS revenue
+                    FROM payments
+                    WHERE paid_at >= %s
+                      AND paid_at < %s
+                      AND payment_status = 'paid'
+                    GROUP BY DATE(paid_at)
+                    ORDER BY sale_date ASC
+                    """,
+                    (start_date.isoformat(), next_day.isoformat()),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT DATE(paid_at) AS sale_date, COALESCE(SUM(amount), 0) AS revenue
+                    FROM payments
+                    WHERE payment_status = 'paid'
+                    GROUP BY DATE(paid_at)
+                    ORDER BY sale_date ASC
+                    """
+                )
             rows = cursor.fetchall()
 
         revenue_by_day = {
@@ -126,17 +263,42 @@ def sales_trend():
         values = []
         has_sales = False
 
-        for offset in range(days):
-            day_str = (start_date + timedelta(days=offset)).isoformat()
-            day_rev = revenue_by_day.get(day_str, 0.0)
-            if day_rev > 0:
-                has_sales = True
-            labels.append(day_str)
-            values.append(day_rev)
+        if period_days is not None and start_date is not None:
+            for offset in range(period_days):
+                day_str = (start_date + timedelta(days=offset)).isoformat()
+                day_rev = revenue_by_day.get(day_str, 0.0)
+                if day_rev > 0:
+                    has_sales = True
+                labels.append(day_str)
+                values.append(day_rev)
+        elif rows:
+            first_date = rows[0]["sale_date"]
+            last_date = max(rows[-1]["sale_date"], date.today())
+            span_days = (last_date - first_date).days + 1
+
+            # Zero-fill all-time daily series when the span is compact; otherwise plot recorded dates
+            if span_days <= 120:
+                for offset in range(span_days):
+                    day_str = (first_date + timedelta(days=offset)).isoformat()
+                    day_rev = revenue_by_day.get(day_str, 0.0)
+                    if day_rev > 0:
+                        has_sales = True
+                    labels.append(day_str)
+                    values.append(day_rev)
+            else:
+                for row in rows:
+                    if row.get("sale_date") is None:
+                        continue
+                    day_rev = float(row["revenue"])
+                    if day_rev > 0:
+                        has_sales = True
+                    labels.append(row["sale_date"].isoformat())
+                    values.append(day_rev)
 
         return jsonify(
             {
-                "days": days,
+                "period": period_label,
+                "days": period_days,
                 "has_data": has_sales,
                 "labels": labels,
                 "values": values,
@@ -151,28 +313,52 @@ def sales_trend():
 @login_required
 @role_required("Owner")
 def service_breakdown():
-    """Returns non-cancelled order revenue and distinct order counts grouped by service."""
+    """Returns non-cancelled order revenue and order counts grouped by service for the active period."""
+    period_days, period_label = _parse_period_arg(default_days=30)
+    start_date, next_day = _get_date_bounds(period_days)
+
     try:
         with get_db_cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT
-                    s.service_id,
-                    s.service_name,
-                    COALESCE(SUM(oi.subtotal), 0) AS revenue,
-                    COUNT(DISTINCT oi.order_id) AS order_count
-                FROM order_items oi
-                JOIN services s ON oi.service_id = s.service_id
-                JOIN orders o   ON oi.order_id    = o.order_id
-                WHERE o.status != 'cancelled'
-                GROUP BY s.service_id, s.service_name
-                ORDER BY revenue DESC, s.service_name ASC
-                """
-            )
+            if start_date and next_day:
+                cursor.execute(
+                    """
+                    SELECT
+                        s.service_id,
+                        s.service_name,
+                        COALESCE(SUM(oi.subtotal), 0) AS revenue,
+                        COUNT(DISTINCT oi.order_id) AS order_count
+                    FROM order_items oi
+                    JOIN services s ON oi.service_id = s.service_id
+                    JOIN orders o   ON oi.order_id    = o.order_id
+                    WHERE o.status != 'cancelled'
+                      AND o.created_at >= %s
+                      AND o.created_at < %s
+                    GROUP BY s.service_id, s.service_name
+                    ORDER BY revenue DESC, s.service_name ASC
+                    """,
+                    (start_date.isoformat(), next_day.isoformat()),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT
+                        s.service_id,
+                        s.service_name,
+                        COALESCE(SUM(oi.subtotal), 0) AS revenue,
+                        COUNT(DISTINCT oi.order_id) AS order_count
+                    FROM order_items oi
+                    JOIN services s ON oi.service_id = s.service_id
+                    JOIN orders o   ON oi.order_id    = o.order_id
+                    WHERE o.status != 'cancelled'
+                    GROUP BY s.service_id, s.service_name
+                    ORDER BY revenue DESC, s.service_name ASC
+                    """
+                )
             rows = cursor.fetchall()
 
         return jsonify(
             {
+                "period": period_label,
                 "has_data": len(rows) > 0,
                 "labels": [r["service_name"] for r in rows],
                 "values": [float(r["revenue"]) for r in rows],
@@ -188,25 +374,46 @@ def service_breakdown():
 @login_required
 @role_required("Owner")
 def payment_methods():
-    """Returns paid revenue and transaction counts grouped by payment method."""
+    """Returns paid revenue and transaction counts grouped by payment method for the active period."""
+    period_days, period_label = _parse_period_arg(default_days=30)
+    start_date, next_day = _get_date_bounds(period_days)
+
     try:
         with get_db_cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT
-                    payment_method,
-                    COALESCE(SUM(amount), 0) AS revenue,
-                    COUNT(*) AS txn_count
-                FROM payments
-                WHERE payment_status = 'paid'
-                GROUP BY payment_method
-                ORDER BY revenue DESC, payment_method ASC
-                """
-            )
+            if start_date and next_day:
+                cursor.execute(
+                    """
+                    SELECT
+                        payment_method,
+                        COALESCE(SUM(amount), 0) AS revenue,
+                        COUNT(*) AS txn_count
+                    FROM payments
+                    WHERE payment_status = 'paid'
+                      AND paid_at >= %s
+                      AND paid_at < %s
+                    GROUP BY payment_method
+                    ORDER BY revenue DESC, payment_method ASC
+                    """,
+                    (start_date.isoformat(), next_day.isoformat()),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT
+                        payment_method,
+                        COALESCE(SUM(amount), 0) AS revenue,
+                        COUNT(*) AS txn_count
+                    FROM payments
+                    WHERE payment_status = 'paid'
+                    GROUP BY payment_method
+                    ORDER BY revenue DESC, payment_method ASC
+                    """
+                )
             rows = cursor.fetchall()
 
         return jsonify(
             {
+                "period": period_label,
                 "has_data": len(rows) > 0,
                 "labels": [r["payment_method"] for r in rows],
                 "values": [float(r["revenue"]) for r in rows],
@@ -222,33 +429,58 @@ def payment_methods():
 @login_required
 @role_required("Owner")
 def top_customers():
-    """Returns the top customers ranked by lifetime paid spending (default top 5)."""
+    """Returns the top customers ranked by paid spending within the active period (default top 5)."""
+    period_days, period_label = _parse_period_arg(default_days=30)
+    start_date, next_day = _get_date_bounds(period_days)
     limit = _parse_int_arg("limit", default=5, min_val=1, max_val=20)
 
     try:
         with get_db_cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT
-                    c.customer_id,
-                    c.first_name,
-                    c.last_name,
-                    COALESCE(SUM(p.amount), 0) AS total_spent,
-                    COUNT(DISTINCT o.order_id) AS order_count
-                FROM payments p
-                JOIN orders o    ON p.order_id    = o.order_id
-                JOIN customers c ON o.customer_id = c.customer_id
-                WHERE p.payment_status = 'paid'
-                GROUP BY c.customer_id, c.first_name, c.last_name
-                ORDER BY total_spent DESC, order_count DESC
-                LIMIT %s
-                """,
-                (limit,),
-            )
+            if start_date and next_day:
+                cursor.execute(
+                    """
+                    SELECT
+                        c.customer_id,
+                        c.first_name,
+                        c.last_name,
+                        COALESCE(SUM(p.amount), 0) AS total_spent,
+                        COUNT(DISTINCT o.order_id) AS order_count
+                    FROM payments p
+                    JOIN orders o    ON p.order_id    = o.order_id
+                    JOIN customers c ON o.customer_id = c.customer_id
+                    WHERE p.payment_status = 'paid'
+                      AND p.paid_at >= %s
+                      AND p.paid_at < %s
+                    GROUP BY c.customer_id, c.first_name, c.last_name
+                    ORDER BY total_spent DESC, order_count DESC
+                    LIMIT %s
+                    """,
+                    (start_date.isoformat(), next_day.isoformat(), limit),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT
+                        c.customer_id,
+                        c.first_name,
+                        c.last_name,
+                        COALESCE(SUM(p.amount), 0) AS total_spent,
+                        COUNT(DISTINCT o.order_id) AS order_count
+                    FROM payments p
+                    JOIN orders o    ON p.order_id    = o.order_id
+                    JOIN customers c ON o.customer_id = c.customer_id
+                    WHERE p.payment_status = 'paid'
+                    GROUP BY c.customer_id, c.first_name, c.last_name
+                    ORDER BY total_spent DESC, order_count DESC
+                    LIMIT %s
+                    """,
+                    (limit,),
+                )
             rows = cursor.fetchall()
 
         return jsonify(
             {
+                "period": period_label,
                 "has_data": len(rows) > 0,
                 "labels": [f"{r['first_name']} {r['last_name']}".strip() for r in rows],
                 "values": [float(r["total_spent"]) for r in rows],
