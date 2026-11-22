@@ -153,6 +153,18 @@
 
                             {% if session.get('role') == 'Owner' %}
                             <a
+                                href="{{ url_for('reports.reports') }}"
+                                title="Reports &amp; Logs"
+                                class="{% if request.endpoint == 'reports.reports' %}active{% endif %}"
+                                {% if request.endpoint == 'reports.reports' %}aria-current="page"{% endif %}
+                            >
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="nav-icon nav-icon-svg" aria-hidden="true">
+                                    <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                                </svg>
+                                <span class="sidebar-text">Reports</span>
+                            </a>
+
+                            <a
                                 href="{{ url_for('settings.settings') }}"
                                 title="Settings"
                                 class="{% if request.endpoint == 'settings.settings' %}active{% endif %}"

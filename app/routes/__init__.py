@@ -2,8 +2,8 @@
 ==============================================================================
 MODULE: app/routes/__init__.py
 DESCRIPTION: Central blueprint registry that connects all WashWise route
-             modules (Operations, Analytics API, SMS Messages, and Owner
-             Settings) to the Flask application instance.
+             modules (Operations, Analytics API, SMS Messages, Owner Reports
+             & Logs, and Owner Settings) to the Flask application instance.
 ==============================================================================
 """
 
@@ -15,8 +15,9 @@ from .messages import bp as messages_bp
 from .orders import bp as orders_bp
 from .payments import bp as payments_bp
 from .public import bp as public_bp
-from .services import bp as services_bp  # Registers the laundry services catalog routes
-from .settings import bp as settings_bp  # Registers Owner Settings & Shop GCash QR routes
+from .reports import bp as reports_bp
+from .services import bp as services_bp
+from .settings import bp as settings_bp
 
 
 def init_app(app):
@@ -38,5 +39,6 @@ def init_app(app):
     # Customer SMS notification center
     app.register_blueprint(messages_bp)
 
-    # Dedicated Owner Settings, KYC approvals, and Shop GCash QR management
+    # Owner-only reporting, audit logs, and system administration
+    app.register_blueprint(reports_bp)
     app.register_blueprint(settings_bp)

@@ -1,0 +1,583 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Reports &amp; Logs{% endblock %}
+{% block breadcrumb %}Reports &amp; Logs{% endblock %}
+
+{% block content %}
+
+    <!-- Top Navigation & Filter Hub (4-Tab Switcher + Symmetrical Date/Category Filters) -->
+    <section class="panel">
+        <header class="panel-head">
+            <h2 class="panel-title">
+                Owner Reports &amp; Logs
+                <span class="count-chip">{{ rows|length }} records</span>
+            </h2>
+
+            <a
+                href="{{ url_for(
+                    'reports.export_report',
+                    tab=active_tab,
+                    start_date=filters.start_date,
+                    end_date=filters.end_date,
+                    method=filters.method,
+                    order_status=filters.order_status,
+                    sms_status=filters.sms_status,
+                    audit_entity=filters.audit_entity
+                ) }}"
+                class="btn-secondary btn-small"
+                id="exportCsvBtn"
+                data-record-count="{{ rows|length }}"
+            >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                </svg>
+                Export CSV
+            </a>
+        </header>
+
+        <!-- 4-Tab Bar (Preserves Selected Date Range When Switching Tabs) -->
+        <nav class="reports-tabs" aria-label="Report categories">
+            <a
+                href="{{ url_for('reports.reports', tab='sales', start_date=filters.start_date, end_date=filters.end_date) }}"
+                class="report-tab-btn {% if active_tab == 'sales' %}is-active{% endif %}"
+                {% if active_tab == 'sales' %}aria-current="page"{% endif %}
+            >
+                Sales Report
+            </a>
+
+            <a
+                href="{{ url_for('reports.reports', tab='orders', start_date=filters.start_date, end_date=filters.end_date) }}"
+                class="report-tab-btn {% if active_tab == 'orders' %}is-active{% endif %}"
+                {% if active_tab == 'orders' %}aria-current="page"{% endif %}
+            >
+                Order Logs
+            </a>
+
+            <a
+                href="{{ url_for('reports.reports', tab='sms', start_date=filters.start_date, end_date=filters.end_date) }}"
+                class="report-tab-btn {% if active_tab == 'sms' %}is-active{% endif %}"
+                {% if active_tab == 'sms' %}aria-current="page"{% endif %}
+            >
+                SMS Logs
+            </a>
+
+            <a
+                href="{{ url_for('reports.reports', tab='audit', start_date=filters.start_date, end_date=filters.end_date) }}"
+                class="report-tab-btn {% if active_tab == 'audit' %}is-active{% endif %}"
+                {% if active_tab == 'audit' %}aria-current="page"{% endif %}
+            >
+                Security Audit Trail
+            </a>
+        </nav>
+
+        <!-- Date Range & Tab-Specific Filter Form -->
+        <form action="{{ url_for('reports.reports') }}" method="GET" id="reportFilterForm">
+            <input type="hidden" name="tab" value="{{ active_tab }}" />
+
+            <div class="form-grid">
+                <div class="field col-4">
+                    <label for="start_date">Start Date</label>
+                    <input
+                        type="date"
+                        name="start_date"
+                        id="start_date"
+                        value="{{ filters.start_date }}"
+                    />
+                </div>
+
+                <div class="field col-4">
+                    <label for="end_date">End Date</label>
+                    <input
+                        type="date"
+                        name="end_date"
+                        id="end_date"
+                        value="{{ filters.end_date }}"
+                    />
+                </div>
+
+                {% if active_tab == 'sales' %}
+                <div class="field col-4">
+                    <label for="method">Payment Method</label>
+                    <select name="method" id="method">
+                        <option value="all" {% if filters.method == 'all' %}selected{% endif %}>All Methods</option>
+                        <option value="cash" {% if filters.method == 'cash' %}selected{% endif %}>Cash Only</option>
+                        <option value="gcash" {% if filters.method == 'gcash' %}selected{% endif %}>GCash Only</option>
+                    </select>
+                </div>
+                {% elif active_tab == 'orders' %}
+                <div class="field col-4">
+                    <label for="order_status">Order Status</label>
+                    <select name="order_status" id="order_status">
+                        <option value="all" {% if filters.order_status == 'all' %}selected{% endif %}>All Statuses</option>
+                        <option value="pending" {% if filters.order_status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="in process" {% if filters.order_status == 'in process' %}selected{% endif %}>In Process</option>
+                        <option value="ready" {% if filters.order_status == 'ready' %}selected{% endif %}>Ready</option>
+                        <option value="completed" {% if filters.order_status == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="cancelled" {% if filters.order_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                        <option value="voided" {% if filters.order_status == 'voided' %}selected{% endif %}>Voided</option>
+                    </select>
+                </div>
+                {% elif active_tab == 'sms' %}
+                <div class="field col-4">
+                    <label for="sms_status">Delivery Status</label>
+                    <select name="sms_status" id="sms_status">
+                        <option value="all" {% if filters.sms_status == 'all' %}selected{% endif %}>All Messages</option>
+                        <option value="sent" {% if filters.sms_status == 'sent' %}selected{% endif %}>Sent / Delivered</option>
+                        <option value="failed" {% if filters.sms_status == 'failed' %}selected{% endif %}>Failed</option>
+                    </select>
+                </div>
+                {% else %}
+                <div class="field col-4">
+                    <label for="audit_entity">System Module</label>
+                    <select name="audit_entity" id="audit_entity">
+                        <option value="all" {% if filters.audit_entity == 'all' %}selected{% endif %}>All Modules</option>
+                        <option value="auth" {% if filters.audit_entity == 'auth' %}selected{% endif %}>Authentication</option>
+                        <option value="biometrics" {% if filters.audit_entity == 'biometrics' %}selected{% endif %}>Biometrics / Valid ID</option>
+                        <option value="customers" {% if filters.audit_entity == 'customers' %}selected{% endif %}>Customers</option>
+                        <option value="orders" {% if filters.audit_entity == 'orders' %}selected{% endif %}>Orders</option>
+                        <option value="payments" {% if filters.audit_entity == 'payments' %}selected{% endif %}>Payments</option>
+                        <option value="services" {% if filters.audit_entity == 'services' %}selected{% endif %}>Services</option>
+                        <option value="settings" {% if filters.audit_entity == 'settings' %}selected{% endif %}>Settings</option>
+                        <option value="users" {% if filters.audit_entity == 'users' %}selected{% endif %}>Users / KYC</option>
+                        <option value="reports" {% if filters.audit_entity == 'reports' %}selected{% endif %}>Reports</option>
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary" id="applyFiltersBtn">Apply Filters</button>
+                <a
+                    href="{{ url_for('reports.reports', tab=active_tab) }}"
+                    class="btn-cancel"
+                    id="resetFiltersBtn"
+                >
+                    Reset
+                </a>
+                <button type="button" class="btn-small" data-quick-range="today">Today</button>
+                <button type="button" class="btn-small" data-quick-range="7d">Last 7 Days</button>
+                <button type="button" class="btn-small" data-quick-range="30d">Last 30 Days</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Dynamic 4-Card Summary Strip Matched to Active Tab -->
+    <section class="dashboard-cards" aria-label="Report summary metrics">
+        {% if active_tab == 'sales' %}
+            <article class="dashboard-card kpi-assigned">
+                <div class="kpi-top">
+                    <h3>Total Revenue</h3>
+                    <span class="kpi-icon kpi-peso-icon" aria-hidden="true">&#8369;</span>
+                </div>
+                <p>&#8369;{{ "{:,.2f}".format((summary.total_revenue|default(0))|float) }}</p>
+                <span class="card-trend">Paid collections in range</span>
+            </article>
+
+            <article class="dashboard-card kpi-done">
+                <div class="kpi-top">
+                    <h3>Cash Collected</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>&#8369;{{ "{:,.2f}".format((summary.cash_total|default(0))|float) }}</p>
+                <span class="card-trend">Counter cash payments</span>
+            </article>
+
+            <article class="dashboard-card kpi-progress">
+                <div class="kpi-top">
+                    <h3>GCash Collected</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm8-2v8h8V3h-8zm6 6h-4V5h4v4zM3 21h8v-8H3v8zm2-6h4v4H5v-4zm13 2h-2v2h2v-2zm0-4h-2v2h2v-2zm-4 4h2v2h-2v-2zm2-2h-2v-2h2v2zm2 4h2v2h-2v-2zm2-4h-2v2h2v-2z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>&#8369;{{ "{:,.2f}".format((summary.gcash_total|default(0))|float) }}</p>
+                <span class="card-trend">Verified QR transfers</span>
+            </article>
+
+            <article class="dashboard-card kpi-pending">
+                <div class="kpi-top">
+                    <h3>Transactions</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.tx_count|default(0) }}</p>
+                <span class="card-trend">Official receipts issued</span>
+            </article>
+
+        {% elif active_tab == 'orders' %}
+            <article class="dashboard-card kpi-assigned">
+                <div class="kpi-top">
+                    <h3>Total Orders</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.total_orders|default(0) }}</p>
+                <span class="card-trend">Matched laundry tickets</span>
+            </article>
+
+            <article class="dashboard-card kpi-progress">
+                <div class="kpi-top">
+                    <h3>Active Queue</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.active_orders|default(0) }}</p>
+                <span class="card-trend">Pending, washing, or ready</span>
+            </article>
+
+            <article class="dashboard-card kpi-done">
+                <div class="kpi-top">
+                    <h3>Completed</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.completed_orders|default(0) }}</p>
+                <span class="card-trend">Claimed by customers</span>
+            </article>
+
+            <article class="dashboard-card kpi-pending">
+                <div class="kpi-top">
+                    <h3>Cancelled / Void</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.cancelled_orders|default(0) }}</p>
+                <span class="card-trend">Excluded from revenue</span>
+            </article>
+
+        {% elif active_tab == 'sms' %}
+            <article class="dashboard-card kpi-assigned">
+                <div class="kpi-top">
+                    <h3>Total SMS</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.total_sms|default(0) }}</p>
+                <span class="card-trend">Manual &amp; automated logs</span>
+            </article>
+
+            <article class="dashboard-card kpi-done">
+                <div class="kpi-top">
+                    <h3>Delivered / Sent</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.sent_sms|default(0) }}</p>
+                <span class="card-trend">Accepted by Semaphore</span>
+            </article>
+
+            <article class="dashboard-card kpi-progress">
+                <div class="kpi-top">
+                    <h3>Automated Alerts</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.auto_sms|default(0) }}</p>
+                <span class="card-trend">Ready pickup E-Receipts</span>
+            </article>
+
+            <article class="dashboard-card kpi-pending">
+                <div class="kpi-top">
+                    <h3>Failed</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.failed_sms|default(0) }}</p>
+                <span class="card-trend">Needs retry or check</span>
+            </article>
+
+        {% else %}
+            <article class="dashboard-card kpi-assigned">
+                <div class="kpi-top">
+                    <h3>Audit Events</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.total_events|default(0) }}</p>
+                <span class="card-trend">Recorded security actions</span>
+            </article>
+
+            <article class="dashboard-card kpi-done">
+                <div class="kpi-top">
+                    <h3>Verified OK</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.success_events|default(0) }}</p>
+                <span class="card-trend">Authorized operations</span>
+            </article>
+
+            <article class="dashboard-card kpi-pending">
+                <div class="kpi-top">
+                    <h3>Flagged / Denied</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.flagged_events|default(0) }}</p>
+                <span class="card-trend">Warnings or blocked tries</span>
+            </article>
+
+            <article class="dashboard-card kpi-progress">
+                <div class="kpi-top">
+                    <h3>Active Actors</h3>
+                    <span class="kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                        </svg>
+                    </span>
+                </div>
+                <p>{{ summary.unique_actors|default(0) }}</p>
+                <span class="card-trend">Distinct accounts logged</span>
+            </article>
+        {% endif %}
+    </section>
+
+    <!-- Paginated Report Data Table (10 Rows Per Page + Live Search) -->
+    <section class="analytics-panel">
+        <header class="panel-header">
+            <h3>
+                {% if active_tab == 'sales' %}
+                    Sales Transactions
+                {% elif active_tab == 'orders' %}
+                    Order Lifecycle Logs
+                {% elif active_tab == 'sms' %}
+                    Unified SMS Dispatch Logs
+                {% else %}
+                    Security Audit Trail
+                {% endif %}
+                <span class="count-chip">{{ rows|length }}</span>
+            </h3>
+
+            <label class="table-search">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                    <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+                <input
+                    type="search"
+                    placeholder="Filter displayed rows..."
+                    aria-label="Filter report table"
+                    data-filter-table="reportTable"
+                />
+            </label>
+        </header>
+
+        <div class="table-wrap">
+            <table class="data-table" id="reportTable" data-page-size="10">
+
+                {% if active_tab == 'sales' %}
+                <thead>
+                    <tr>
+                        <th scope="col">Receipt ID</th>
+                        <th scope="col">Order Number</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Method</th>
+                        <th scope="col">Reference No.</th>
+                        <th scope="col">Amount Paid</th>
+                        <th scope="col">Cashier</th>
+                        <th scope="col">Date Paid</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td class="cell-id">{{ r.receipt_code }}</td>
+                        <td class="cell-strong">{{ r.order_number }}</td>
+                        <td>{{ r.customer_name }}</td>
+                        <td>
+                            <span class="status {{ 'status-completed' if r.method_clean == 'cash' else 'status-in-process' }}">
+                                {{ r.method_clean|upper }}
+                            </span>
+                        </td>
+                        <td class="cell-muted">{{ r.transaction_reference or 'N/A' }}</td>
+                        <td class="cell-money">&#8369;{{ "{:,.2f}".format((r.amount_dec or 0)|float) }}</td>
+                        <td>{{ r.cashier_name }}</td>
+                        <td class="cell-nowrap">{{ r.paid_at_str }}</td>
+                    </tr>
+                    {% else %}
+                    <tr class="table-empty-row">
+                        <td colspan="8" class="table-empty">No sales transactions found for the selected filters.</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-no-match" hidden>
+                        <td colspan="8" class="table-empty">No sales records match your search.</td>
+                    </tr>
+                </tbody>
+
+                {% elif active_tab == 'orders' %}
+                <thead>
+                    <tr>
+                        <th scope="col">Order Number</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Services</th>
+                        <th scope="col">Total &amp; Payment</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Assigned Staff</th>
+                        <th scope="col">Date Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td class="cell-id">{{ r.order_number }}</td>
+                        <td class="cell-strong">{{ r.customer_name }}</td>
+                        <td class="cell-message-preview">{{ r.services_summary }}</td>
+                        <td>
+                            <div class="cell-money">&#8369;{{ "{:,.2f}".format((r.amount_dec or 0)|float) }}</div>
+                            <span class="pay-mini-badge {{ 'is-paid' if r.is_paid_bool else 'is-unpaid' }}">
+                                {{ 'Paid' if r.is_paid_bool else 'Unpaid' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status status-{{ r.status_slug }}">{{ r.status_clean|upper }}</span>
+                        </td>
+                        <td>{{ r.staff_name }}</td>
+                        <td class="cell-nowrap">{{ r.created_at_str }}</td>
+                    </tr>
+                    {% else %}
+                    <tr class="table-empty-row">
+                        <td colspan="7" class="table-empty">No orders found for the selected filters.</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-no-match" hidden>
+                        <td colspan="7" class="table-empty">No orders match your search.</td>
+                    </tr>
+                </tbody>
+
+                {% elif active_tab == 'sms' %}
+                <thead>
+                    <tr>
+                        <th scope="col">Log ID</th>
+                        <th scope="col">Recipient</th>
+                        <th scope="col">Order &amp; Type</th>
+                        <th scope="col">Message</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Sent By</th>
+                        <th scope="col">Date Sent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td class="cell-id">
+                            {{ r.log_ref }}
+                            <div class="cell-sub">{{ r.source }}</div>
+                        </td>
+                        <td>
+                            <div class="cell-strong">{{ r.recipient_name }}</div>
+                            <div class="cell-sub">{{ r.phone_number }}</div>
+                        </td>
+                        <td>
+                            <div class="cell-strong">{{ r.order_number }}</div>
+                            <div class="cell-sub">{{ r.message_type }}</div>
+                        </td>
+                        <td class="cell-message-preview">{{ r.message_body or '—' }}</td>
+                        <td>
+                            <span class="status {{ 'status-completed' if r.status_clean == 'sent' else 'status-failed' }}">
+                                {{ r.status_raw }}
+                            </span>
+                        </td>
+                        <td>{{ r.sent_by }}</td>
+                        <td class="cell-nowrap">{{ r.created_at_str }}</td>
+                    </tr>
+                    {% else %}
+                    <tr class="table-empty-row">
+                        <td colspan="7" class="table-empty">No SMS dispatches found for the selected filters.</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-no-match" hidden>
+                        <td colspan="7" class="table-empty">No SMS logs match your search.</td>
+                    </tr>
+                </tbody>
+
+                {% else %}
+                <thead>
+                    <tr>
+                        <th scope="col">Audit ID</th>
+                        <th scope="col">Actor</th>
+                        <th scope="col">Module</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Details</th>
+                        <th scope="col">Timestamp &amp; IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td class="cell-id">{{ r.audit_code }}</td>
+                        <td>
+                            <div class="cell-strong">{{ r.actor_name }}</div>
+                            <div class="cell-sub">{{ r.actor_role }}</div>
+                        </td>
+                        <td><span class="status">{{ r.entity_label }}</span></td>
+                        <td class="cell-bold">{{ r.action }}</td>
+                        <td>
+                            <span class="status status-{{ r.status_slug }}">{{ r.status_label }}</span>
+                        </td>
+                        <td class="cell-message-preview">{{ r.details_text }}</td>
+                        <td class="cell-nowrap">
+                            <div>{{ r.created_at_str }}</div>
+                            <div class="cell-sub">{{ r.ip_display }}</div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr class="table-empty-row">
+                        <td colspan="7" class="table-empty">No audit log events found for the selected filters.</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-no-match" hidden>
+                        <td colspan="7" class="table-empty">No audit events match your search.</td>
+                    </tr>
+                </tbody>
+                {% endif %}
+
+            </table>
+        </div>
+    </section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}
