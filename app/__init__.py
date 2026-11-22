@@ -125,7 +125,7 @@ def create_app(config_class=Config) -> Flask:
         if request.method not in _STATE_CHANGING_METHODS:
             return None
 
-        # External payment webhooks (e.g., PayMongo) use HMAC signatures, not browser sessions
+        # External payment webhooks (e.g., Xendit) use token/signature verification, not browser sessions
         if "/webhook" in request.path.lower():
             return None
 

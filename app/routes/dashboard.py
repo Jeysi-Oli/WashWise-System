@@ -4,14 +4,12 @@ MODULE: app/routes/dashboard.py
 DESCRIPTION: Role-Based Daily Operations Dashboard (Owner vs. Staff), Live
              San Jose Batangas Weather & Drying Advisory (with offline cache),
              Priority Pickup/Unpaid Queue, Global Search API, Live Notification
-             Engine, Sidebar Profile Context, Dedicated Owner Settings,
-             Protected Valid ID Inspection, and Security Audit Logging.
+             Engine, and Sidebar Profile Context.
 ==============================================================================
 """
 
 import json
 import logging
-import os
 import time
 import urllib.error
 import urllib.request
@@ -19,32 +17,22 @@ from datetime import datetime
 
 from flask import (
     Blueprint,
-    abort,
-    current_app,
-    flash,
     jsonify,
-    make_response,
-    redirect,
     render_template,
     request,
-    send_from_directory,
     session,
     url_for,
 )
 
 from app.db import get_db_cursor
-from app.utils import login_required, role_required
+from app.utils import login_required
 
 logger = logging.getLogger(__name__)
 
 bp = Blueprint("dashboard", __name__)
 
-MAX_SMS_TEMPLATE_LENGTH = 300
 MAX_GLOBAL_SEARCH_LEN = 80
 GLOBAL_SEARCH_LIMIT = 5
-DEFAULT_SMS_TEMPLATE = (
-    "Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!"
-)
 
 # Open-Meteo configuration locked to San Jose, Batangas (no API key required)
 WEATHER_LOCATION_NAME = "San Jose, Batangas"
@@ -58,11 +46,6 @@ WEATHER_API_URL = (
 WEATHER_CACHE_KEY = "cached_weather_batangas"
 WEATHER_CACHE_TTL_SECONDS = 900  # 15 minutes
 _WEATHER_MEM_CACHE = {"fetched_at": 0.0, "data": None}
-
-
-def _get_client_ip() -> str:
-    """Returns the client IP address for security audit logging."""
-    return (request.remote_addr or "127.0.0.1").strip()[:45]
 
 
 def _escape_like_pattern(raw_term: str) -> str:
@@ -81,6 +64,24 @@ def _get_time_greeting() -> str:
     if hour < 18:
         return "Good afternoon"
     return "Good evening"
+
+
+def _upsert_setting(cursor, setting_key: str, setting_value: str) -> None:
+    """Inserts or updates a key-value record inside system_settings safely."""
+    cursor.execute(
+        "SELECT setting_key FROM system_settings WHERE setting_key = %s LIMIT 1",
+        (setting_key,),
+    )
+    if cursor.fetchone():
+        cursor.execute(
+            "UPDATE system_settings SET setting_value = %s WHERE setting_key = %s",
+            (setting_value, setting_key),
+        )
+    else:
+        cursor.execute(
+            "INSERT INTO system_settings (setting_key, setting_value) VALUES (%s, %s)",
+            (setting_key, setting_value),
+        )
 
 
 def _describe_weather_code(code: int) -> str:
@@ -104,7 +105,9 @@ def _describe_weather_code(code: int) -> str:
     return "Cloudy"
 
 
-def _build_drying_advisory(rain_prob: int, humidity: int, weather_code: int) -> tuple[str, str]:
+def _build_drying_advisory(
+    rain_prob: int, humidity: int, weather_code: int
+) -> tuple[str, str]:
     """
     Translates weather metrics into a practical laundry drying & demand advisory.
 
@@ -219,94 +222,6 @@ def _get_batangas_weather() -> dict:
     }
 
 
-def _log_audit(
-    action: str,
-    entity_type: str = "settings",
-    status: str = "success",
-    details: str = "",
-    entity_id=None,
-) -> None:
-    """Records administrative and security events in the audit_log table."""
-    actor_id = session.get("user_id")
-    ip = _get_client_ip()
-    ua = (
-        request.user_agent.string[:255]
-        if request.user_agent and request.user_agent.string
-        else None
-    )
-
-    try:
-        with get_db_cursor(commit=True) as cursor:
-            cursor.execute(
-                """
-                INSERT INTO audit_log
-                (user_id, action, entity_type, entity_id, ip_address, user_agent, new_values)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                """,
-                (
-                    actor_id,
-                    action[:50],
-                    entity_type[:50],
-                    entity_id,
-                    ip,
-                    ua,
-                    json.dumps({"status": status, "details": details}),
-                ),
-            )
-    except Exception as exc:
-        logger.error("[AUDIT LOG] Failed to record '%s': %s", action, exc)
-
-
-def _upsert_setting(cursor, setting_key: str, setting_value: str) -> None:
-    """Inserts or updates a key-value record inside system_settings safely."""
-    cursor.execute(
-        "SELECT setting_key FROM system_settings WHERE setting_key = %s LIMIT 1",
-        (setting_key,),
-    )
-    if cursor.fetchone():
-        cursor.execute(
-            "UPDATE system_settings SET setting_value = %s WHERE setting_key = %s",
-            (setting_value, setting_key),
-        )
-    else:
-        cursor.execute(
-            "INSERT INTO system_settings (setting_key, setting_value) VALUES (%s, %s)",
-            (setting_key, setting_value),
-        )
-
-
-def _resolve_safe_id_file(db_id_path: str):
-    """
-    Validates and resolves a stored user ID image path strictly inside
-    instance/uploads/ids to prevent directory traversal attacks.
-
-    Returns:
-        tuple[str | None, str | None]: (upload_dir, safe_filename) if valid and present.
-    """
-    if not db_id_path or not isinstance(db_id_path, str):
-        return None, None
-
-    filename = os.path.basename(db_id_path.strip())
-    if not filename or filename in (".", ".."):
-        return None, None
-
-    upload_dir = os.path.realpath(
-        os.path.join(current_app.root_path, "..", "instance", "uploads", "ids")
-    )
-    candidate_path = os.path.realpath(os.path.join(upload_dir, filename))
-
-    try:
-        if os.path.commonpath([upload_dir, candidate_path]) != upload_dir:
-            return None, None
-    except ValueError:
-        return None, None
-
-    if not os.path.isfile(candidate_path):
-        return None, None
-
-    return upload_dir, filename
-
-
 def _build_notifications_for_user(user_id: int, role: str) -> list[dict]:
     """Builds a role-scoped live notification feed for the topbar dropdown."""
     notifications = []
@@ -329,7 +244,7 @@ def _build_notifications_for_user(user_id: int, role: str) -> list[dict]:
                             "message": "A team member is waiting for your approval in Settings.",
                             "time": "Needs approval",
                             "tone": "amber",
-                            "url": url_for("dashboard.settings"),
+                            "url": url_for("settings.settings"),
                         }
                     )
 
@@ -847,241 +762,3 @@ def global_search():
     except Exception as exc:
         logger.error("[GLOBAL SEARCH] Query failed for '%s': %s", query, exc)
         return jsonify({"error": "Unable to complete search right now."}), 500
-
-
-# ==============================================================================
-# OWNER SETTINGS & KYC ACCOUNT APPROVALS (/settings)
-# ==============================================================================
-
-@bp.route("/settings")
-@login_required
-@role_required("Owner")
-def settings():
-    """Renders the Owner Settings page for Sign-Up access, ID review, approvals, and SMS."""
-    with get_db_cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT
-                user_id, first_name, last_name, username, email, role, created_at,
-                CASE WHEN id_image_path IS NOT NULL AND id_image_path != '' THEN 1 ELSE 0 END AS has_id_image
-            FROM users
-            WHERE is_active = FALSE
-            ORDER BY created_at DESC
-            """
-        )
-        pending_users = cursor.fetchall()
-
-        cursor.execute(
-            """
-            SELECT
-                user_id, first_name, last_name, username, email, role, last_login_at,
-                CASE WHEN id_image_path IS NOT NULL AND id_image_path != '' THEN 1 ELSE 0 END AS has_id_image
-            FROM users
-            WHERE is_active = TRUE
-            ORDER BY role ASC, first_name ASC
-            """
-        )
-        active_users = cursor.fetchall()
-
-        cursor.execute(
-            "SELECT setting_value FROM system_settings WHERE setting_key = 'registration_open'"
-        )
-        reg_setting = cursor.fetchone()
-        registration_open = (
-            reg_setting["setting_value"] == "true" if reg_setting else False
-        )
-
-        cursor.execute(
-            "SELECT setting_value FROM system_settings WHERE setting_key = 'sms_template'"
-        )
-        sms_row = cursor.fetchone()
-        raw_sms = (
-            sms_row["setting_value"]
-            if sms_row and sms_row.get("setting_value")
-            else DEFAULT_SMS_TEMPLATE
-        )
-        sms_template = raw_sms.replace("{name}", "").replace("{order_num}", "").strip()
-
-    return render_template(
-        "dashboard/settings.html",
-        pending_users=pending_users,
-        active_users=active_users,
-        registration_open=registration_open,
-        sms_template=sms_template,
-        max_sms_length=MAX_SMS_TEMPLATE_LENGTH,
-    )
-
-
-@bp.route("/settings/user-id/<int:user_id>")
-@login_required
-@role_required("Owner")
-def view_user_id(user_id):
-    """
-    Serves a user's sanitized Valid ID image strictly to authenticated Owners
-    with path-traversal protection and no-store cache headers.
-    """
-    with get_db_cursor() as cursor:
-        cursor.execute(
-            "SELECT user_id, username, id_image_path FROM users WHERE user_id = %s LIMIT 1",
-            (user_id,),
-        )
-        target_user = cursor.fetchone()
-
-    if not target_user:
-        abort(404)
-
-    upload_dir, safe_filename = _resolve_safe_id_file(target_user.get("id_image_path"))
-    if not upload_dir or not safe_filename:
-        abort(404)
-
-    _log_audit(
-        action="Viewed User ID",
-        entity_type="biometrics",
-        status="success",
-        details=f"Owner inspected Valid ID image for user '{target_user['username']}'.",
-        entity_id=user_id,
-    )
-
-    response = make_response(send_from_directory(upload_dir, safe_filename, max_age=0))
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
-
-
-@bp.route("/update_sms_template", methods=["POST"])
-@login_required
-@role_required("Owner")
-def update_sms_template():
-    """Validates and saves the shop's custom SMS pickup greeting."""
-    new_template = request.form.get("sms_template", "").strip()
-    if not new_template:
-        flash("Please enter a text message before saving.", "error")
-        return redirect(url_for("dashboard.settings"))
-
-    if len(new_template) > MAX_SMS_TEMPLATE_LENGTH:
-        flash(
-            f"SMS greeting must not exceed {MAX_SMS_TEMPLATE_LENGTH} characters.",
-            "error",
-        )
-        return redirect(url_for("dashboard.settings"))
-
-    with get_db_cursor(commit=True) as cursor:
-        _upsert_setting(cursor, "sms_template", new_template)
-
-    _log_audit(
-        action="SMS Template Updated",
-        entity_type="settings",
-        status="success",
-        details=f"Updated pickup SMS greeting ({len(new_template)} chars).",
-    )
-    flash("Text message notification saved.", "success")
-    return redirect(url_for("dashboard.settings"))
-
-
-@bp.route("/approve_user/<int:user_id>", methods=["POST"])
-@login_required
-@role_required("Owner")
-def approve_user(user_id):
-    """Approves a pending team member account so they can sign in."""
-    with get_db_cursor(commit=True) as cursor:
-        cursor.execute(
-            "SELECT user_id, username, role FROM users WHERE user_id = %s AND is_active = FALSE LIMIT 1",
-            (user_id,),
-        )
-        pending_user = cursor.fetchone()
-        if not pending_user:
-            flash("Account request not found or already processed.", "error")
-            return redirect(url_for("dashboard.settings"))
-
-        cursor.execute(
-            "UPDATE users SET is_active = TRUE WHERE user_id = %s AND is_active = FALSE",
-            (user_id,),
-        )
-
-    _log_audit(
-        action="User Approved",
-        entity_type="users",
-        status="success",
-        details=f"Approved pending {pending_user['role']} account '{pending_user['username']}'.",
-        entity_id=user_id,
-    )
-    flash("Team member approved! They can now sign in.", "success")
-    return redirect(url_for("dashboard.settings"))
-
-
-@bp.route("/reject_user/<int:user_id>", methods=["POST"])
-@login_required
-@role_required("Owner")
-def reject_user(user_id):
-    """Declines a pending account request and deletes its stored Valid ID image from disk."""
-    with get_db_cursor(commit=True) as cursor:
-        cursor.execute(
-            """
-            SELECT user_id, username, role, id_image_path
-            FROM users
-            WHERE user_id = %s AND is_active = FALSE
-            LIMIT 1
-            """,
-            (user_id,),
-        )
-        pending_user = cursor.fetchone()
-        if not pending_user:
-            flash("Account request not found or already processed.", "error")
-            return redirect(url_for("dashboard.settings"))
-
-        cursor.execute(
-            "DELETE FROM users WHERE user_id = %s AND is_active = FALSE",
-            (user_id,),
-        )
-        deleted_rows = cursor.rowcount
-
-    # Clean up the rejected applicant's Valid ID image so no orphaned personal data remains on disk
-    if deleted_rows > 0 and pending_user.get("id_image_path"):
-        upload_dir, safe_filename = _resolve_safe_id_file(pending_user["id_image_path"])
-        if upload_dir and safe_filename:
-            try:
-                os.remove(os.path.join(upload_dir, safe_filename))
-            except OSError as exc:
-                logger.warning(
-                    "[SETTINGS] Could not remove rejected ID file for user_id=%s: %s",
-                    user_id,
-                    exc,
-                )
-
-    _log_audit(
-        action="User Rejected",
-        entity_type="users",
-        status="success",
-        details=f"Declined and removed pending {pending_user['role']} request '{pending_user['username']}'.",
-        entity_id=user_id,
-    )
-    flash("Account request declined and associated ID photo removed.", "success")
-    return redirect(url_for("dashboard.settings"))
-
-
-@bp.route("/toggle_registration", methods=["POST"])
-@login_required
-@role_required("Owner")
-def toggle_registration():
-    """Toggles the global user registration gate between open and closed."""
-    with get_db_cursor(commit=True) as cursor:
-        cursor.execute(
-            "SELECT setting_value FROM system_settings WHERE setting_key = 'registration_open'"
-        )
-        row = cursor.fetchone()
-        current_val = row["setting_value"] if row else "false"
-        new_status = "false" if current_val == "true" else "true"
-        _upsert_setting(cursor, "registration_open", new_status)
-
-    _log_audit(
-        action="Registration Toggled",
-        entity_type="settings",
-        status="success",
-        details=f"User Sign-Up access set to {'OPEN' if new_status == 'true' else 'CLOSED'}.",
-    )
-    flash(
-        f"Staff Sign Up is now {'OPEN' if new_status == 'true' else 'CLOSED'}.",
-        "success",
-    )
-    return redirect(url_for("dashboard.settings"))

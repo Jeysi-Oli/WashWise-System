@@ -8,7 +8,7 @@
                 Unified Analytics Filter Pill, 3-Line Custom Searchable
                 Dropdowns with Slim Scrollbar, Multi-Service Order Cart with
                 Customer Lock & Scrollable Queue, Uniform Table Action Pills,
-                10-Row Table Pagination, Official E-Receipt & Dual Clickable
+                10-Row Table Pagination, Official E-Receipt & Hybrid Web/Offline
                 QR Modals, Print Layout, and Reports & Logs Tabs.
    ========================================================================== */
 
@@ -3077,7 +3077,7 @@ body.dashboard-layout .confirm-overlay .modal-box.receipt-modal-box {
 }
 
 body.dashboard-layout .confirm-overlay .modal-box.qr-zoom-box {
-    max-width: 400px;
+    max-width: 420px;
 }
 
 body.dashboard-layout .confirm-overlay .modal-header {
@@ -3272,16 +3272,56 @@ body.dashboard-layout .confirm-overlay .modal-body-centered {
     font-variant-numeric: tabular-nums;
 }
 
-/* Clickable Verification QR Container inside E-Receipt */
+/* Clickable Hybrid QR Container & Mode Switch inside E-Receipt */
 .dashboard-layout .receipt-qr-box {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 9px;
     margin-top: 14px;
     padding-top: 14px;
     border-top: 1px solid rgba(42, 157, 143, 0.22);
     text-align: center;
+}
+
+.dashboard-layout .receipt-qr-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(42, 157, 143, 0.26);
+    background: rgba(42, 157, 143, 0.08);
+}
+
+body.dashboard-layout .qr-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ww-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+body.dashboard-layout .qr-mode-btn:hover:not(.is-active) {
+    color: var(--ww-primary-dark);
+    background: rgba(255, 255, 255, 0.72);
+}
+
+body.dashboard-layout .qr-mode-btn.is-active {
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(27, 107, 97, 0.22);
 }
 
 body.dashboard-layout .receipt-qr-trigger {
@@ -3290,8 +3330,8 @@ body.dashboard-layout .receipt-qr-trigger {
     align-items: center;
     gap: 6px;
     margin: 0 !important;
-    padding: 10px 14px !important;
-    border-radius: 14px;
+    padding: 12px 14px !important;
+    border-radius: 16px;
     border: 1px solid rgba(42, 157, 143, 0.25);
     background: #ffffff;
     cursor: pointer;
@@ -3306,14 +3346,23 @@ body.dashboard-layout .receipt-qr-trigger:hover {
 
 .dashboard-layout .receipt-qr-canvas {
     display: block;
-    width: 112px;
-    height: 112px;
+    width: 148px;
+    height: 148px;
     image-rendering: pixelated;
 }
 
 .dashboard-layout .receipt-qr-hint {
     font-size: 11px;
     font-weight: 700;
+    color: var(--ww-primary-dark);
+}
+
+.dashboard-layout .receipt-qr-mode-note {
+    margin: 0;
+    max-width: 310px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
     color: var(--ww-muted);
 }
 
@@ -3334,8 +3383,8 @@ body.dashboard-layout .receipt-qr-trigger:hover {
 .dashboard-layout .qr-zoom-img,
 .dashboard-layout .qr-zoom-canvas {
     display: block;
-    width: 240px;
-    height: 240px;
+    width: 260px;
+    height: 260px;
     max-width: 100%;
     object-fit: contain;
     image-rendering: pixelated;
@@ -3557,6 +3606,8 @@ body.dashboard-layout .app-footer {
     }
 
     body.dashboard-layout.is-printing-receipt #eReceiptModal .modal-footer,
+    body.dashboard-layout.is-printing-receipt .receipt-qr-mode-toggle,
+    body.dashboard-layout.is-printing-receipt .receipt-qr-mode-note,
     body.dashboard-layout.is-printing-receipt .receipt-qr-hint {
         display: none !important;
     }

@@ -2,7 +2,7 @@
 MODULE: config.py
 DESCRIPTION: Central configuration loaded securely from environment variables.
              Acts as the single source of truth for Flask, MySQL, Biometrics,
-             and third-party integrations (Semaphore, PayMongo, Mail, OAuth).
+             and third-party integrations (Semaphore, Xendit, Mail, OAuth).
 """
 
 import logging
@@ -97,7 +97,7 @@ class Config:
 
     # --- External Business APIs ---
     SEMAPHORE_API_KEY = os.environ.get("SEMAPHORE_API_KEY", "").strip()
-    PAYMONGO_SECRET_KEY = os.environ.get("PAYMONGO_SECRET_KEY", "").strip()
+    XENDIT_SECRET_KEY = os.environ.get("XENDIT_SECRET_KEY", "").strip()
 
     # --- Mail (Flask-Mail) ---
     MAIL_SERVER = os.environ.get("MAIL_SERVER", "smtp.gmail.com").strip() or "smtp.gmail.com"

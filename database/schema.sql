@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS payments (
     received_by           INT NOT NULL,
     amount                DECIMAL(10, 2) NOT NULL,
     payment_method        ENUM('cash', 'gcash', 'maya', 'bank_transfer', 'card', 'other') NOT NULL,
-    payment_provider      ENUM('manual', 'paymongo') NOT NULL DEFAULT 'manual',
+    payment_provider      ENUM('manual', 'xendit') NOT NULL DEFAULT 'manual',
     transaction_reference VARCHAR(100) NULL,
     payment_status        ENUM('pending', 'paid', 'failed', 'refunded') NOT NULL DEFAULT 'paid',
     paid_at               DATETIME NOT NULL,
@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS payments (
     FOREIGN KEY (order_id)    REFERENCES orders(order_id) ON DELETE RESTRICT,
     FOREIGN KEY (received_by) REFERENCES users(user_id)   ON DELETE RESTRICT,
     CHECK (amount > 0),
-    -- Prevents duplicate PayMongo/e-wallet postings while allowing multiple NULLs for cash
+    -- Prevents duplicate Xendit/e-wallet postings while allowing multiple NULLs for cash
     UNIQUE INDEX uq_payments_tx_ref (transaction_reference),
     INDEX idx_payments_order (order_id),
     INDEX idx_payments_paid_at (paid_at),
