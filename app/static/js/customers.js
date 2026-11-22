@@ -1,9 +1,10 @@
 /* ==========================================================================
    MODULE: app/static/js/customers.js
    DESCRIPTION: Controls live PH mobile number validation & normalization,
+                dual-action submit handling (Save Customer vs. Save & Order)
+                with synchronized hidden intent and double-submit locking,
                 event-delegated Edit and Deactivate Customer modals (with
-                Staff-aware focus handling), double-submit guards, and
-                Escape key closing on the Customers page.
+                Staff-aware focus handling), and Escape key closing.
    ========================================================================== */
 
 (() => {
@@ -56,7 +57,7 @@
     }
 
     /**
-     * Locks a submit button once a valid form submission starts.
+     * Locks a button once a valid form submission starts to prevent duplicates.
      */
     function lockSubmitButton(btn, busyText) {
         if (!btn) return;
@@ -94,13 +95,25 @@
         }
 
         // =====================================================================
-        // 1. ADD NEW CUSTOMER FORM (PH MOBILE GUARD + DOUBLE-SUBMIT LOCK)
+        // 1. ADD NEW CUSTOMER FORM (DUAL SUBMIT INTENT + PH MOBILE GUARD)
         // =====================================================================
         const addForm = $("addCustomerForm");
         const addContactInput = $("contact_number");
+        const submitActionInput = $("customerSubmitAction");
         const saveCustomerBtn = $("saveCustomerBtn");
+        const saveAndOrderBtn = $("saveAndOrderBtn");
+
+        let pendingSubmitAction = "save";
 
         bindPhMobileField(addContactInput);
+
+        // Track clicked submit button as a fallback for browsers without e.submitter
+        [saveCustomerBtn, saveAndOrderBtn].forEach((btn) => {
+            if (!btn) return;
+            btn.addEventListener("click", () => {
+                pendingSubmitAction = btn.dataset.submitAction || "save";
+            });
+        });
 
         if (addForm) {
             addForm.addEventListener("submit", (e) => {
@@ -108,7 +121,26 @@
                     e.preventDefault();
                     return;
                 }
-                lockSubmitButton(saveCustomerBtn, "Saving...");
+
+                // Resolve exact submitter (Enter key defaults cleanly to "save")
+                const activeSubmitter = e.submitter || null;
+                const chosenAction =
+                    (activeSubmitter && activeSubmitter.dataset.submitAction) ||
+                    pendingSubmitAction ||
+                    "save";
+
+                if (submitActionInput) {
+                    submitActionInput.value = chosenAction;
+                }
+
+                // Lock both submit controls so the user cannot fire a second request
+                if (chosenAction === "save_and_order") {
+                    lockSubmitButton(saveAndOrderBtn, "Opening Orders...");
+                    lockSubmitButton(saveCustomerBtn, null);
+                } else {
+                    lockSubmitButton(saveCustomerBtn, "Saving...");
+                    lockSubmitButton(saveAndOrderBtn, null);
+                }
             });
         }
 

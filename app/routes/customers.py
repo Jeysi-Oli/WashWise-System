@@ -1,8 +1,9 @@
 """
 ==============================================================================
 MODULE: app/routes/customers.py
-DESCRIPTION: Customer registration, editing (with strict server-side RBAC
-             name locking), PH mobile number validation & normalization for
+DESCRIPTION: Customer registration (with optional 1-click Save & Order
+             redirect flow), editing (with strict server-side RBAC name
+             locking), PH mobile number validation & normalization for
              Semaphore SMS reliability, duplicate phone checks, soft-
              deactivation, and security audit logging.
 ==============================================================================
@@ -32,7 +33,7 @@ bp = Blueprint("customers", __name__)
 MAX_NAME_LENGTH = 50
 MAX_ADDRESS_LENGTH = 255
 
-# Matches normalized Philippine mobile formats: 09XXXXXXXXX, +639XXXXXXXXX, or 639XXXXXXXXX
+# Matches Philippine mobile formats: 09XXXXXXXXX, +639XXXXXXXXX, or 639XXXXXXXXX
 _PH_MOBILE_PATTERN = re.compile(r"^(?:\+63|63|0)(9\d{9})$")
 
 
@@ -139,13 +140,15 @@ def _find_active_phone_conflict(cursor, normalized_phone: str, exclude_customer_
 def customer():
     """
     GET:  Lists all active customers ordered by newest registration first.
-    POST: Validates, normalizes, and creates a new customer record.
+    POST: Validates, normalizes, and creates a new customer record, with
+          optional 1-click redirect straight to Orders (?customer_id=...).
     """
     if request.method == "POST":
         first_name = request.form.get("first_name", "").strip()
         last_name = request.form.get("last_name", "").strip()
         raw_contact = request.form.get("contact_number", "").strip()
         address = request.form.get("address", "").strip()
+        submit_action = (request.form.get("submit_action") or "save").strip().lower()
 
         if not (first_name and last_name and raw_contact and address):
             flash("Please fill in all customer fields.", "error")
@@ -198,6 +201,15 @@ def customer():
             details=f"Registered customer '{first_name} {last_name}' ({normalized_phone}).",
             entity_id=new_customer_id,
         )
+
+        # Express walk-in flow: redirect straight to Orders with the new customer pre-selected
+        if submit_action == "save_and_order" and new_customer_id:
+            flash(
+                f"Customer {first_name} {last_name} saved! Select a service to create their order.",
+                "success",
+            )
+            return redirect(url_for("orders.orders", customer_id=new_customer_id))
+
         flash(f"Customer {first_name} {last_name} saved!", "success")
         return redirect(url_for("customers.customer"))
 

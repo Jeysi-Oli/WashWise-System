@@ -5,7 +5,7 @@
 
 {% block content %}
 
-    <!-- New Customer Registration Panel (2x2 Symmetrical Grid) -->
+    <!-- New Customer Registration Panel (2x2 Symmetrical Grid + 1-Click Express Save & Order) -->
     <section class="analytics-panel">
         <header class="panel-header">
             <h3>Add New Customer</h3>
@@ -13,6 +13,8 @@
 
         <form action="{{ url_for('customers.customer') }}" method="POST" id="addCustomerForm" class="panel-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <!-- Synced by customers.js so submit intent survives double-submit button locking -->
+            <input type="hidden" name="submit_action" id="customerSubmitAction" value="save" />
 
             <div class="form-grid">
                 <div class="field col-6">
@@ -43,7 +45,7 @@
 
                 <div class="field col-6">
                     <label for="contact_number">
-                        Contact Number <span class="label-optional">PH Mobile</span>
+                        Contact Number <span class="label-optional">PH mobile &bull; 09XXXXXXXXX</span>
                     </label>
                     <input
                         type="tel"
@@ -72,7 +74,23 @@
             </div>
 
             <div class="form-actions">
-                <button type="submit" class="btn-primary" id="saveCustomerBtn">Save Customer</button>
+                <button
+                    type="submit"
+                    class="btn-primary"
+                    id="saveCustomerBtn"
+                    data-submit-action="save"
+                >
+                    Save Customer
+                </button>
+                <button
+                    type="submit"
+                    class="btn-secondary"
+                    id="saveAndOrderBtn"
+                    data-submit-action="save_and_order"
+                    title="Save customer and jump straight to New Order"
+                >
+                    Save &amp; Order
+                </button>
             </div>
         </form>
     </section>
@@ -115,6 +133,14 @@
                         <td class="cell-muted">{{ cust.address }}</td>
                         <td class="cell-actions">
                             <div class="action-btn-group">
+                                <a
+                                    href="{{ url_for('orders.orders', customer_id=cust.customer_id) }}"
+                                    class="btn-small btn-shortcut"
+                                    title="Create new order for {{ cust.first_name }} {{ cust.last_name }}"
+                                >
+                                    Order
+                                </a>
+
                                 <button
                                     type="button"
                                     class="btn-small edit-cust-btn"
@@ -213,7 +239,7 @@
 
                     <div class="field field-spaced">
                         <label for="editCustContact">
-                            Contact Number <span class="label-optional">PH Mobile</span>
+                            Contact Number <span class="label-optional">PH mobile &bull; 09XXXXXXXXX</span>
                         </label>
                         <input
                             type="tel"
