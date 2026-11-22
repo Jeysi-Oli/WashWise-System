@@ -5,9 +5,12 @@
 
 {% block content %}
 
-    <!-- New Order Form Panel (2x2 Symmetrical Input Grid + Summary Tile) -->
+    <!-- New Order Form Panel (2x2 Input Grid + Locked-Customer Multi-Service Cart + Summary Tile) -->
     <form action="{{ url_for('orders.orders') }}" method="POST" id="newOrderForm" class="bento-grid">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <!-- Synced by orders.js so submit intent and multi-service cart survive button locking -->
+        <input type="hidden" name="submit_action" id="orderSubmitAction" value="place_order" />
+        <input type="hidden" name="order_items_json" id="orderItemsJson" value="" />
 
         <section class="panel bento-8">
             <header class="panel-head">
@@ -16,12 +19,22 @@
 
             <div class="form-grid">
 
+                <!-- Customer Searchable Dropdown (Auto-Locks While Cart Has Items) -->
                 <div class="field col-6 relative-dropdown">
-                    <label for="customer_search">Customer</label>
+                    <label for="customer_search">
+                        Customer
+                        <span class="customer-lock-badge" id="customerLockBadge" hidden>
+                            <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true">
+                                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                            </svg>
+                            Locked
+                        </span>
+                    </label>
                     <div class="searchable-wrapper">
                         <input
                             type="text"
                             id="customer_search"
+                            class="searchable-chevron"
                             placeholder="Search customer name or phone..."
                             autocomplete="off"
                             required
@@ -46,15 +59,16 @@
                     </div>
                 </div>
 
+                <!-- Service Searchable Dropdown (Max 3 Visible Lines) -->
                 <div class="field col-6 relative-dropdown">
                     <label for="service_search">Service</label>
                     <div class="searchable-wrapper">
                         <input
                             type="text"
                             id="service_search"
+                            class="searchable-chevron"
                             placeholder="Select laundry service..."
                             autocomplete="off"
-                            required
                         />
                         <input type="hidden" name="service_id" id="service_id" />
 
@@ -87,25 +101,26 @@
                     </div>
                 </div>
 
+                <!-- Manual-Typing Weight / Quantity Input (No Spinner Arrows, Type-Aware Decimals) -->
                 <div class="field col-6">
                     <label for="weight_kg">Weight / Quantity</label>
                     <div class="input-affix">
                         <input
-                            type="number"
+                            type="text"
                             name="weight_kg"
                             id="weight_kg"
-                            min="0.1"
-                            max="500"
-                            step="0.5"
+                            class="no-spinner"
+                            inputmode="decimal"
+                            autocomplete="off"
                             placeholder="0"
-                            required
                         />
                         <span class="affix" id="weightUnitAffix">kg / pcs</span>
                     </div>
                 </div>
 
+                <!-- Optional Order Notes -->
                 <div class="field col-6">
-                    <label for="notes">Notes <span class="label-optional">optional</span></label>
+                    <label for="notes">Notes <span class="label-optional">Optional</span></label>
                     <input
                         type="text"
                         name="notes"
@@ -115,40 +130,89 @@
                     />
                 </div>
             </div>
-        </section>
 
-        <aside class="panel summary-tile bento-4" aria-live="polite">
-            <span class="eyebrow">Total Amount</span>
-
-            <div class="total-display">
-                <span class="total-currency">₱</span>
-                <input
-                    type="text"
-                    name="total_amount"
-                    id="total_amount"
-                    class="total-input"
-                    value="0.00"
-                    readonly
-                    aria-label="Total price"
-                />
+            <!-- Inline Helper Text & Natural + Add Item Action Strip -->
+            <div class="order-item-toolbar">
+                <p class="order-item-hint">
+                    Multiple services? Click <strong>+ Add Item</strong> for each. Single service can go straight to <strong>Place Order</strong>.
+                </p>
+                <button type="button" class="btn-secondary btn-small" id="addServiceItemBtn">
+                    + Add Item
+                </button>
             </div>
 
-            <dl class="summary-lines">
-                <div>
-                    <dt>Service</dt>
-                    <dd id="summaryService">&mdash;</dd>
+            <!-- Dedicated Scrollable Itemized Queue (Always Visible for Stable Capsule Height) -->
+            <div class="order-cart-wrap" id="orderCartWrap">
+                <div class="order-cart-head">
+                    <span>Order Items (<span id="orderCartCount">0</span>)</span>
+                    <button type="button" class="link-button" id="clearCartBtn" hidden>Clear All</button>
                 </div>
-                <div>
-                    <dt>Rate</dt>
-                    <dd id="summaryRate">&mdash;</dd>
-                </div>
-                <div>
-                    <dt>Quantity</dt>
-                    <dd id="summaryWeight">&mdash;</dd>
-                </div>
-            </dl>
 
-            <button type="submit" class="btn-primary btn-block" id="placeOrderBtn">Place Order</button>
+                <p class="order-cart-empty" id="orderCartEmpty">
+                    No extra services queued yet. Single service can go straight to Place Order.
+                </p>
+
+                <div class="order-cart-list" id="orderCartList" hidden></div>
+            </div>
+        </section>
+
+        <!-- Live Order Summary Tile + Express Place Order / Place Order & Pay -->
+        <aside class="panel summary-tile bento-4" aria-live="polite">
+            <div>
+                <span class="eyebrow">Total Amount</span>
+
+                <div class="total-display">
+                    <span class="total-currency">₱</span>
+                    <input
+                        type="text"
+                        name="total_amount"
+                        id="total_amount"
+                        class="total-input"
+                        value="0.00"
+                        readonly
+                        aria-label="Total price"
+                    />
+                </div>
+
+                <dl class="summary-lines">
+                    <div>
+                        <dt>Items</dt>
+                        <dd id="summaryItemCount">&mdash;</dd>
+                    </div>
+                    <div>
+                        <dt>Service</dt>
+                        <dd id="summaryService">&mdash;</dd>
+                    </div>
+                    <div>
+                        <dt>Rate</dt>
+                        <dd id="summaryRate">&mdash;</dd>
+                    </div>
+                    <div>
+                        <dt>Quantity</dt>
+                        <dd id="summaryWeight">&mdash;</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="summary-actions">
+                <button
+                    type="submit"
+                    class="btn-primary btn-block"
+                    id="placeOrderBtn"
+                    data-submit-action="place_order"
+                >
+                    Place Order
+                </button>
+                <button
+                    type="submit"
+                    class="btn-secondary btn-block"
+                    id="placeAndPayBtn"
+                    data-submit-action="place_and_pay"
+                    title="Create order and jump straight to Payments"
+                >
+                    Place Order &amp; Pay
+                </button>
+            </div>
         </aside>
     </form>
 
@@ -178,7 +242,7 @@
                     <tr>
                         <th scope="col">Tracking No.</th>
                         <th scope="col">Customer</th>
-                        <th scope="col">Service</th>
+                        <th scope="col">Service(s)</th>
                         <th scope="col">Qty / Weight</th>
                         <th scope="col">Total</th>
                         <th scope="col">Status</th>
@@ -189,14 +253,27 @@
                     {% for order in orders %}
                     {% set status_clean = (order.status or '')|lower %}
                     {% set is_terminal = status_clean in ('completed', 'cancelled', 'voided') %}
+                    {% set is_cancelled = status_clean in ('cancelled', 'voided') %}
                     <tr>
                         <td class="cell-id">{{ order.order_number }}</td>
                         <td class="cell-strong">{{ order.first_name }} {{ order.last_name }}</td>
-                        <td>{{ order.service_name or '—' }}</td>
-                        <td class="cell-nowrap">
-                            {{ "%g"|format((order.weight_kg or 0)|float) }} {{ order.unit_label or 'kg' }}
+                        <td>
+                            <div>{{ order.service_name or '—' }}</div>
+                            {% if (order.item_count or 0) > 1 %}
+                                <span class="cell-sub">{{ order.item_count }} services combined</span>
+                            {% endif %}
                         </td>
-                        <td class="cell-money">₱{{ "{:,.2f}".format((order.total_amount or 0)|float) }}</td>
+                        <td class="cell-nowrap">
+                            {{ order.qty_summary or (("%g"|format((order.weight_kg or 0)|float)) ~ ' ' ~ (order.unit_label or 'kg')) }}
+                        </td>
+                        <td class="cell-money">
+                            <div>₱{{ "{:,.2f}".format((order.total_amount or 0)|float) }}</div>
+                            {% if not is_cancelled %}
+                                <span class="pay-mini-badge {{ 'is-paid' if order.is_paid else 'is-unpaid' }}">
+                                    {{ 'Paid' if order.is_paid else 'Unpaid' }}
+                                </span>
+                            {% endif %}
+                        </td>
                         <td>
                             <span class="status status-{{ status_clean|replace(' ', '-')|replace('_', '-') }}">
                                 {{ (order.status or '')|upper }}
@@ -207,6 +284,16 @@
                                 {% if is_terminal %}
                                     <span class="cell-muted cell-sub">Locked</span>
                                 {% else %}
+                                    {% if not order.is_paid %}
+                                        <a
+                                            href="{{ url_for('payments.payments', order_id=order.order_id) }}"
+                                            class="btn-small btn-shortcut"
+                                            title="Record payment for {{ order.order_number }}"
+                                        >
+                                            Pay
+                                        </a>
+                                    {% endif %}
+
                                     <button
                                         type="button"
                                         class="btn-small update-status-btn"

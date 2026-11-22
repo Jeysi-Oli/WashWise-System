@@ -1,19 +1,21 @@
 """
 ==============================================================================
 MODULE: app/routes/orders.py
-DESCRIPTION: Order creation (with active customer/service verification and
-             dynamic unit labels), payment-gated status lifecycle management,
-             Owner-only cancellation, anti-duplicate Semaphore SMS E-Receipt
-             dispatch, strict ONLY_FULL_GROUP_BY SQL queries, and audit logging.
+DESCRIPTION: Multi-service laundry order creation (supporting both JSON cart
+             payloads and single-service fallback), exact Decimal billing with
+             service-type-aware quantity validation (decimals for per_kg,
+             whole numbers for per_piece/fixed), express Place Order & Pay
+             routing, payment-gated status lifecycle, Owner-only cancellation,
+             anti-duplicate Semaphore SMS E-Receipt dispatch, and audit logging.
 ==============================================================================
 """
 
 import json
 import logging
-import math
 import random
 import re
 from datetime import datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import mysql.connector
 from flask import (
@@ -33,12 +35,16 @@ logger = logging.getLogger(__name__)
 
 bp = Blueprint("orders", __name__)
 
-MAX_ORDER_QTY = 500.0
+MAX_ORDER_QTY = Decimal("500")
+MAX_ITEMS_PER_ORDER = 20
 MAX_NOTES_LENGTH = 500
+CENT = Decimal("0.01")
+
 VALID_STATUS_UPDATES = frozenset(
     {"in process", "ready", "completed", "cancelled", "voided"}
 )
 TERMINAL_STATUSES = frozenset({"completed", "cancelled", "voided"})
+WHOLE_UNIT_SERVICE_TYPES = frozenset({"per_piece", "fixed"})
 DEFAULT_SMS_TEMPLATE = (
     "Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!"
 )
@@ -55,17 +61,108 @@ def _generate_order_number() -> str:
     return f"ORD-{ts}-{random.randint(100, 999)}"
 
 
-def _parse_valid_quantity(raw_qty: str) -> float | None:
-    """Parses a finite, positive order weight/quantity within reasonable shop bounds."""
+def _format_qty(value) -> str:
+    """Formats a numeric quantity without unnecessary trailing zeroes (e.g., 2.00 -> '2', 1.20 -> '1.2')."""
     try:
-        parsed = float((raw_qty or "").strip())
+        dec = Decimal(str(value or 0))
+    except InvalidOperation:
+        return "0"
+
+    if not dec.is_finite():
+        return "0"
+
+    normalized = dec.normalize()
+    if normalized == Decimal("0"):
+        return "0"
+    return format(normalized, "f")
+
+
+def _parse_item_quantity(
+    raw_qty, service_type: str = "per_kg"
+) -> tuple[Decimal | None, str | None]:
+    """
+    Validates a line-item quantity using exact Decimal arithmetic.
+
+    Rules:
+    - All services: finite value strictly > 0 and <= MAX_ORDER_QTY (500).
+    - per_kg: accepts decimals rounded to 2 decimal places (e.g., 1, 1.1, 1.25).
+    - per_piece / fixed: strictly enforces whole numbers (e.g., 1, 2, 3).
+
+    Returns:
+        tuple[Decimal | None, str | None]: (parsed_decimal, error_reason)
+    """
+    raw_str = str(raw_qty if raw_qty is not None else "").strip()
+    if not raw_str:
+        return None, "Quantity is required."
+
+    try:
+        parsed = Decimal(raw_str)
+    except InvalidOperation:
+        return None, "Quantity must be a valid number."
+
+    if not parsed.is_finite() or parsed <= Decimal("0") or parsed > MAX_ORDER_QTY:
+        return (
+            None,
+            f"Weight or quantity must be greater than zero (max {int(MAX_ORDER_QTY)}).",
+        )
+
+    clean_type = (service_type or "per_kg").strip().lower()
+    if clean_type in WHOLE_UNIT_SERVICE_TYPES:
+        if parsed != parsed.to_integral_value():
+            return (
+                None,
+                "Per-piece and fixed services require whole numbers only (e.g., 1, 2, 3).",
+            )
+        return parsed.to_integral_value(), None
+
+    rounded = parsed.quantize(CENT, rounding=ROUND_HALF_UP)
+    if rounded <= Decimal("0"):
+        return None, "Weight must be at least 0.01 kg."
+    return rounded, None
+
+
+def _extract_requested_items(form_data) -> tuple[list[tuple[int, str]] | None, str | None]:
+    """
+    Extracts requested (service_id, raw_quantity) entries from either the
+    multi-service JSON cart (`order_items_json`) or single-item form inputs.
+    """
+    raw_cart = (form_data.get("order_items_json") or "").strip()
+
+    if raw_cart:
+        try:
+            payload = json.loads(raw_cart)
+        except json.JSONDecodeError:
+            return None, "Invalid order items payload. Please refresh and try again."
+
+        if not isinstance(payload, list) or not payload:
+            return None, "Please add at least one laundry service to the order."
+
+        if len(payload) > MAX_ITEMS_PER_ORDER:
+            return (
+                None,
+                f"An order can contain up to {MAX_ITEMS_PER_ORDER} service items at once.",
+            )
+
+        extracted: list[tuple[int, str]] = []
+        for entry in payload:
+            if not isinstance(entry, dict):
+                return None, "Invalid service entry detected in the order cart."
+            try:
+                sid = int(entry.get("service_id", ""))
+            except (TypeError, ValueError):
+                return None, "One of the selected laundry services is invalid."
+            extracted.append((sid, str(entry.get("quantity", "")).strip()))
+
+        return extracted, None
+
+    # Fallback: single-service submission without explicit cart JSON
+    try:
+        single_sid = int(form_data.get("service_id", ""))
     except (TypeError, ValueError):
-        return None
+        return None, "Please select a valid laundry service."
 
-    if not math.isfinite(parsed) or parsed <= 0 or parsed > MAX_ORDER_QTY:
-        return None
-
-    return round(parsed, 2)
+    single_qty = (form_data.get("weight_kg") or "").strip()
+    return [(single_sid, single_qty)], None
 
 
 def _clean_phone_for_sms(raw_phone: str) -> str:
@@ -113,25 +210,22 @@ def _log_audit(
 @login_required
 def orders():
     """
-    GET:  Lists active customers, active services, and recent orders (with
-          dynamic unit labels and live payment badges).
-    POST: Validates inputs, verifies active customer/service, creates an order
-          with itemized snapshot pricing, and logs the event.
+    GET:  Lists active customers, active services, and recent orders enriched
+          with batch-fetched itemized line details and payment status flags.
+    POST: Validates customer, service cart items, and type-aware quantities,
+          persists master order + order_items rows using exact Decimal math,
+          records an audit entry, and optionally redirects to Payments.
     """
     if request.method == "POST":
         try:
             customer_id = int(request.form.get("customer_id", ""))
-            service_id = int(request.form.get("service_id", ""))
         except (TypeError, ValueError):
-            flash("Please select a valid customer and laundry service.", "error")
+            flash("Please select a valid customer.", "error")
             return redirect(url_for("orders.orders"))
 
-        weight_kg = _parse_valid_quantity(request.form.get("weight_kg", ""))
-        if weight_kg is None:
-            flash(
-                f"Weight or quantity must be greater than zero (max {int(MAX_ORDER_QTY)}).",
-                "error",
-            )
+        raw_items, parse_err = _extract_requested_items(request.form)
+        if parse_err or not raw_items:
+            flash(parse_err or "Please select a valid laundry service.", "error")
             return redirect(url_for("orders.orders"))
 
         notes = request.form.get("notes", "").strip() or None
@@ -139,10 +233,13 @@ def orders():
             flash(f"Notes must not exceed {MAX_NOTES_LENGTH} characters.", "error")
             return redirect(url_for("orders.orders"))
 
+        submit_action = (request.form.get("submit_action") or "place_order").strip().lower()
         user_id = session.get("user_id")
         order_number = None
         created_order_id = None
         audit_summary = ""
+
+        unique_service_ids = list(dict.fromkeys(sid for sid, _ in raw_items))
 
         for attempt in range(3):
             candidate = _generate_order_number()
@@ -160,35 +257,90 @@ def orders():
                     )
                     customer_row = cursor.fetchone()
                     if not customer_row:
-                        flash("Selected customer is no longer active or does not exist.", "error")
+                        flash(
+                            "Selected customer is no longer active or does not exist.",
+                            "error",
+                        )
                         return redirect(url_for("orders.orders"))
 
-                    # 2. Verify selected service is active and fetch authoritative price
+                    # 2. Fetch authoritative active service records in a single batch query
+                    placeholders = ", ".join(["%s"] * len(unique_service_ids))
                     cursor.execute(
-                        """
+                        f"""
                         SELECT service_id, service_name, service_type, price, unit_label
                         FROM services
-                        WHERE service_id = %s AND is_active = TRUE
-                        LIMIT 1
+                        WHERE is_active = TRUE AND service_id IN ({placeholders})
                         """,
-                        (service_id,),
+                        tuple(unique_service_ids),
                     )
-                    service = cursor.fetchone()
-                    if not service:
-                        flash("Selected service is no longer available.", "error")
+                    service_map = {row["service_id"]: row for row in cursor.fetchall()}
+
+                    if len(service_map) != len(unique_service_ids):
+                        flash(
+                            "One or more selected services are no longer available.",
+                            "error",
+                        )
                         return redirect(url_for("orders.orders"))
 
-                    rate_applied = float(service["price"])
-                    subtotal = round(rate_applied * weight_kg, 2)
+                    # 3. Validate each quantity by service type and merge duplicate services
+                    merged_quantities: dict[int, Decimal] = {}
+                    for sid, raw_qty in raw_items:
+                        svc = service_map[sid]
+                        parsed_qty, qty_err = _parse_item_quantity(
+                            raw_qty, svc.get("service_type") or "per_kg"
+                        )
+                        if qty_err or parsed_qty is None:
+                            flash(f"{svc['service_name']}: {qty_err}", "error")
+                            return redirect(url_for("orders.orders"))
 
-                    # Keep order_items.unit_type strictly aligned with the MySQL schema ENUM
-                    unit_type = (
-                        "piece"
-                        if service["service_type"] in ("per_piece", "fixed")
-                        else "kg"
-                    )
-                    display_unit = service.get("unit_label") or unit_type
+                        combined_qty = merged_quantities.get(sid, Decimal("0")) + parsed_qty
+                        if combined_qty > MAX_ORDER_QTY:
+                            flash(
+                                f"{svc['service_name']}: Total quantity cannot exceed {int(MAX_ORDER_QTY)}.",
+                                "error",
+                            )
+                            return redirect(url_for("orders.orders"))
+                        merged_quantities[sid] = combined_qty
 
+                    # 4. Build exact Decimal line-item snapshots and grand totals
+                    prepared_items = []
+                    grand_total = Decimal("0.00")
+                    total_qty_sum = Decimal("0.00")
+                    summary_parts = []
+
+                    for sid, qty_dec in merged_quantities.items():
+                        svc = service_map[sid]
+                        svc_type = (svc.get("service_type") or "per_kg").strip().lower()
+                        rate_dec = Decimal(str(svc["price"])).quantize(
+                            CENT, rounding=ROUND_HALF_UP
+                        )
+                        line_subtotal = (rate_dec * qty_dec).quantize(
+                            CENT, rounding=ROUND_HALF_UP
+                        )
+
+                        # Keep order_items.unit_type strictly aligned with the MySQL ENUM
+                        unit_type = (
+                            "piece" if svc_type in WHOLE_UNIT_SERVICE_TYPES else "kg"
+                        )
+                        display_unit = svc.get("unit_label") or unit_type
+
+                        grand_total += line_subtotal
+                        total_qty_sum += qty_dec
+                        prepared_items.append(
+                            (
+                                sid,
+                                svc["service_name"],
+                                qty_dec,
+                                unit_type,
+                                rate_dec,
+                                line_subtotal,
+                            )
+                        )
+                        summary_parts.append(
+                            f"{svc['service_name']} ({_format_qty(qty_dec)} {display_unit})"
+                        )
+
+                    # 5. Insert master order record and all itemized line items atomically
                     cursor.execute(
                         """
                         INSERT INTO orders
@@ -201,37 +353,40 @@ def orders():
                             candidate,
                             customer_id,
                             user_id,
-                            weight_kg,
-                            subtotal,
-                            subtotal,
+                            total_qty_sum.quantize(CENT, rounding=ROUND_HALF_UP),
+                            grand_total,
+                            grand_total,
                             notes,
                         ),
                     )
                     created_order_id = cursor.lastrowid
 
-                    cursor.execute(
+                    cursor.executemany(
                         """
                         INSERT INTO order_items
                         (order_id, service_id, service_name, quantity,
                          unit_type, rate_applied, subtotal)
                         VALUES (%s, %s, %s, %s, %s, %s, %s)
                         """,
-                        (
-                            created_order_id,
-                            service_id,
-                            service["service_name"],
-                            weight_kg,
-                            unit_type,
-                            rate_applied,
-                            subtotal,
-                        ),
+                        [
+                            (
+                                created_order_id,
+                                sid,
+                                svc_name,
+                                qty_dec,
+                                unit_type,
+                                rate_dec,
+                                line_subtotal,
+                            )
+                            for sid, svc_name, qty_dec, unit_type, rate_dec, line_subtotal in prepared_items
+                        ],
                     )
 
                 order_number = candidate
                 audit_summary = (
                     f"Created {candidate} for {customer_row['first_name']} "
-                    f"{customer_row['last_name']} — {service['service_name']} "
-                    f"({weight_kg:g} {display_unit}, PHP {subtotal:.2f})."
+                    f"{customer_row['last_name']} — {', '.join(summary_parts)} "
+                    f"(PHP {grand_total:.2f})."
                 )
                 break
             except mysql.connector.IntegrityError as exc:
@@ -239,7 +394,10 @@ def orders():
                 if exc.errno == 1062 and attempt < 2:
                     continue
                 logger.error("[ORDERS] Integrity error creating order: %s", exc)
-                flash("Could not create the order due to a database conflict. Please retry.", "error")
+                flash(
+                    "Could not create the order due to a database conflict. Please retry.",
+                    "error",
+                )
                 return redirect(url_for("orders.orders"))
 
         _log_audit(
@@ -247,9 +405,19 @@ def orders():
             details=audit_summary,
             entity_id=created_order_id,
         )
+
+        # Express Drop-Off Payment Flow: jump straight to Payments with new order pre-selected
+        if submit_action == "place_and_pay" and created_order_id:
+            flash(
+                f"Order {order_number} created! Select a payment method to record payment.",
+                "success",
+            )
+            return redirect(url_for("payments.payments", order_id=created_order_id))
+
         flash(f"Order {order_number} created!", "success")
         return redirect(url_for("orders.orders"))
 
+    # --- GET: Fetch Active Customers, Active Services, and Enriched Order List ---
     with get_db_cursor() as cursor:
         cursor.execute(
             """
@@ -282,24 +450,61 @@ def orders():
                 o.total_weight_kg AS weight_kg,
                 c.first_name,
                 c.last_name,
-                GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name,
-                COALESCE(MAX(s.unit_label), MAX(oi.unit_type), 'kg') AS unit_label,
                 EXISTS(
                     SELECT 1 FROM payments p
                     WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
                 ) AS is_paid
             FROM orders o
             JOIN customers c ON o.customer_id = c.customer_id
-            LEFT JOIN order_items oi ON o.order_id = oi.order_id
-            LEFT JOIN services s ON oi.service_id = s.service_id
-            GROUP BY
-                o.order_id, o.order_number, o.total_amount, o.status,
-                o.created_at, o.total_weight_kg, c.first_name, c.last_name
             ORDER BY o.created_at DESC
             LIMIT 200
             """
         )
         orders_list = cursor.fetchall()
+
+        # Batch-load line items for all fetched orders (avoids GROUP_CONCAT truncation & SQL 1055)
+        items_by_order: dict[int, list[dict]] = {}
+        if orders_list:
+            order_ids = [row["order_id"] for row in orders_list]
+            id_placeholders = ", ".join(["%s"] * len(order_ids))
+            cursor.execute(
+                f"""
+                SELECT
+                    oi.order_id,
+                    oi.service_name,
+                    oi.quantity,
+                    oi.unit_type,
+                    oi.rate_applied,
+                    oi.subtotal,
+                    COALESCE(s.unit_label, oi.unit_type, 'kg') AS unit_label
+                FROM order_items oi
+                LEFT JOIN services s ON oi.service_id = s.service_id
+                WHERE oi.order_id IN ({id_placeholders})
+                ORDER BY oi.order_id DESC, oi.service_name ASC
+                """,
+                tuple(order_ids),
+            )
+            for item in cursor.fetchall():
+                items_by_order.setdefault(item["order_id"], []).append(item)
+
+        for order in orders_list:
+            order_items = items_by_order.get(order["order_id"], [])
+            order["items"] = order_items
+            order["item_count"] = len(order_items)
+
+            if order_items:
+                order["service_name"] = ", ".join(
+                    it["service_name"] for it in order_items
+                )
+                order["unit_label"] = order_items[0].get("unit_label") or "kg"
+                order["qty_summary"] = " + ".join(
+                    f"{_format_qty(it['quantity'])} {it.get('unit_label') or 'kg'}"
+                    for it in order_items
+                )
+            else:
+                order["service_name"] = "—"
+                order["unit_label"] = "kg"
+                order["qty_summary"] = f"{_format_qty(order.get('weight_kg'))} kg"
 
     return render_template(
         "dashboard/orders.html",
@@ -315,7 +520,8 @@ def update_status(order_id):
     """
     Advances or cancels an order with payment-gated completion, Owner-only
     cancellation RBAC, no-op guards, audit logging, and single-send Semaphore
-    SMS E-Receipt dispatch on first transition to 'ready'.
+    SMS E-Receipt dispatch (with full multi-service breakdown) on first
+    transition to 'ready'.
     """
     new_status = (request.form.get("status") or "").strip().lower()
     role = session.get("role")
@@ -329,6 +535,7 @@ def update_status(order_id):
         return redirect(url_for("orders.orders"))
 
     order_info = None
+    order_item_rows = []
     was_already_ready = False
 
     with get_db_cursor(commit=True) as cursor:
@@ -349,7 +556,10 @@ def update_status(order_id):
 
         current_status = (order.get("status") or "").strip().lower()
         if current_status in TERMINAL_STATUSES:
-            flash("This order is already completed or cancelled and cannot be modified.", "error")
+            flash(
+                "This order is already completed or cancelled and cannot be modified.",
+                "error",
+            )
             return redirect(url_for("orders.orders"))
 
         if current_status == new_status:
@@ -393,7 +603,7 @@ def update_status(order_id):
                 (new_status, order_id),
             )
 
-            # Fetch itemized snapshot and payment status for the combined SMS E-Receipt
+            # Fetch customer, payment snapshot, and itemized services for the E-Receipt SMS
             if not was_already_ready:
                 cursor.execute(
                     """
@@ -405,14 +615,10 @@ def update_status(order_id):
                         c.customer_id,
                         c.first_name,
                         c.contact_number,
-                        GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name,
-                        COALESCE(MAX(s.unit_label), MAX(oi.unit_type), 'kg') AS unit_label,
                         MAX(p.payment_method) AS payment_method,
                         MAX(p.payment_status) AS payment_status
                     FROM orders o
                     JOIN customers c ON o.customer_id = c.customer_id
-                    LEFT JOIN order_items oi ON o.order_id = oi.order_id
-                    LEFT JOIN services s ON oi.service_id = s.service_id
                     LEFT JOIN payments p
                            ON o.order_id = p.order_id AND p.payment_status = 'paid'
                     WHERE o.order_id = %s
@@ -424,6 +630,21 @@ def update_status(order_id):
                     (order_id,),
                 )
                 order_info = cursor.fetchone()
+
+                cursor.execute(
+                    """
+                    SELECT
+                        oi.service_name,
+                        oi.quantity,
+                        COALESCE(s.unit_label, oi.unit_type, 'kg') AS unit_label
+                    FROM order_items oi
+                    LEFT JOIN services s ON oi.service_id = s.service_id
+                    WHERE oi.order_id = %s
+                    ORDER BY oi.service_name ASC
+                    """,
+                    (order_id,),
+                )
+                order_item_rows = cursor.fetchall()
         else:
             cursor.execute(
                 "UPDATE orders SET status = %s WHERE order_id = %s",
@@ -475,10 +696,17 @@ def update_status(order_id):
                 .strip()
             )
 
-            service_label = order_info.get("service_name") or "Laundry"
-            unit_label = order_info.get("unit_label") or "kg"
-            weight_val = float(order_info.get("total_weight_kg") or 0)
-            total_val = float(order_info.get("total_amount") or 0)
+            if order_item_rows:
+                items_str = ", ".join(
+                    f"{row['service_name']} ({_format_qty(row['quantity'])} {row['unit_label']})"
+                    for row in order_item_rows
+                )
+            else:
+                items_str = f"Laundry ({_format_qty(order_info.get('total_weight_kg'))} kg)"
+
+            total_val = Decimal(str(order_info.get("total_amount") or 0)).quantize(
+                CENT, rounding=ROUND_HALF_UP
+            )
 
             if order_info.get("payment_status") == "paid":
                 method_str = (order_info.get("payment_method") or "CASH").upper()
@@ -490,7 +718,7 @@ def update_status(order_id):
                 f"BM's Laundry Shop E-Receipt\n"
                 f"Hi {order_info['first_name']}! {clean_body}\n"
                 f"Order: {order_info['order_number']}\n"
-                f"Service: {service_label} ({weight_val:g} {unit_label})\n"
+                f"Items: {items_str}\n"
                 f"Total: PHP {total_val:.2f} ({pay_status_str})"
             )
 

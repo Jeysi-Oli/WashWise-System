@@ -1,17 +1,23 @@
 /* ==========================================================================
    MODULE: app/static/js/orders.js
-   DESCRIPTION: Searchable customer/service dropdowns (stale-ID safe and
-                mutual-exclusion aware), dynamic unit affix & step syncing,
-                live Peso total computation, non-negative quantity clamping,
-                pagination-safe Update Status modal with smart next-step
-                defaulting, double-submit locks, and Escape key handling.
+   DESCRIPTION: Core logic for the Orders page. Handles the multi-service cart,
+                strict customer locking, exact-match searchable dropdowns,
+                dynamic price computation with centavo precision, type-aware
+                quantity validation, URL deep-link shortcuts, dual-submit
+                actions, and pagination-safe Update Status modal handling.
    ========================================================================== */
 
 (() => {
     "use strict";
 
+    // Configuration constants
     const MAX_ORDER_QTY = 500;
+    const MAX_ITEMS_PER_ORDER = 20;
+    const WHOLE_UNIT_TYPES = new Set(["per_piece", "fixed"]);
 
+    /**
+     * Formats a Peso value with thousand separators and 2 decimal places.
+     */
     function formatPesoAmount(value) {
         return Number(value || 0).toLocaleString("en-PH", {
             minimumFractionDigits: 2,
@@ -19,11 +25,65 @@
         });
     }
 
+    /**
+     * Rounds a numeric value to 2 decimal places (centavo precision) to mirror
+     * backend Python Decimal ROUND_HALF_UP calculations.
+     */
+    function roundCentavos(value) {
+        return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+    }
+
+    /**
+     * Formats a quantity by removing unnecessary trailing zeroes (e.g., 2.00 -> "2").
+     */
+    function formatQuantity(value) {
+        const rounded = roundCentavos(value);
+        if (!Number.isFinite(rounded) || rounded <= 0) return "0";
+        return String(rounded);
+    }
+
+    /**
+     * Locks a button during form submission to prevent duplicate requests.
+     */
     function lockSubmitButton(btn, busyText) {
         if (!btn) return;
         btn.disabled = true;
         btn.classList.add("is-busy");
         if (busyText) btn.textContent = busyText;
+    }
+
+    /**
+     * Sanitizes manual quantity text based on whether whole numbers are required.
+     * - Whole unit (per_piece / fixed): digits only.
+     * - Decimal unit (per_kg): digits + at most one dot + up to 2 decimal places.
+     */
+    function sanitizeQuantityText(rawValue, requireWhole) {
+        const str = String(rawValue || "");
+        if (requireWhole) {
+            return str.replace(/[^0-9]/g, "");
+        }
+
+        const cleaned = str.replace(/[^0-9.]/g, "");
+        const dotIndex = cleaned.indexOf(".");
+        if (dotIndex === -1) return cleaned;
+
+        const intPart = cleaned.slice(0, dotIndex);
+        const decPart = cleaned
+            .slice(dotIndex + 1)
+            .replace(/\./g, "")
+            .slice(0, 2);
+        return `${intPart}.${decPart}`;
+    }
+
+    /**
+     * Resolves the rate suffix consistently with orders.html dropdown labels.
+     */
+    function formatRateSuffix(serviceType, unitLabel) {
+        const cleanUnit = (unitLabel || "").trim();
+        if (serviceType === "fixed" && (!cleanUnit || cleanUnit.toLowerCase() === "fixed")) {
+            return "fixed";
+        }
+        return `/ ${cleanUnit || "kg"}`;
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -38,7 +98,7 @@
         }
 
         // =====================================================================
-        // 1. SEARCHABLE DROPDOWN WIDGET (STALE-ID SAFE + AUTO FILTER RESET)
+        // 1. SEARCHABLE DROPDOWN WIDGET (Lock-aware & Exact-match safe)
         // =====================================================================
         function setupSearchableDropdown(inputId, listId, hiddenId, callbacks = {}) {
             const input = $(inputId);
@@ -48,6 +108,7 @@
 
             const items = Array.from(list.querySelectorAll(".searchable-item"));
             const emptyMsg = list.querySelector(".searchable-empty");
+            let isLocked = false;
 
             const closeList = () => {
                 list.hidden = true;
@@ -64,25 +125,81 @@
                     if (isMatch) matches++;
                 });
 
-                if (emptyMsg) {
-                    emptyMsg.hidden = matches > 0;
+                if (emptyMsg) emptyMsg.hidden = matches > 0;
+            }
+
+            function markSelected(activeItem) {
+                items.forEach((it) => it.classList.toggle("is-selected", it === activeItem));
+            }
+
+            function selectItem(item) {
+                if (!item || isLocked) return false;
+                input.value = item.dataset.name || "";
+                hiddenInput.value = item.dataset.id || "";
+                input.setCustomValidity("");
+                markSelected(item);
+                list.hidden = true;
+                if (typeof callbacks.onSelect === "function") callbacks.onSelect(item);
+                return true;
+            }
+
+            function resolveExactMatch() {
+                if (hiddenInput.value) return true;
+                const typed = input.value.trim().toLowerCase();
+                if (!typed) return false;
+
+                const exact = items.find((item) => {
+                    const nameMatch = (item.dataset.name || "").trim().toLowerCase() === typed;
+                    const subEl = item.querySelector("span");
+                    const subMatch = subEl && subEl.textContent.trim().toLowerCase() === typed;
+                    return nameMatch || subMatch;
+                });
+
+                if (exact) return selectItem(exact);
+                return false;
+            }
+
+            function setLocked(shouldLock) {
+                isLocked = Boolean(shouldLock);
+                input.readOnly = isLocked;
+                input.classList.toggle("input-readonly", isLocked);
+                input.setAttribute("aria-readonly", isLocked ? "true" : "false");
+                if (isLocked) {
+                    list.hidden = true;
+                    input.setCustomValidity("");
                 }
             }
 
             input.addEventListener("focus", () => {
+                if (isLocked) {
+                    list.hidden = true;
+                    return;
+                }
                 closeOtherDropdowns(closeList);
-                // Show all options when re-focusing a confirmed selection so switching is effortless
                 filterItems(hiddenInput.value ? "" : input.value);
                 list.hidden = false;
             });
 
+            // Re-open the dropdown even when the input is already focused
+            input.addEventListener("click", () => {
+                if (isLocked) {
+                    list.hidden = true;
+                    return;
+                }
+                if (list.hidden) {
+                    closeOtherDropdowns(closeList);
+                    filterItems(hiddenInput.value ? "" : input.value);
+                    list.hidden = false;
+                }
+            });
+
             input.addEventListener("input", () => {
-                // Immediately clear hidden ID on manual edits to prevent submitting a stale selection
+                if (isLocked) return;
+
                 if (hiddenInput.value) {
                     hiddenInput.value = "";
-                    if (typeof callbacks.onClear === "function") {
-                        callbacks.onClear();
-                    }
+                    markSelected(null);
+                    if (typeof callbacks.onClear === "function") callbacks.onClear();
                 }
                 input.setCustomValidity("");
                 closeOtherDropdowns(closeList);
@@ -91,101 +208,280 @@
             });
 
             items.forEach((item) => {
-                item.addEventListener("click", () => {
-                    input.value = item.dataset.name || "";
-                    hiddenInput.value = item.dataset.id || "";
-                    input.setCustomValidity("");
-                    list.hidden = true;
-                    if (typeof callbacks.onSelect === "function") {
-                        callbacks.onSelect(item);
-                    }
-                });
+                item.addEventListener("click", () => selectItem(item));
             });
 
             document.addEventListener("click", (e) => {
+                if (isLocked) {
+                    list.hidden = true;
+                    return;
+                }
                 if (!input.contains(e.target) && !list.contains(e.target)) {
                     list.hidden = true;
                     if (!hiddenInput.value && input.value.trim()) {
-                        input.value = "";
+                        if (!resolveExactMatch()) input.value = "";
                     }
                 }
             });
 
-            return { input, list, hiddenInput, closeList };
+            const clearSelection = () => {
+                if (isLocked) return;
+                input.value = "";
+                hiddenInput.value = "";
+                input.setCustomValidity("");
+                markSelected(null);
+                list.hidden = true;
+            };
+
+            return {
+                input,
+                list,
+                hiddenInput,
+                closeList,
+                clearSelection,
+                resolveExactMatch,
+                setLocked,
+            };
         }
 
         // =====================================================================
-        // 2. CUSTOMER & SERVICE DROPDOWNS + LIVE TOTAL & DYNAMIC UNIT AFFIX
+        // 2. CUSTOMER LOCK, SERVICE, TYPE-AWARE QUANTITY & MULTI-SERVICE CART
         // =====================================================================
+        const customerLockBadge = $("customerLockBadge");
         const customerDropdown = setupSearchableDropdown(
             "customer_search",
             "customer_list",
             "customer_id"
         );
 
-        let currentServicePrice = 0;
-        let currentServiceName = "";
-        let currentServiceUnit = "kg";
-        let currentServiceType = "per_kg";
+        let draftService = null;
+        let cartItems = [];
 
         const weightInput = $("weight_kg");
         const weightUnitAffix = $("weightUnitAffix");
+        const weightModeHint = $("weightModeHint");
         const totalInput = $("total_amount");
+
+        const summaryItemCount = $("summaryItemCount");
         const summaryService = $("summaryService");
         const summaryRate = $("summaryRate");
         const summaryWeight = $("summaryWeight");
 
-        function updateTotal() {
-            if (!weightInput) return;
+        const addItemBtn = $("addServiceItemBtn");
+        const cartCountEl = $("orderCartCount");
+        const cartEmptyEl = $("orderCartEmpty");
+        const cartListEl = $("orderCartList");
+        const clearCartBtn = $("clearCartBtn");
+        const orderItemsJsonInput = $("orderItemsJson");
 
-            let rawVal = parseFloat(weightInput.value);
-            if (Number.isNaN(rawVal) || rawVal < 0) {
-                rawVal = 0;
-                if (weightInput.value !== "" && parseFloat(weightInput.value) < 0) {
-                    weightInput.value = "0";
-                }
-            }
-
-            const total = currentServicePrice * rawVal;
-            if (totalInput) {
-                totalInput.value = formatPesoAmount(total);
-            }
-
-            if (summaryService) {
-                summaryService.textContent = currentServiceName || "—";
-            }
-
-            if (summaryRate) {
-                if (currentServiceName) {
-                    const unitSuffix =
-                        currentServiceType === "fixed" &&
-                        (!currentServiceUnit || currentServiceUnit.toLowerCase() === "fixed")
-                            ? "fixed"
-                            : `/ ${currentServiceUnit}`;
-                    summaryRate.textContent = `₱${formatPesoAmount(currentServicePrice)} ${unitSuffix}`;
-                } else {
-                    summaryRate.textContent = "—";
-                }
-            }
-
-            if (summaryWeight) {
-                summaryWeight.textContent =
-                    rawVal > 0 ? `${rawVal} ${currentServiceUnit}` : "—";
-            }
+        function isWholeUnitType(serviceType) {
+            return WHOLE_UNIT_TYPES.has((serviceType || "per_kg").toLowerCase());
         }
 
-        function resetServiceSelection() {
-            currentServicePrice = 0;
-            currentServiceName = "";
-            currentServiceUnit = "kg";
-            currentServiceType = "per_kg";
+        /**
+         * Locks the selected Customer while the cart has items to prevent mixing customers.
+         */
+        function syncCustomerLock() {
+            const shouldLock = cartItems.length > 0;
+            if (customerDropdown) customerDropdown.setLocked(shouldLock);
+            if (customerLockBadge) customerLockBadge.hidden = !shouldLock;
+        }
 
-            if (weightUnitAffix) weightUnitAffix.textContent = "kg / pcs";
-            if (weightInput) {
-                weightInput.step = "0.5";
-                weightInput.min = "0.1";
+        function ensureValidCustomerSelected(validationMessage) {
+            if (!customerDropdown) return true;
+
+            if (!customerDropdown.hiddenInput.value) customerDropdown.resolveExactMatch();
+
+            if (!customerDropdown.hiddenInput.value) {
+                customerDropdown.input.setCustomValidity(
+                    validationMessage || "Please select a customer."
+                );
+                customerDropdown.input.reportValidity();
+                customerDropdown.input.focus();
+                return false;
             }
-            updateTotal();
+            customerDropdown.input.setCustomValidity("");
+            return true;
+        }
+
+        function parseDraftQuantity(requireWhole) {
+            if (!weightInput) return { value: null, error: "Quantity field is missing." };
+            const raw = weightInput.value.trim();
+            if (!raw) return { value: null, error: "Please enter a valid weight or quantity." };
+
+            if (requireWhole && !/^\d+$/.test(raw)) {
+                return {
+                    value: null,
+                    error: "Per-piece and fixed services require whole numbers only.",
+                };
+            }
+
+            if (!requireWhole && !/^(?:\d+\.?\d*|\.\d+)$/.test(raw)) {
+                return { value: null, error: "Enter a valid number (e.g., 1, 1.5)." };
+            }
+
+            const parsed = roundCentavos(parseFloat(raw));
+            if (!Number.isFinite(parsed) || parsed <= 0 || parsed > MAX_ORDER_QTY) {
+                return {
+                    value: null,
+                    error: `Enter a quantity greater than 0 (max ${MAX_ORDER_QTY}).`,
+                };
+            }
+            return { value: requireWhole ? Math.round(parsed) : parsed, error: null };
+        }
+
+        /**
+         * Combines saved cart items and the currently active draft item.
+         */
+        function buildEffectiveItems() {
+            const mergedMap = new Map();
+
+            cartItems.forEach((item) => {
+                mergedMap.set(item.service_id, { ...item });
+            });
+
+            if (draftService && weightInput && weightInput.value.trim()) {
+                const { value: draftQty } = parseDraftQuantity(isWholeUnitType(draftService.type));
+                if (draftQty && draftQty > 0) {
+                    const existing = mergedMap.get(draftService.service_id);
+                    if (existing) {
+                        existing.quantity = roundCentavos(existing.quantity + draftQty);
+                    } else {
+                        mergedMap.set(draftService.service_id, {
+                            ...draftService,
+                            quantity: draftQty,
+                        });
+                    }
+                }
+            }
+            return Array.from(mergedMap.values());
+        }
+
+        /**
+         * Recomputes the Summary Tile totals and line breakdowns in real time.
+         */
+        function updateSummary() {
+            const effectiveItems = buildEffectiveItems();
+            let grandTotal = 0;
+
+            effectiveItems.forEach((item) => {
+                grandTotal = roundCentavos(grandTotal + roundCentavos(item.price * item.quantity));
+            });
+
+            if (totalInput) totalInput.value = formatPesoAmount(grandTotal);
+
+            if (effectiveItems.length > 1) {
+                if (summaryItemCount) summaryItemCount.textContent = `${effectiveItems.length} services`;
+                if (summaryService) {
+                    summaryService.textContent = `${effectiveItems[0].name} + ${effectiveItems.length - 1} more`;
+                }
+                if (summaryRate) summaryRate.textContent = "Itemized";
+                if (summaryWeight) {
+                    summaryWeight.textContent = effectiveItems
+                        .map((it) => `${formatQuantity(it.quantity)} ${it.unit}`)
+                        .join(" + ");
+                }
+                return;
+            }
+
+            if (effectiveItems.length === 1) {
+                const only = effectiveItems[0];
+                const unitSuffix = formatRateSuffix(only.type, only.unit);
+                if (summaryItemCount) summaryItemCount.textContent = "1 service";
+                if (summaryService) summaryService.textContent = only.name;
+                if (summaryRate) {
+                    summaryRate.textContent = `₱${formatPesoAmount(only.price)} ${unitSuffix}`;
+                }
+                if (summaryWeight) {
+                    summaryWeight.textContent = `${formatQuantity(only.quantity)} ${only.unit}`;
+                }
+                return;
+            }
+
+            if (draftService) {
+                const unitSuffix = formatRateSuffix(draftService.type, draftService.unit);
+                if (summaryItemCount) summaryItemCount.textContent = "—";
+                if (summaryService) summaryService.textContent = draftService.name;
+                if (summaryRate) {
+                    summaryRate.textContent = `₱${formatPesoAmount(draftService.price)} ${unitSuffix}`;
+                }
+                if (summaryWeight) summaryWeight.textContent = "—";
+                return;
+            }
+
+            if (summaryItemCount) summaryItemCount.textContent = "—";
+            if (summaryService) summaryService.textContent = "—";
+            if (summaryRate) summaryRate.textContent = "—";
+            if (summaryWeight) summaryWeight.textContent = "—";
+        }
+
+        /**
+         * Renders the itemized queue safely via DOM APIs and syncs Customer Lock state.
+         */
+        function renderCart(scrollToLatest = false) {
+            if (!cartListEl) return;
+
+            cartListEl.innerHTML = "";
+            if (cartCountEl) cartCountEl.textContent = String(cartItems.length);
+
+            const hasItems = cartItems.length > 0;
+            if (cartEmptyEl) cartEmptyEl.hidden = hasItems;
+            if (clearCartBtn) clearCartBtn.hidden = !hasItems;
+            cartListEl.hidden = !hasItems;
+
+            if (hasItems) {
+                cartItems.forEach((item, idx) => {
+                    const subtotal = roundCentavos(item.price * item.quantity);
+                    const row = document.createElement("div");
+                    row.className = "order-cart-item";
+
+                    const meta = document.createElement("div");
+                    meta.className = "order-cart-meta";
+                    const titleEl = document.createElement("strong");
+                    titleEl.textContent = item.name;
+                    const subEl = document.createElement("span");
+                    subEl.textContent = `${formatQuantity(item.quantity)} ${item.unit} × ₱${formatPesoAmount(item.price)}`;
+                    meta.appendChild(titleEl);
+                    meta.appendChild(subEl);
+
+                    const right = document.createElement("div");
+                    right.className = "order-cart-right";
+                    const priceEl = document.createElement("span");
+                    priceEl.className = "order-cart-subtotal";
+                    priceEl.textContent = `₱${formatPesoAmount(subtotal)}`;
+
+                    const removeBtn = document.createElement("button");
+                    removeBtn.type = "button";
+                    removeBtn.className = "order-cart-remove";
+                    removeBtn.dataset.index = String(idx);
+                    removeBtn.setAttribute("aria-label", `Remove ${item.name}`);
+                    removeBtn.title = "Remove service";
+                    removeBtn.textContent = "×";
+
+                    right.appendChild(priceEl);
+                    right.appendChild(removeBtn);
+                    row.appendChild(meta);
+                    row.appendChild(right);
+                    cartListEl.appendChild(row);
+                });
+
+                // Auto-scroll to show the latest added item
+                if (scrollToLatest) cartListEl.scrollTop = cartListEl.scrollHeight;
+            }
+
+            syncCustomerLock();
+            updateSummary();
+        }
+
+        function resetDraftService() {
+            draftService = null;
+            if (weightUnitAffix) weightUnitAffix.textContent = "kg / pcs";
+            if (weightModeHint) weightModeHint.textContent = "decimals for kg • whole for pcs";
+            if (weightInput) {
+                weightInput.setAttribute("inputmode", "decimal");
+                weightInput.placeholder = "0";
+            }
+            updateSummary();
         }
 
         const serviceDropdown = setupSearchableDropdown(
@@ -194,112 +490,333 @@
             "service_id",
             {
                 onSelect: (selectedItem) => {
-                    currentServicePrice = parseFloat(selectedItem.dataset.price) || 0;
-                    currentServiceName = selectedItem.dataset.name || "";
-                    currentServiceUnit = selectedItem.dataset.unit || "kg";
-                    currentServiceType = selectedItem.dataset.type || "per_kg";
+                    const svcType = (selectedItem.dataset.type || "per_kg").toLowerCase();
+                    const wholeOnly = isWholeUnitType(svcType);
 
-                    if (weightUnitAffix) {
-                        weightUnitAffix.textContent = currentServiceUnit;
+                    draftService = {
+                        service_id: parseInt(selectedItem.dataset.id, 10),
+                        name: selectedItem.dataset.name || "",
+                        price: roundCentavos(parseFloat(selectedItem.dataset.price) || 0),
+                        unit: selectedItem.dataset.unit || (wholeOnly ? "piece" : "kg"),
+                        type: svcType,
+                    };
+
+                    if (weightUnitAffix) weightUnitAffix.textContent = draftService.unit;
+                    if (weightModeHint) {
+                        weightModeHint.textContent = wholeOnly
+                            ? "whole numbers only (e.g., 1, 2)"
+                            : "decimals allowed (e.g., 1.2, 3.5)";
                     }
 
                     if (weightInput) {
-                        const isWholeUnit =
-                            currentServiceType === "per_piece" || currentServiceType === "fixed";
-                        weightInput.step = isWholeUnit ? "1" : "0.5";
-                        weightInput.min = isWholeUnit ? "1" : "0.1";
+                        weightInput.setAttribute("inputmode", wholeOnly ? "numeric" : "decimal");
+                        weightInput.placeholder = "0";
                         weightInput.setCustomValidity("");
-                    }
 
-                    updateTotal();
+                        if (wholeOnly && weightInput.value.includes(".")) {
+                            const intVal = Math.floor(parseFloat(weightInput.value) || 0);
+                            weightInput.value = intVal > 0 ? String(intVal) : "";
+                        }
+                        weightInput.focus();
+                    }
+                    updateSummary();
                 },
-                onClear: resetServiceSelection,
+                onClear: resetDraftService,
             }
         );
 
         if (weightInput) {
-            weightInput.addEventListener("keydown", (e) => {
-                if (e.key === "-" || e.key === "+" || e.key === "e" || e.key === "E") {
-                    e.preventDefault();
-                }
-                if (e.key === "ArrowDown" && (parseFloat(weightInput.value) || 0) <= 0) {
-                    e.preventDefault();
-                    weightInput.value = "0";
-                }
-            });
-
             weightInput.addEventListener("input", () => {
+                const wholeOnly = draftService ? isWholeUnitType(draftService.type) : false;
+                const sanitized = sanitizeQuantityText(weightInput.value, wholeOnly);
+                if (sanitized !== weightInput.value) weightInput.value = sanitized;
                 weightInput.setCustomValidity("");
-                updateTotal();
+                updateSummary();
             });
 
-            weightInput.addEventListener("change", () => {
+            weightInput.addEventListener("blur", () => {
+                if (!weightInput.value.trim()) return;
+                const wholeOnly = draftService ? isWholeUnitType(draftService.type) : false;
                 const parsed = parseFloat(weightInput.value);
-                if (weightInput.value !== "" && (Number.isNaN(parsed) || parsed < 0)) {
-                    weightInput.value = "0";
-                    updateTotal();
+                if (Number.isFinite(parsed) && parsed > 0) {
+                    weightInput.value = wholeOnly
+                        ? String(Math.round(parsed))
+                        : formatQuantity(parsed);
+                    updateSummary();
                 }
             });
         }
 
-        // =====================================================================
-        // 3. NEW ORDER SUBMIT VALIDATION + DOUBLE-SUBMIT GUARD
-        // =====================================================================
-        const newOrderForm = $("newOrderForm");
-        const placeOrderBtn = $("placeOrderBtn");
+        // Add current service + quantity into the multi-service cart
+        if (addItemBtn) {
+            addItemBtn.addEventListener("click", (e) => {
+                // Prevent the click from bubbling up to the document and closing the dropdown
+                e.preventDefault();
+                e.stopPropagation();
 
-        if (newOrderForm) {
-            newOrderForm.addEventListener("submit", (e) => {
-                if (customerDropdown && !customerDropdown.hiddenInput.value) {
-                    e.preventDefault();
-                    customerDropdown.input.setCustomValidity(
-                        "Please select a customer from the dropdown list."
-                    );
-                    customerDropdown.input.reportValidity();
-                    customerDropdown.input.focus();
+                if (
+                    !ensureValidCustomerSelected(
+                        "Please select a customer first before adding services."
+                    )
+                ) {
                     return;
                 }
 
                 if (serviceDropdown && !serviceDropdown.hiddenInput.value) {
-                    e.preventDefault();
-                    serviceDropdown.input.setCustomValidity(
-                        "Please select a laundry service from the dropdown list."
-                    );
-                    serviceDropdown.input.reportValidity();
-                    serviceDropdown.input.focus();
+                    serviceDropdown.resolveExactMatch();
+                }
+
+                if (!draftService || !serviceDropdown || !serviceDropdown.hiddenInput.value) {
+                    if (serviceDropdown) {
+                        serviceDropdown.input.setCustomValidity(
+                            "Please select a laundry service before adding an item."
+                        );
+                        serviceDropdown.input.reportValidity();
+                        serviceDropdown.input.focus();
+                    }
                     return;
                 }
 
-                if (weightInput) {
-                    const qty = parseFloat(weightInput.value);
-                    if (Number.isNaN(qty) || qty <= 0 || qty > MAX_ORDER_QTY) {
-                        e.preventDefault();
-                        weightInput.setCustomValidity(
-                            `Enter a valid quantity greater than 0 (max ${MAX_ORDER_QTY}).`
-                        );
+                const wholeOnly = isWholeUnitType(draftService.type);
+                const { value: qty, error } = parseDraftQuantity(wholeOnly);
+                if (error || !qty) {
+                    if (weightInput) {
+                        weightInput.setCustomValidity(error || "Enter a valid quantity.");
                         weightInput.reportValidity();
                         weightInput.focus();
-                        return;
                     }
+                    return;
                 }
 
-                lockSubmitButton(placeOrderBtn, "Placing Order...");
+                const existingIndex = cartItems.findIndex(
+                    (it) => it.service_id === draftService.service_id
+                );
+
+                if (existingIndex !== -1) {
+                    const combined = roundCentavos(cartItems[existingIndex].quantity + qty);
+                    if (combined > MAX_ORDER_QTY) {
+                        if (weightInput) {
+                            weightInput.setCustomValidity(
+                                `Combined quantity cannot exceed ${MAX_ORDER_QTY}.`
+                            );
+                            weightInput.reportValidity();
+                            weightInput.focus();
+                        }
+                        return;
+                    }
+                    cartItems[existingIndex].quantity = combined;
+                } else {
+                    if (cartItems.length >= MAX_ITEMS_PER_ORDER) {
+                        if (serviceDropdown) {
+                            serviceDropdown.input.setCustomValidity(
+                                `Maximum of ${MAX_ITEMS_PER_ORDER} services per order reached.`
+                            );
+                            serviceDropdown.input.reportValidity();
+                        }
+                        return;
+                    }
+                    cartItems.push({ ...draftService, quantity: qty });
+                }
+
+                // Clear only Service & Quantity controls; keep Customer strictly locked
+                if (serviceDropdown) serviceDropdown.clearSelection();
+                if (weightInput) {
+                    weightInput.value = "";
+                    weightInput.setCustomValidity("");
+                }
+                resetDraftService();
+                renderCart(true);
+
+                if (serviceDropdown) serviceDropdown.input.focus();
+            });
+        }
+
+        if (cartListEl) {
+            cartListEl.addEventListener("click", (e) => {
+                const removeBtn = e.target.closest(".order-cart-remove");
+                if (!removeBtn) return;
+                const idx = parseInt(removeBtn.dataset.index, 10);
+                if (!Number.isNaN(idx) && idx >= 0 && idx < cartItems.length) {
+                    cartItems.splice(idx, 1);
+                    renderCart(false);
+                }
+            });
+        }
+
+        if (clearCartBtn) {
+            clearCartBtn.addEventListener("click", () => {
+                cartItems = [];
+                renderCart(false);
             });
         }
 
         // =====================================================================
-        // 4. PRE-SELECT SERVICE FROM URL (?service_id=...)
+        // 3. DUAL EXPRESS SUBMIT VALIDATION (Place Order vs. Place Order & Pay)
         // =====================================================================
-        const chosenService = new URLSearchParams(window.location.search).get("service_id");
-        if (chosenService && serviceDropdown) {
-            const targetItem = serviceDropdown.list.querySelector(
-                `.searchable-item[data-id="${CSS.escape(chosenService)}"]`
-            );
-            if (targetItem) targetItem.click();
+        const newOrderForm = $("newOrderForm");
+        const submitActionInput = $("orderSubmitAction");
+        const placeOrderBtn = $("placeOrderBtn");
+        const placeAndPayBtn = $("placeAndPayBtn");
+
+        let pendingSubmitAction = "place_order";
+
+        [placeOrderBtn, placeAndPayBtn].forEach((btn) => {
+            if (!btn) return;
+            btn.addEventListener("click", () => {
+                pendingSubmitAction = btn.dataset.submitAction || "place_order";
+            });
+        });
+
+        if (newOrderForm) {
+            newOrderForm.addEventListener("submit", (e) => {
+                if (
+                    !ensureValidCustomerSelected(
+                        "Please select a customer from the dropdown list."
+                    )
+                ) {
+                    e.preventDefault();
+                    return;
+                }
+
+                if (serviceDropdown && !serviceDropdown.hiddenInput.value) {
+                    serviceDropdown.resolveExactMatch();
+                }
+
+                const hasDraftService = Boolean(
+                    draftService && serviceDropdown && serviceDropdown.hiddenInput.value
+                );
+                const hasDraftQtyText = Boolean(weightInput && weightInput.value.trim());
+
+                if (!hasDraftService && hasDraftQtyText && cartItems.length === 0) {
+                    e.preventDefault();
+                    if (serviceDropdown) {
+                        serviceDropdown.input.setCustomValidity("Please select a laundry service.");
+                        serviceDropdown.input.reportValidity();
+                        serviceDropdown.input.focus();
+                    }
+                    return;
+                }
+
+                if (hasDraftService) {
+                    const { value: draftQty, error } = parseDraftQuantity(
+                        isWholeUnitType(draftService.type)
+                    );
+                    if (error || !draftQty) {
+                        e.preventDefault();
+                        if (weightInput) {
+                            weightInput.setCustomValidity(error || "Enter a valid quantity.");
+                            weightInput.reportValidity();
+                            weightInput.focus();
+                        }
+                        return;
+                    }
+
+                    const existingMatch = cartItems.find(
+                        (it) => it.service_id === draftService.service_id
+                    );
+                    if (
+                        existingMatch &&
+                        roundCentavos(existingMatch.quantity + draftQty) > MAX_ORDER_QTY
+                    ) {
+                        e.preventDefault();
+                        if (weightInput) {
+                            weightInput.setCustomValidity(
+                                `Combined quantity cannot exceed ${MAX_ORDER_QTY}.`
+                            );
+                            weightInput.reportValidity();
+                            weightInput.focus();
+                        }
+                        return;
+                    }
+                }
+
+                const finalItems = buildEffectiveItems();
+                if (finalItems.length === 0) {
+                    e.preventDefault();
+                    if (serviceDropdown) {
+                        serviceDropdown.input.setCustomValidity(
+                            "Please select at least one laundry service."
+                        );
+                        serviceDropdown.input.reportValidity();
+                        serviceDropdown.input.focus();
+                    }
+                    return;
+                }
+
+                if (orderItemsJsonInput) {
+                    const serialized = finalItems.map((it) => ({
+                        service_id: it.service_id,
+                        quantity: formatQuantity(it.quantity),
+                    }));
+                    orderItemsJsonInput.value = JSON.stringify(serialized);
+                }
+
+                const activeSubmitter = e.submitter || null;
+                const chosenAction =
+                    (activeSubmitter && activeSubmitter.dataset.submitAction) ||
+                    pendingSubmitAction ||
+                    "place_order";
+
+                if (submitActionInput) submitActionInput.value = chosenAction;
+
+                if (chosenAction === "place_and_pay") {
+                    lockSubmitButton(placeAndPayBtn, "Opening Payments...");
+                    lockSubmitButton(placeOrderBtn, null);
+                } else {
+                    lockSubmitButton(placeOrderBtn, "Placing Order...");
+                    lockSubmitButton(placeAndPayBtn, null);
+                }
+            });
         }
 
         // =====================================================================
-        // 5. PAGINATION-SAFE UPDATE STATUS MODAL (PAYMENT-GATED & NEXT-STEP SMART)
+        // 4. PRE-SELECT CUSTOMER / SERVICE FROM URL (?customer_id=...&service_id=...)
+        // =====================================================================
+        const urlParams = new URLSearchParams(window.location.search);
+        const chosenCustomer = urlParams.get("customer_id");
+        const chosenService = urlParams.get("service_id");
+        let didPreselect = false;
+
+        if (chosenCustomer && customerDropdown) {
+            const targetCustomer = customerDropdown.list.querySelector(
+                `.searchable-item[data-id="${CSS.escape(chosenCustomer)}"]`
+            );
+            if (targetCustomer) {
+                targetCustomer.click();
+                didPreselect = true;
+            }
+        }
+
+        if (chosenService && serviceDropdown) {
+            const targetService = serviceDropdown.list.querySelector(
+                `.searchable-item[data-id="${CSS.escape(chosenService)}"]`
+            );
+            if (targetService) {
+                targetService.click();
+                didPreselect = true;
+            }
+        }
+
+        if (didPreselect) {
+            if (chosenCustomer && !chosenService && serviceDropdown) {
+                serviceDropdown.input.focus();
+            } else if (chosenCustomer && chosenService && weightInput) {
+                weightInput.focus();
+            } else if (!chosenCustomer && chosenService && customerDropdown) {
+                customerDropdown.input.focus();
+            }
+
+            urlParams.delete("customer_id");
+            urlParams.delete("service_id");
+            const remainingQuery = urlParams.toString();
+            const cleanUrl = remainingQuery
+                ? `${window.location.pathname}?${remainingQuery}`
+                : window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+        }
+
+        // =====================================================================
+        // 5. PAGINATION-SAFE UPDATE STATUS MODAL
         // =====================================================================
         const orderTable = $("orderTable");
         const statusModal = $("updateStatusModal");
@@ -318,7 +835,6 @@
             const isSameAsCurrent = statusSelect.value === activeCurrentStatus;
             const selectedOpt = statusSelect.options[statusSelect.selectedIndex];
             const isDisabledChoice = Boolean(selectedOpt && selectedOpt.disabled);
-
             saveStatusBtn.disabled = isSameAsCurrent || isDisabledChoice;
         };
 
@@ -348,18 +864,12 @@
                         ? "Completed (Claimed by Customer)"
                         : "Completed (Requires Payment First)";
                 }
+                if (unpaidOrderHint) unpaidOrderHint.hidden = isPaid;
 
-                if (unpaidOrderHint) {
-                    unpaidOrderHint.hidden = isPaid;
-                }
-
-                // Default dropdown to the logical next step in the laundry lifecycle
                 if (statusSelect) {
-                    if (currentStatus === "pending") {
-                        statusSelect.value = "in process";
-                    } else if (currentStatus === "in process") {
-                        statusSelect.value = "ready";
-                    } else if (currentStatus === "ready") {
+                    if (currentStatus === "pending") statusSelect.value = "in process";
+                    else if (currentStatus === "in process") statusSelect.value = "ready";
+                    else if (currentStatus === "ready") {
                         statusSelect.value = isPaid ? "completed" : "ready";
                     } else {
                         statusSelect.value = "in process";
@@ -376,13 +886,8 @@
                 if (statusSelect) statusSelect.focus();
             });
 
-            if (statusSelect) {
-                statusSelect.addEventListener("change", syncSaveStatusState);
-            }
-
-            if (closeModalBtn) {
-                closeModalBtn.addEventListener("click", closeStatusModal);
-            }
+            if (statusSelect) statusSelect.addEventListener("change", syncSaveStatusState);
+            if (closeModalBtn) closeModalBtn.addEventListener("click", closeStatusModal);
 
             statusModal.addEventListener("click", (e) => {
                 if (e.target === statusModal) closeStatusModal();
@@ -403,9 +908,7 @@
         document.addEventListener("keydown", (e) => {
             if (e.key !== "Escape") return;
             closeOtherDropdowns(null);
-            if (statusModal && !statusModal.hidden) {
-                closeStatusModal();
-            }
+            if (statusModal && !statusModal.hidden) closeStatusModal();
         });
     });
 })();
