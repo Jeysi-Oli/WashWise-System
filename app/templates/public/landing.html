@@ -1,14 +1,29 @@
+{# Auth state is read once and reused across the template #}
+{% set is_logged_in = session.get('user_id') %}
 <!doctype html>
 <html lang="en">
 <head>
-    <!-- Basic page setup: text encoding and mobile-friendly sizing -->
+    <!-- Basic page setup: text encoding, mobile sizing, and browser theme color -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="theme-color" content="#2a9d8f">
+
+    <!-- Marks the page as JS-capable early, so scroll animations never hide content without JS -->
+    <script>document.documentElement.classList.add('js');</script>
 
     <!-- Page title and description shown in browser tabs and search results -->
     <title>WashWise | Easy Laundry Shop Management</title>
-    <meta name="description" content="WashWise helps laundry shop owners track orders, accept GCash and Maya payments, send text alerts to customers, and see daily sales in one simple system.">
+    <meta name="description" content="WashWise helps laundry shop owners track orders, accept Cash and GCash payments via Xendit, issue verified QR E-Receipts, send SMS alerts, and view live sales in one simple system.">
+
+    <!-- Link preview details used when the page is shared on social media -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WashWise">
+    <meta property="og:title" content="WashWise | Easy Laundry Shop Management">
+    <meta property="og:description" content="Track orders, accept GCash and cash, issue QR E-Receipts, and send SMS pickup alerts from one simple system.">
+    <meta property="og:image" content="{{ url_for('static', filename='images/logo.png', _external=True) }}">
+
+    <!-- Browser tab icon -->
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
 
     <!-- Fonts used on this page (Google Fonts) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,10 +34,35 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
 </head>
-<body class="ww-landing-3d">
+<body class="ww-landing-3d" id="top">
 
     <!-- Lets keyboard users jump straight past the menu to the main content -->
-    <a href="#hero" class="skip-link">Skip to main content</a>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <!-- ICON SET: each icon is defined once here and reused with <use href="#icon-name"> -->
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+        <symbol id="icon-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+        </symbol>
+        <symbol id="icon-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+        </symbol>
+        <symbol id="icon-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </symbol>
+        <symbol id="icon-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+        </symbol>
+        <symbol id="icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22 6 12 13 2 6"/>
+        </symbol>
+        <symbol id="icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </symbol>
+    </svg>
 
     <!-- BACKGROUND DECORATION: floating bubbles (decorative only) -->
     <div class="ambient-scene" aria-hidden="true">
@@ -36,14 +76,14 @@
         <nav class="glass-navbar" aria-label="Main menu">
 
             <!-- Logo and shop name -->
-            <a href="#hero" class="brand-identity">
+            <a href="#top" class="brand-identity" aria-label="WashWise home">
                 <div class="brand-logo-wrap">
-                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="WashWise logo">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" width="28" height="28">
                 </div>
                 <div>
                     <span class="brand-title">WashWise</span>
                     <!-- Shows a greeting if the user is signed in, otherwise a short tagline -->
-                    {% if session.get('user_id') %}
+                    {% if is_logged_in %}
                         <span class="brand-sub">Welcome, {{ session.get('first_name') }}!</span>
                     {% else %}
                         <span class="brand-sub">Laundry Management</span>
@@ -51,8 +91,8 @@
                 </div>
             </a>
 
-            <!-- Links that scroll to each section of this page -->
-            <div class="nav-menu">
+            <!-- Links that scroll to each section (collapses into a dropdown on small screens) -->
+            <div class="nav-menu" id="navMenu">
                 <a href="#hero">Home</a>
                 <a href="#features">Features</a>
                 <a href="#workflow">How It Works</a>
@@ -61,30 +101,37 @@
 
             <!-- Buttons change depending on whether the user is signed in -->
             <div class="nav-actions">
-                {% if session.get('user_id') %}
+                {% if is_logged_in %}
                     <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d">
                         <span>Go to Dashboard</span>
-                        <span class="arrow-circle" aria-hidden="true">&rarr;</span>
+                        <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
                     </a>
                 {% else %}
                     <a href="{{ url_for('auth.login') }}" class="btn-ghost-3d">Sign In</a>
                     <a href="{{ url_for('auth.register') }}" class="btn-hero-3d">
                         <span>Register</span>
-                        <span class="arrow-circle" aria-hidden="true">&rarr;</span>
+                        <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
                     </a>
                 {% endif %}
+
+                <!-- Opens and closes the menu on small screens (controlled by landing.js) -->
+                <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu" aria-label="Open menu">
+                    <span class="nav-toggle-bar"></span>
+                    <span class="nav-toggle-bar"></span>
+                    <span class="nav-toggle-bar"></span>
+                </button>
             </div>
         </nav>
     </header>
 
     <!-- MAIN PAGE CONTENT -->
     <div class="page-shell">
-        <main>
+        <main id="main-content" tabindex="-1">
 
             <!-- 1. HOME: first thing visitors see -->
             <section id="hero" class="hero-stage section-full">
 
-                <!-- Left side: headline, short description, and sign-up button -->
+                <!-- Left side: headline, short description, and action buttons -->
                 <div class="hero-copy">
                     <div class="hero-eyebrow">
                         <span class="dot"></span>
@@ -98,15 +145,20 @@
                     </h1>
 
                     <p class="hero-lead">
-                        Keep track of every order, accept GCash and Maya payments, and protect your shop with face login. Everything you need is in one simple system.
+                        Keep track of every order, accept automated GCash payments, issue verified QR E-Receipts, and protect your shop with face login. Everything you need is in one simple system.
                     </p>
 
-                    <!-- Sign-up button is hidden for users who are already signed in -->
+                    <!-- Main button changes depending on whether the user is signed in -->
                     <div class="hero-cta-wrap">
-                        {% if not session.get('user_id') %}
+                        {% if is_logged_in %}
+                            <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d-large">
+                                <span>Open My Dashboard</span>
+                                <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
+                            </a>
+                        {% else %}
                             <a href="{{ url_for('auth.register') }}" class="btn-hero-3d-large">
                                 <span>Get Started for Free</span>
-                                <span class="arrow-circle" aria-hidden="true">&rarr;</span>
+                                <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
                             </a>
                         {% endif %}
                     </div>
@@ -116,11 +168,11 @@
                 <div class="hero-portal-zone">
                     <div class="portal-ring-outer">
                         <div class="portal-ring-inner">
-                            <img src="{{ url_for('static', filename='images/hero-machines.avif') }}" alt="Modern commercial laundry machines">
+                            <img src="{{ url_for('static', filename='images/hero-machines.avif') }}" alt="Modern commercial laundry machines" width="390" height="390" fetchpriority="high" decoding="async">
                         </div>
 
                         <div class="float-chip chip-top">
-                            <div class="chip-icon" aria-hidden="true">ID</div>
+                            <div class="chip-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></div>
                             <div class="chip-meta">
                                 <strong>Face Login</strong>
                                 <span>Safe and Secure</span>
@@ -128,7 +180,7 @@
                         </div>
 
                         <div class="float-chip chip-bottom">
-                            <div class="chip-icon" aria-hidden="true">💬</div>
+                            <div class="chip-icon" aria-hidden="true"><svg class="icon"><use href="#icon-message"/></svg></div>
                             <div class="chip-meta">
                                 <strong>Automatic Text Alerts</strong>
                                 <span>Customers Know When It's Ready</span>
@@ -139,31 +191,42 @@
             </section>
 
             <!-- 2. FEATURES: what the system can do -->
-            <section id="features" class="section-full flex-center">
+            <section id="features" class="section-full flex-center" aria-labelledby="features-title">
                 <div class="features-wrapper">
+
+                    <div class="section-heading" data-reveal>
+                        <div class="hero-eyebrow">
+                            <span class="dot"></span>
+                            <span>Powerful Features</span>
+                        </div>
+                        <h2 class="section-title" id="features-title">
+                            Everything your <span class="serif-accent">counter needs.</span>
+                        </h2>
+                        <p class="section-lead">From the first order to the final receipt, WashWise keeps every step of your shop organized, accurate, and easy to follow.</p>
+                    </div>
 
                     <!-- Top row: three photo cards for the main features -->
                     <div class="showcase-grid">
-                        <article class="showcase-card">
-                            <img src="{{ url_for('static', filename='images/feature-pos.avif') }}" alt="Clean laundry baskets">
+                        <article class="showcase-card" data-reveal>
+                            <img src="{{ url_for('static', filename='images/feature-pos.avif') }}" alt="Clean laundry baskets" width="600" height="400" loading="lazy" decoding="async">
                             <div class="showcase-overlay">
                                 <span class="showcase-badge">01 / Billing</span>
                                 <h3>Automatic Billing</h3>
-                                <p>No more manual computing. Enter the weight and get the total price right away.</p>
+                                <p>No more manual computing. Add services with weight or quantity and get the exact total right away.</p>
                             </div>
                         </article>
 
-                        <article class="showcase-card">
-                            <img src="{{ url_for('static', filename='images/feature-pay.avif') }}" alt="Cashless payment terminal">
+                        <article class="showcase-card" data-reveal>
+                            <img src="{{ url_for('static', filename='images/feature-pay.avif') }}" alt="Cashless payment terminal" width="600" height="400" loading="lazy" decoding="async">
                             <div class="showcase-overlay">
                                 <span class="showcase-badge">02 / Payments</span>
-                                <h3>Cash &amp; E-Wallets</h3>
-                                <p>Accept cash, GCash, and Maya, and see every peso you receive.</p>
+                                <h3>Cash &amp; GCash</h3>
+                                <p>Accept counter cash or automated GCash via Xendit with instant QR E-Receipts.</p>
                             </div>
                         </article>
 
-                        <article class="showcase-card">
-                            <img src="{{ url_for('static', filename='images/feature-analytics.avif') }}" alt="Sales summary shown on a tablet">
+                        <article class="showcase-card" data-reveal>
+                            <img src="{{ url_for('static', filename='images/feature-analytics.avif') }}" alt="Sales summary shown on a tablet" width="600" height="400" loading="lazy" decoding="async">
                             <div class="showcase-overlay">
                                 <span class="showcase-badge">03 / Reports</span>
                                 <h3>Live Sales Summary</h3>
@@ -176,24 +239,24 @@
                     <div class="bento-trio">
 
                         <!-- Box 1: list of things the system can do -->
-                        <div class="bento-box">
+                        <div class="bento-box" data-reveal>
                             <div>
-                                <span class="section-tag">What You Can Do</span>
+                                <h3 class="section-tag">What You Can Do</h3>
                                 <ul class="capability-list">
-                                    <li><span class="cap-check" aria-hidden="true">&#10003;</span> Track Every Order</li>
-                                    <li><span class="cap-check" aria-hidden="true">&#10003;</span> See Sales as They Happen</li>
-                                    <li><span class="cap-check" aria-hidden="true">&#10003;</span> Prices Computed for You</li>
-                                    <li><span class="cap-check" aria-hidden="true">&#10003;</span> Separate Access for Staff</li>
-                                    <li><span class="cap-check" aria-hidden="true">&#10003;</span> Customer History List</li>
+                                    <li><span class="cap-check" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></span> Track Every Order</li>
+                                    <li><span class="cap-check" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></span> See Sales as They Happen</li>
+                                    <li><span class="cap-check" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></span> Prices Computed for You</li>
+                                    <li><span class="cap-check" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></span> Separate Access for Staff</li>
+                                    <li><span class="cap-check" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></span> Verified QR E-Receipts</li>
                                 </ul>
                             </div>
                             <p class="bento-foot">Say goodbye to paper logbooks that get lost. Keep everything safe in one place.</p>
                         </div>
 
                         <!-- Box 2: benefits for the shop owner -->
-                        <div class="bento-box">
+                        <div class="bento-box" data-reveal>
                             <div>
-                                <span class="section-tag">Why Shop Owners Love It</span>
+                                <h3 class="section-tag">Why Shop Owners Love It</h3>
                                 <div class="metric-grid-2x2">
                                     <div class="metric-tile">
                                         <strong>Secure</strong>
@@ -216,22 +279,22 @@
                             <p class="bento-foot">Helps you avoid lost income and know who handled every transaction.</p>
                         </div>
 
-                        <!-- Box 3: services the system works with -->
-                        <div class="bento-box">
+                        <!-- Box 3: services and tools the system works with -->
+                        <div class="bento-box" data-reveal>
                             <div>
-                                <span class="section-tag">Works With Your Tools</span>
+                                <h3 class="section-tag">Works With Your Tools</h3>
                                 <div class="tech-grid-6">
                                     <div class="tech-tile">
                                         <div class="tech-badge-icon" aria-hidden="true">₱</div>
                                         <span>GCash</span>
                                     </div>
                                     <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">M</div>
-                                        <span>Maya</span>
+                                        <div class="tech-badge-icon" aria-hidden="true">X</div>
+                                        <span>Xendit</span>
                                     </div>
                                     <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">PM</div>
-                                        <span>PayMongo</span>
+                                        <div class="tech-badge-icon" aria-hidden="true">QR</div>
+                                        <span>E-Receipt</span>
                                     </div>
                                     <div class="tech-tile">
                                         <div class="tech-badge-icon" aria-hidden="true">SMS</div>
@@ -239,7 +302,7 @@
                                     </div>
                                     <div class="tech-tile">
                                         <div class="tech-badge-icon" aria-hidden="true">G</div>
-                                        <span>Google</span>
+                                        <span>Google Sign-In</span>
                                     </div>
                                     <div class="tech-tile">
                                         <div class="tech-badge-icon" aria-hidden="true">AI</div>
@@ -247,7 +310,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <p class="bento-foot">Connects with trusted services for payments and text messages.</p>
+                            <p class="bento-foot">Connects with trusted services for GCash payments, receipts, and SMS alerts.</p>
                         </div>
                     </div>
 
@@ -255,56 +318,62 @@
             </section>
 
             <!-- 3. QUICK FACTS: three highlights between sections -->
-            <div class="metrics-ribbon">
+            <section class="metrics-ribbon" aria-label="Quick facts" data-reveal>
                 <div class="metric-stat">
-                    <h3>100%</h3>
-                    <span>Sales Tracked</span>
+                    <p class="metric-value">Every</p>
+                    <span>Sale Recorded</span>
                 </div>
                 <div class="metric-stat">
-                    <h3>&lt; 60s</h3>
-                    <span>Checkout Time</span>
+                    <p class="metric-value">Fast</p>
+                    <span>Counter Checkout</span>
                 </div>
                 <div class="metric-stat">
-                    <h3>Zero</h3>
+                    <p class="metric-value">Zero</p>
                     <span>Lost Tickets</span>
                 </div>
-            </div>
+            </section>
 
             <!-- 4. HOW IT WORKS: four steps at the counter -->
-            <section id="workflow" class="glass-section section-full flex-center">
+            <section id="workflow" class="glass-section section-full flex-center" aria-labelledby="workflow-title">
                 <div class="workflow-wrapper">
-                    <div class="section-bar">
-                        <span class="section-tag">4 Easy Steps at the Counter</span>
-                        <span class="section-subnote">Serve each customer quickly and smoothly</span>
+                    <div class="section-heading" data-reveal>
+                        <div class="hero-eyebrow">
+                            <span class="dot"></span>
+                            <span>4 Easy Steps at the Counter</span>
+                        </div>
+                        <h2 class="section-title" id="workflow-title">
+                            Serve every customer in <span class="serif-accent">four easy steps.</span>
+                        </h2>
+                        <p class="section-lead">Serve each customer quickly and smoothly, from the first greeting at the counter to the final pickup.</p>
                     </div>
 
-                    <div class="workflow-pipeline">
-                        <div class="workflow-step-card">
-                            <div class="step-num-pill">01</div>
-                            <h4>Add the Customer</h4>
-                            <p>Search for a returning customer by phone number, or quickly add a new one. Their order history is saved for next time.</p>
-                        </div>
-                        <div class="workflow-step-card">
-                            <div class="step-num-pill">02</div>
-                            <h4>Weigh &amp; Price</h4>
-                            <p>Pick the laundry service and enter the weight in kilos. The total is computed for you using your saved rates.</p>
-                        </div>
-                        <div class="workflow-step-card">
-                            <div class="step-num-pill">03</div>
-                            <h4>Get Paid</h4>
-                            <p>Accept cash or e-wallets (GCash/Maya) and record the reference number. Every payment is saved under the cashier who handled it.</p>
-                        </div>
-                        <div class="workflow-step-card">
-                            <div class="step-num-pill">04</div>
-                            <h4>Notify &amp; Release</h4>
-                            <p>Mark the order as "Completed." One click sends a text message to let the customer know their laundry is ready for pickup.</p>
-                        </div>
-                    </div>
+                    <ol class="workflow-pipeline">
+                        <li class="workflow-step-card" data-reveal>
+                            <div class="step-num-pill" aria-hidden="true">01</div>
+                            <h3>Add the Customer</h3>
+                            <p>Search for a returning customer by name or phone number, or quickly add a new one. Their order history is saved for next time.</p>
+                        </li>
+                        <li class="workflow-step-card" data-reveal>
+                            <div class="step-num-pill" aria-hidden="true">02</div>
+                            <h3>Weigh &amp; Price</h3>
+                            <p>Pick one or more laundry services and enter the weight or quantity. The total is computed automatically using your saved rates.</p>
+                        </li>
+                        <li class="workflow-step-card" data-reveal>
+                            <div class="step-num-pill" aria-hidden="true">03</div>
+                            <h3>Get Paid</h3>
+                            <p>Accept counter cash or automated GCash via Xendit. Every verified payment issues a QR E-Receipt logged under the cashier.</p>
+                        </li>
+                        <li class="workflow-step-card" data-reveal>
+                            <div class="step-num-pill" aria-hidden="true">04</div>
+                            <h3>Notify &amp; Release</h3>
+                            <p>Mark the order as "Ready" to send an automatic SMS pickup alert, then complete and release the laundry once claimed.</p>
+                        </li>
+                    </ol>
                 </div>
             </section>
 
             <!-- 5. ABOUT + CONTACT: closing message, contact details, and sign-up button -->
-            <section id="about" class="bottom-bento section-full">
+            <section id="about" class="bottom-bento section-full" aria-labelledby="about-title">
 
                 <!-- Left side: message and contact details -->
                 <div>
@@ -312,7 +381,7 @@
                         <span class="dot"></span>
                         <span>Helping Laundry Shops Everywhere</span>
                     </div>
-                    <h2>Ready to make your shop <span>run smoother?</span></h2>
+                    <h2 id="about-title">Ready to make your shop <span>run smoother?</span></h2>
                     <p class="about-desc">
                         Join shop owners who want fewer mistakes, safer records, and a business that is easy to grow. Try WashWise today.
                     </p>
@@ -320,46 +389,111 @@
                     <!-- Who to contact for help -->
                     <div class="developer-contact" id="contact">
                         <div class="contact-header">
-                            <h4>Questions or Need Help?</h4>
+                            <h3>Questions or Need Help?</h3>
                             <p>Contact the WashWise team for setup, support, or any questions.</p>
                         </div>
-                        <div class="contact-details">
+                        <address class="contact-details">
                             <div class="contact-item">
-                                <span class="contact-icon" aria-hidden="true">@</span>
-                                <p><strong>Email:</strong> admin@washwise.com</p>
+                                <span class="contact-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
+                                <p><strong>Email:</strong> <a href="mailto:admin@washwise.com">admin@washwise.com</a></p>
                             </div>
                             <div class="contact-item">
-                                <span class="contact-icon" aria-hidden="true">#</span>
-                                <p><strong>Phone:</strong> +63 912 345 6789</p>
+                                <span class="contact-icon" aria-hidden="true"><svg class="icon"><use href="#icon-phone"/></svg></span>
+                                <p><strong>Phone:</strong> <a href="tel:+639123456789">+63 912 345 6789</a></p>
                             </div>
-                        </div>
+                        </address>
                     </div>
                 </div>
 
                 <!-- Right side: buttons change depending on whether the user is signed in -->
                 <div class="bottom-cta-panel">
-                    {% if not session.get('user_id') %}
+                    {% if is_logged_in %}
+                        <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d">
+                            <span>Open My Dashboard</span>
+                            <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
+                        </a>
+                    {% else %}
                         <a href="{{ url_for('auth.register') }}" class="btn-hero-3d">
                             <span>Create Free Account</span>
-                            <span class="arrow-circle" aria-hidden="true">&rarr;</span>
+                            <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
                         </a>
                         <span class="login-text-link">
                             Already registered? <a href="{{ url_for('auth.login') }}">Sign in here</a>
                         </span>
-                    {% else %}
-                        <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d">
-                            <span>Open My Dashboard</span>
-                            <span class="arrow-circle" aria-hidden="true">&rarr;</span>
-                        </a>
                     {% endif %}
                 </div>
             </section>
         </main>
 
-        <!-- PAGE FOOTER -->
-        <footer class="minimal-footer">
-            <span>&copy; 2026 WashWise</span>
-            <span>Smart Laundry Management</span>
+        <!-- PAGE FOOTER: brand, section links, account links, and contact details -->
+        <footer class="site-footer">
+            <div class="footer-grid">
+
+                <!-- Brand and short description -->
+                <div class="footer-brand">
+                    <a href="#top" class="brand-identity" aria-label="WashWise home">
+                        <div class="brand-logo-wrap">
+                            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" width="28" height="28" loading="lazy">
+                        </div>
+                        <div>
+                            <span class="brand-title">WashWise</span>
+                            <span class="brand-sub">Laundry Management</span>
+                        </div>
+                    </a>
+                    <p class="footer-tagline">Track orders, accept GCash and cash, and keep every sale on record, all in one simple system.</p>
+                </div>
+
+                <!-- Links that scroll to each section -->
+                <nav class="footer-col" aria-label="Footer sections">
+                    <h2 class="footer-heading">Explore</h2>
+                    <ul class="footer-list">
+                        <li><a href="#hero">Home</a></li>
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#workflow">How It Works</a></li>
+                        <li><a href="#about">About</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Account links change depending on whether the user is signed in -->
+                <div class="footer-col">
+                    <h2 class="footer-heading">Account</h2>
+                    <ul class="footer-list">
+                        {% if is_logged_in %}
+                            <li><a href="{{ url_for('dashboard.index') }}">My Dashboard</a></li>
+                        {% else %}
+                            <li><a href="{{ url_for('auth.login') }}">Sign In</a></li>
+                            <li><a href="{{ url_for('auth.register') }}">Create Free Account</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- Contact details -->
+                <div class="footer-col">
+                    <h2 class="footer-heading">Contact</h2>
+                    <ul class="footer-list">
+                        <li>
+                            <a href="mailto:admin@washwise.com" class="footer-contact">
+                                <svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg>
+                                <span>admin@washwise.com</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="tel:+639123456789" class="footer-contact">
+                                <svg class="icon" aria-hidden="true"><use href="#icon-phone"/></svg>
+                                <span>+63 912 345 6789</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 WashWise. All rights reserved.</span>
+                <a href="#top" class="footer-link">
+                    <span>Back to top</span>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"/></svg>
+                </a>
+            </div>
         </footer>
     </div>
 
