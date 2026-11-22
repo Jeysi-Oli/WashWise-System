@@ -19,7 +19,7 @@
                 {% endif %}
             </h2>
 
-            <form action="{{ url_for('dashboard.toggle_registration') }}" method="POST" class="no-margin-form js-once-form">
+            <form action="{{ url_for('settings.toggle_registration') }}" method="POST" class="no-margin-form js-once-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                 <button type="submit" class="btn-small {{ 'btn-danger-soft' if registration_open else 'btn-primary' }}">
                     {{ 'Close Sign Up' if registration_open else 'Open Sign Up' }}
@@ -60,7 +60,7 @@
                                 <button
                                     type="button"
                                     class="btn-small"
-                                    data-view-id-url="{{ url_for('dashboard.view_user_id', user_id=user.user_id) }}"
+                                    data-view-id-url="{{ url_for('settings.view_user_id', user_id=user.user_id) }}"
                                     data-user-name="{{ user.first_name }} {{ user.last_name }}"
                                     data-user-role="{{ user.role }}"
                                 >
@@ -69,7 +69,7 @@
                                 {% endif %}
 
                                 <form
-                                    action="{{ url_for('dashboard.approve_user', user_id=user.user_id) }}"
+                                    action="{{ url_for('settings.approve_user', user_id=user.user_id) }}"
                                     method="POST"
                                     class="js-once-form"
                                 >
@@ -78,7 +78,7 @@
                                 </form>
 
                                 <form
-                                    action="{{ url_for('dashboard.reject_user', user_id=user.user_id) }}"
+                                    action="{{ url_for('settings.reject_user', user_id=user.user_id) }}"
                                     method="POST"
                                     id="declineForm-{{ user.user_id }}"
                                 >
@@ -117,7 +117,7 @@
             When an order is marked as <strong>READY</strong>, WashWise automatically sends a single text message containing your custom greeting below together with the customer's itemized <strong>E-Receipt</strong>.
         </p>
 
-        <form action="{{ url_for('dashboard.update_sms_template') }}" method="POST" class="js-once-form">
+        <form action="{{ url_for('settings.update_sms_template') }}" method="POST" class="js-once-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
             <div class="field">
@@ -148,7 +148,7 @@
                     BM's Laundry Shop E-Receipt<br>
                     Hi Maria! <span id="smsPreviewGreeting">{{ sms_template }}</span><br>
                     Order: ORD-20261114-101<br>
-                    Service: Wash and Dry (5 kg)<br>
+                    Items: Wash and Dry (5 kg)<br>
                     Total: PHP 300.00 (PAID via GCASH)
                 </span>
             </div>
@@ -160,6 +160,128 @@
     </section>
 
 </div>
+
+<!-- Middle Panel: Shop GCash QR Code Management (Synced Directly with /payments) -->
+<section class="panel">
+    <header class="panel-head">
+        <h2 class="panel-title">
+            Shop GCash QR Code
+            {% if gcash_qr_url %}
+                <span class="status status-completed">Configured</span>
+            {% else %}
+                <span class="status status-pending">Not Set</span>
+            {% endif %}
+        </h2>
+        <span class="count-chip">Counter Checkout</span>
+    </header>
+
+    <p class="settings-desc">
+        Upload BM's Laundry Shop's official <strong>GCash / QR Ph</strong> image below. Staff will see this QR code automatically on the <strong>Payments</strong> page whenever a customer chooses GCash. Uploaded images are automatically verified and stripped of EXIF metadata.
+    </p>
+
+    <div class="form-grid">
+
+        <!-- Left Column: Active Shop GCash QR Preview & Remove Control -->
+        <div class="col-6">
+            <h3 class="settings-subhead">Active Counter QR</h3>
+
+            <div class="gcash-qr-panel">
+                <div class="gcash-qr-info">
+                    <strong>{{ 'Active Shop GCash QR' if gcash_qr_url else 'No GCash QR Uploaded Yet' }}</strong>
+                    {% if gcash_qr_url %}
+                    <span>Live on the Payments page. Click the preview thumbnail to inspect it at full scanning size.</span>
+                    {% else %}
+                    <span>Upload a clear PNG, JPG, or WEBP screenshot of your official shop GCash QR code on the right.</span>
+                    {% endif %}
+                </div>
+
+                {% if gcash_qr_url %}
+                <button
+                    type="button"
+                    class="gcash-qr-trigger"
+                    id="settingsGcashQrBtn"
+                    data-qr-src="{{ gcash_qr_url }}"
+                    title="Click to enlarge active Shop GCash QR"
+                >
+                    <img
+                        src="{{ gcash_qr_url }}"
+                        alt="BM's Laundry Shop Active GCash QR Code"
+                        class="gcash-qr-thumb"
+                    />
+                    <span>Click to Enlarge</span>
+                </button>
+                {% endif %}
+            </div>
+
+            {% if gcash_qr_url %}
+            <form
+                action="{{ url_for('settings.remove_gcash_qr') }}"
+                method="POST"
+                id="removeGcashQrForm"
+                class="form-actions"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="button" class="btn-danger-soft btn-small" id="openRemoveQrModalBtn">
+                    Remove QR Code
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Upload / Replace Form with Instant Local Preview -->
+        <div class="col-6">
+            <h3 class="settings-subhead">{{ 'Replace GCash QR' if gcash_qr_url else 'Upload GCash QR' }}</h3>
+
+            <form
+                action="{{ url_for('settings.upload_gcash_qr') }}"
+                method="POST"
+                enctype="multipart/form-data"
+                id="gcashQrUploadForm"
+                class="js-once-form"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                <div class="field">
+                    <label for="gcash_qr_image">
+                        Select QR Image
+                        <span class="label-optional">PNG, JPG, WEBP &bull; Max {{ max_qr_mb|default(5) }} MB</span>
+                    </label>
+                    <input
+                        type="file"
+                        name="gcash_qr_image"
+                        id="gcash_qr_image"
+                        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                        data-max-mb="{{ max_qr_mb|default(5) }}"
+                        required
+                    />
+                </div>
+
+                <p class="modal-text-sm id-preview-error" id="qrUploadError" hidden></p>
+
+                <!-- Instant Local File Preview Before Uploading -->
+                <div class="gcash-qr-panel" id="qrUploadPreviewBox" hidden>
+                    <div class="gcash-qr-info">
+                        <strong>Ready to Upload</strong>
+                        <span id="qrUploadPreviewMeta">&mdash;</span>
+                    </div>
+                    <img
+                        id="qrUploadPreviewImg"
+                        src=""
+                        alt="Selected GCash QR preview"
+                        class="gcash-qr-thumb"
+                    />
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="uploadGcashQrBtn">
+                        {{ 'Replace GCash QR' if gcash_qr_url else 'Upload GCash QR' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</section>
 
 <!-- Bottom Panel: Active Team Directory -->
 <section class="panel">
@@ -192,7 +314,7 @@
                         <button
                             type="button"
                             class="btn-small"
-                            data-view-id-url="{{ url_for('dashboard.view_user_id', user_id=u.user_id) }}"
+                            data-view-id-url="{{ url_for('settings.view_user_id', user_id=u.user_id) }}"
                             data-user-name="{{ u.first_name }} {{ u.last_name }}"
                             data-user-role="{{ u.role }}"
                         >
@@ -260,6 +382,44 @@
         <footer class="modal-footer">
             <button type="button" class="btn-cancel" id="cancelDeclineBtn">Cancel</button>
             <button type="button" class="btn-danger-soft" id="confirmDeclineBtn">Yes, Decline</button>
+        </footer>
+    </div>
+</div>
+
+<!-- Enlarged Shop GCash QR Preview Modal -->
+<div class="confirm-overlay qr-zoom-overlay" id="settingsQrZoomModal" hidden>
+    <div class="modal-box qr-zoom-box" role="dialog" aria-modal="true" aria-labelledby="settingsQrZoomTitle">
+        <header class="modal-header">
+            <h2 id="settingsQrZoomTitle">Shop GCash QR Code</h2>
+        </header>
+        <div class="modal-body">
+            <div class="qr-zoom-stage">
+                <img id="settingsQrZoomImg" class="qr-zoom-img" src="" alt="Enlarged Shop GCash QR Code" />
+                <p class="qr-zoom-caption">BM's Laundry Shop &mdash; Active Counter GCash QR</p>
+            </div>
+        </div>
+        <footer class="modal-footer">
+            <button type="button" class="btn-primary btn-block" id="closeSettingsQrZoomBtn">Close</button>
+        </footer>
+    </div>
+</div>
+
+<!-- Glassmorphism Remove Shop GCash QR Confirmation Modal -->
+<div class="confirm-overlay" id="removeGcashQrModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="removeQrModalTitle">
+        <header class="modal-header">
+            <h2 id="removeQrModalTitle">Remove Shop GCash QR</h2>
+        </header>
+        <div class="modal-body modal-body-centered">
+            <p class="modal-text">Are you sure you want to remove the active Shop GCash QR code?</p>
+            <p class="confirm-detail">BM's Laundry Shop GCash QR</p>
+            <p class="modal-text-sm">
+                Staff will no longer see the scannable QR preview on the Payments page until you upload a new one.
+            </p>
+        </div>
+        <footer class="modal-footer">
+            <button type="button" class="btn-cancel" id="cancelRemoveQrBtn">Cancel</button>
+            <button type="button" class="btn-danger-soft" id="confirmRemoveQrBtn">Yes, Remove</button>
         </footer>
     </div>
 </div>
