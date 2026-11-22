@@ -56,6 +56,9 @@
         <symbol id="icon-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
         </symbol>
+        <symbol id="icon-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+        </symbol>
         <symbol id="icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22 6 12 13 2 6"/>
         </symbol>
@@ -129,61 +132,63 @@
         <main id="main-content" tabindex="-1">
 
             <!-- 1. HOME: first thing visitors see -->
-            <section id="hero" class="hero-stage section-full">
+            <section id="hero" class="hero-frame" aria-label="Home">
+                <div class="hero-stage">
 
-                <!-- Left side: headline, short description, and action buttons -->
-                <div class="hero-copy">
-                    <div class="hero-eyebrow">
-                        <span class="dot"></span>
-                        <span>The Easy Way to Manage Your Laundry Shop</span>
-                    </div>
-
-                    <h1 class="hero-headline">
-                        RUN YOUR LAUNDRY
-                        <br>BUSINESS WITH
-                        <span class="serif-accent">Clarity &amp; Control.</span>
-                    </h1>
-
-                    <p class="hero-lead">
-                        Keep track of every order, accept automated GCash payments, issue verified QR E-Receipts, and protect your shop with face login. Everything you need is in one simple system.
-                    </p>
-
-                    <!-- Main button changes depending on whether the user is signed in -->
-                    <div class="hero-cta-wrap">
-                        {% if is_logged_in %}
-                            <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d-large">
-                                <span>Open My Dashboard</span>
-                                <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
-                            </a>
-                        {% else %}
-                            <a href="{{ url_for('auth.register') }}" class="btn-hero-3d-large">
-                                <span>Get Started for Free</span>
-                                <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
-                            </a>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Right side: round photo with two floating highlight cards -->
-                <div class="hero-portal-zone">
-                    <div class="portal-ring-outer">
-                        <div class="portal-ring-inner">
-                            <img src="{{ url_for('static', filename='images/hero-machines.avif') }}" alt="Modern commercial laundry machines" width="390" height="390" fetchpriority="high" decoding="async">
+                    <!-- Left side: headline, short description, and action buttons -->
+                    <div class="hero-copy">
+                        <div class="hero-eyebrow">
+                            <span class="dot"></span>
+                            <span>The Easy Way to Manage Your Laundry Shop</span>
                         </div>
 
-                        <div class="float-chip chip-top">
-                            <div class="chip-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></div>
-                            <div class="chip-meta">
-                                <strong>Face Login</strong>
-                                <span>Safe and Secure</span>
+                        <h1 class="hero-headline">
+                            RUN YOUR LAUNDRY
+                            <br>BUSINESS WITH
+                            <span class="serif-accent">Clarity &amp; Control.</span>
+                        </h1>
+
+                        <p class="hero-lead">
+                            Keep track of every order, accept automated GCash payments, issue verified QR E-Receipts, and protect your shop with face login. Everything you need is in one simple system.
+                        </p>
+
+                        <!-- Main button changes depending on whether the user is signed in -->
+                        <div class="hero-cta-wrap">
+                            {% if is_logged_in %}
+                                <a href="{{ url_for('dashboard.index') }}" class="btn-hero-3d-large">
+                                    <span>Open My Dashboard</span>
+                                    <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('auth.register') }}" class="btn-hero-3d-large">
+                                    <span>Get Started for Free</span>
+                                    <span class="arrow-circle" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-right"/></svg></span>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Right side: round photo with two floating highlight cards -->
+                    <div class="hero-portal-zone">
+                        <div class="portal-ring-outer">
+                            <div class="portal-ring-inner">
+                                <img src="{{ url_for('static', filename='images/hero-machines.avif') }}" alt="Modern commercial laundry machines" width="390" height="390" fetchpriority="high" decoding="async">
                             </div>
-                        </div>
 
-                        <div class="float-chip chip-bottom">
-                            <div class="chip-icon" aria-hidden="true"><svg class="icon"><use href="#icon-message"/></svg></div>
-                            <div class="chip-meta">
-                                <strong>Automatic Text Alerts</strong>
-                                <span>Customers Know When It's Ready</span>
+                            <div class="float-chip chip-top">
+                                <div class="chip-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></div>
+                                <div class="chip-meta">
+                                    <strong>Face Login</strong>
+                                    <span>Safe and Secure</span>
+                                </div>
+                            </div>
+
+                            <div class="float-chip chip-bottom">
+                                <div class="chip-icon" aria-hidden="true"><svg class="icon"><use href="#icon-message"/></svg></div>
+                                <div class="chip-meta">
+                                    <strong>Automatic Text Alerts</strong>
+                                    <span>Customers Know When It's Ready</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -191,10 +196,11 @@
             </section>
 
             <!-- 2. FEATURES: what the system can do -->
-            <section id="features" class="section-full flex-center" aria-labelledby="features-title">
+            <section id="features" class="section-full" aria-labelledby="features-title">
                 <div class="features-wrapper">
 
-                    <div class="section-heading" data-reveal>
+                    <!-- No fade-in on this heading, so it is always visible below the Home card -->
+                    <div class="section-heading">
                         <div class="hero-eyebrow">
                             <span class="dot"></span>
                             <span>Powerful Features</span>
@@ -422,6 +428,31 @@
                         </span>
                     {% endif %}
                 </div>
+
+                <!-- Three quick highlights along the bottom of the card -->
+                <ul class="about-points">
+                    <li class="about-point">
+                        <span class="about-point-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></span>
+                        <div>
+                            <strong>Secure Face Login</strong>
+                            <p>Protect every account with a quick face scan.</p>
+                        </div>
+                    </li>
+                    <li class="about-point">
+                        <span class="about-point-icon" aria-hidden="true"><svg class="icon"><use href="#icon-card"/></svg></span>
+                        <div>
+                            <strong>Cash &amp; GCash Payments</strong>
+                            <p>Accept both at the counter and keep every payment on record.</p>
+                        </div>
+                    </li>
+                    <li class="about-point">
+                        <span class="about-point-icon" aria-hidden="true"><svg class="icon"><use href="#icon-message"/></svg></span>
+                        <div>
+                            <strong>SMS Pickup Alerts</strong>
+                            <p>Customers are texted the moment their laundry is ready.</p>
+                        </div>
+                    </li>
+                </ul>
             </section>
         </main>
 

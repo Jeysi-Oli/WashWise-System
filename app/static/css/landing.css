@@ -27,11 +27,13 @@
         inset 0 -1px 0 0 rgba(42, 157, 143, 0.15);
 }
 
-/* Menu bar sizing: the gap above the bar equals the gap below it, up to the sections */
+/* Menu bar and page spacing (change these to fine-tune the layout) */
 :root {
-    --ww-header-gap: 18px;
-    --ww-navbar-h: 64px;
-    --ww-top-offset: calc(var(--ww-header-gap) * 2 + var(--ww-navbar-h));
+    --ww-header-gap: 16px; /* Space between the browser edge and the menu bar (same as the dashboard) */
+    --ww-navbar-h: 68px;   /* Height of the menu bar (same as the dashboard) */
+    --ww-page-gap: 20px;   /* Space between the menu bar and the sections */
+    --ww-top-offset: calc(var(--ww-header-gap) + var(--ww-navbar-h) + var(--ww-page-gap));
+    --ww-section-gap: clamp(40px, 7vh, 80px); /* Breathing room between sections */
 }
 
 /* Sticky-nav offset for in-page anchor links (Home / Features / etc.) */
@@ -168,11 +170,11 @@ body.ww-landing-3d *::after {
     padding: 0 22px;
 }
 
-/* Each section fills the screen below the menu bar, so the next one never peeks in */
+/* Sections fill the screen below the menu bar and are separated by a consistent gap */
 .section-full {
     min-height: calc(100vh - var(--ww-top-offset) - 20px);
     min-height: calc(100svh - var(--ww-top-offset) - 20px);
-    margin-bottom: 48px;
+    margin-bottom: var(--ww-section-gap);
 }
 
 .flex-center {
@@ -362,6 +364,7 @@ body.ww-landing-3d *::after {
 
 /* --BUTTONS-- */
 .btn-ghost-3d {
+    white-space: nowrap;
     text-decoration: none;
     color: var(--ww-primary-dark);
     font-size: 12.5px;
@@ -439,8 +442,14 @@ body.ww-landing-3d *::after {
 }
 
 /* --HERO SECTION-- */
+/* Home is only as tall as its card, so the Features heading shows right below it.
+   Sizes scale with the screen height (vh) so the whole heading fits on short screens too. */
+.hero-frame {
+    margin-bottom: clamp(20px, 3.5vh, 36px);
+}
+
 .hero-stage {
-    padding: 56px 52px;
+    padding: clamp(28px, 4.4vh, 44px) 48px;
     border-radius: 36px;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.38) 100%);
     backdrop-filter: blur(20px) saturate(180%);
@@ -450,7 +459,7 @@ body.ww-landing-3d *::after {
     display: grid;
     grid-template-columns: 1.08fr 0.92fr;
     align-items: center;
-    gap: 44px;
+    gap: 36px;
 }
 
 .hero-copy,
@@ -485,11 +494,16 @@ body.ww-landing-3d *::after {
 }
 
 .hero-headline {
-    font-size: clamp(34px, 4.4vw, 56px);
+    font-size: clamp(32px, min(4vw, 5.8vh), 48px);
     font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -1.4px;
-    margin-bottom: 20px;
+    line-height: 1.1;
+    letter-spacing: -1.2px;
+    margin-bottom: clamp(12px, 2.2vh, 18px);
+}
+
+/* Keeps "Clarity & Control." together on its own line instead of leaving one word alone */
+.hero-headline .serif-accent {
+    display: block;
 }
 
 .hero-headline .serif-accent,
@@ -507,8 +521,12 @@ body.ww-landing-3d *::after {
     font-size: 16px;
     line-height: 1.65;
     color: var(--ww-muted);
-    max-width: 470px;
-    margin-bottom: 32px;
+    max-width: 520px;
+    margin-bottom: clamp(18px, 3.4vh, 28px);
+}
+
+.hero-copy .hero-eyebrow {
+    margin-bottom: clamp(14px, 2.4vh, 22px);
 }
 
 .hero-cta-wrap {
@@ -528,10 +546,10 @@ body.ww-landing-3d *::after {
 /* Round photo frame */
 .portal-ring-outer {
     position: relative;
-    width: min(390px, 100%);
+    width: min(330px, 100%);
     aspect-ratio: 1 / 1;
     border-radius: 50%;
-    padding: 18px;
+    padding: 16px;
     background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(184, 224, 216, 0.35));
     box-shadow: 0 30px 60px rgba(16, 68, 62, 0.22), inset 0 4px 12px rgba(255, 255, 255, 1), inset 0 -8px 20px rgba(42, 157, 143, 0.25);
 }
@@ -574,14 +592,15 @@ body.ww-landing-3d *::after {
     animation: orbFloat 6s ease-in-out infinite;
 }
 
+/* Pushed slightly outward so they cover less of the photo */
 .chip-top {
-    top: 14px;
-    left: -18px;
+    top: 10px;
+    left: -30px;
 }
 
 .chip-bottom {
-    bottom: 18px;
-    right: -12px;
+    bottom: 6px;
+    right: -30px;
     animation-delay: -3s;
 }
 
@@ -893,7 +912,7 @@ body.ww-landing-3d *::after {
     border-radius: 24px;
     border: 1px solid var(--ww-glass-border);
     box-shadow: var(--ww-shadow-3d);
-    margin-bottom: 48px;
+    margin-bottom: var(--ww-section-gap);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
 }
@@ -984,10 +1003,12 @@ body.ww-landing-3d *::after {
 
 /* --ABOUT + CONTACT + CTA-- */
 .bottom-bento {
-    padding: 56px;
+    padding: clamp(40px, 6vh, 72px) 56px;
     border-radius: 32px;
-    min-height: auto; /* About is sized by its content, so it has no empty space */
-    margin-bottom: 24px;
+    /* Fills the screen so the footer stays out of view while on About */
+    min-height: calc(100vh - var(--ww-top-offset) - 16px);
+    min-height: calc(100svh - var(--ww-top-offset) - 16px);
+    margin-bottom: 32px;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(214, 239, 233, 0.65) 100%);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -995,6 +1016,7 @@ body.ww-landing-3d *::after {
     box-shadow: var(--ww-shadow-3d);
     display: grid;
     grid-template-columns: 1.2fr 0.8fr;
+    grid-template-rows: 1fr auto; /* Message centered above; highlights pinned at the bottom */
     align-items: center;
     gap: 36px;
 }
@@ -1004,7 +1026,8 @@ body.ww-landing-3d *::after {
 }
 
 .bottom-bento h2 {
-    font-size: clamp(26px, 3vw, 32px);
+    /* Grows with the screen height so tall monitors do not look empty */
+    font-size: clamp(28px, min(4vw, 5.6vh), 54px);
     font-weight: 800;
     letter-spacing: -0.8px;
     line-height: 1.2;
@@ -1018,15 +1041,68 @@ body.ww-landing-3d *::after {
 }
 
 .about-desc {
-    font-size: 16px;
+    font-size: clamp(16px, 2vh, 19px);
     color: var(--ww-muted);
     line-height: 1.6;
-    max-width: 520px;
+    max-width: 540px;
+}
+
+/* Slightly larger call-to-action button inside the About card */
+.bottom-bento .btn-hero-3d {
+    padding: 15px 28px;
+    font-size: 13px;
+    letter-spacing: 1px;
+}
+
+/* Three highlights along the bottom of the About card */
+.about-points {
+    grid-column: 1 / -1;
+    list-style: none;
+    margin: 0;
+    padding: clamp(28px, 4vh, 44px) 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    border-top: 1px solid var(--ww-line);
+}
+
+.about-point {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    text-align: left;
+}
+
+.about-point-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--ww-primary), var(--ww-primary-dark));
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 6px 14px rgba(42, 157, 143, 0.3);
+}
+
+.about-point strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.about-point p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ww-muted);
 }
 
 .developer-contact {
-    margin-top: 32px;
-    padding: 24px 32px;
+    margin-top: clamp(28px, 4vh, 44px);
+    padding: clamp(22px, 3vh, 32px) 32px;
     border-radius: 20px;
     background: rgba(255, 255, 255, 0.7);
     border: 1px solid rgba(42, 157, 143, 0.25);
@@ -1263,6 +1339,16 @@ body.ww-landing-3d *::after {
         text-align: center;
     }
 
+    .bottom-bento {
+        grid-template-rows: none;
+        align-content: center;
+    }
+
+    .about-points {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
     .hero-lead,
     .about-desc {
         margin-left: auto;
@@ -1270,7 +1356,7 @@ body.ww-landing-3d *::after {
     }
 
     .hero-lead {
-        margin-bottom: 32px;
+        margin-bottom: 28px;
     }
 
     .hero-cta-wrap {
@@ -1294,7 +1380,7 @@ body.ww-landing-3d *::after {
     }
 
     .portal-ring-outer {
-        width: min(330px, 100%);
+        width: min(300px, 100%);
         margin: 0 auto;
     }
 
@@ -1380,10 +1466,11 @@ body.ww-landing-3d *::after {
 
 /* --RESPONSIVE: PHONE (up to 600px)-- */
 @media (max-width: 600px) {
-    /* Smaller menu bar on phones; the top and bottom gaps stay equal */
+    /* Smaller menu bar on phones */
     :root {
-        --ww-header-gap: 12px;
-        --ww-navbar-h: 58px;
+        --ww-header-gap: 10px;
+        --ww-navbar-h: 60px;
+        --ww-page-gap: 14px;
     }
 
     .landing-header {
@@ -1401,7 +1488,7 @@ body.ww-landing-3d *::after {
     }
 
     .hero-stage {
-        padding: 36px 22px;
+        padding: 32px 22px;
         border-radius: 28px;
     }
 
@@ -1477,6 +1564,29 @@ body.ww-landing-3d *::after {
 
     .nav-actions {
         gap: 6px;
+    }
+
+    /* Tighter menu bar so the logo, buttons, and hamburger all fit on small phones */
+    .brand-identity {
+        gap: 8px;
+    }
+
+    .brand-logo-wrap {
+        width: 34px;
+        height: 34px;
+    }
+
+    .brand-title {
+        font-size: 16px;
+    }
+
+    .btn-hero-3d {
+        padding: 9px 14px;
+    }
+
+    .nav-toggle {
+        width: 38px;
+        height: 38px;
     }
 }
 
