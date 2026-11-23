@@ -8,9 +8,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#2a9d8f">
 
-    <!-- Marks the page as JS-capable early, so scroll animations never hide content without JS -->
-    <script>document.documentElement.classList.add('js');</script>
-
     <!-- Page title and description shown in browser tabs and search results -->
     <title>WashWise | Easy Laundry Shop Management</title>
     <meta name="description" content="WashWise helps laundry shop owners track orders, accept Cash and GCash payments via Xendit, issue verified QR E-Receipts, send SMS alerts, and view live sales in one simple system.">
@@ -58,6 +55,21 @@
         </symbol>
         <symbol id="icon-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+        </symbol>
+        <symbol id="icon-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3"/><path d="M21 9h-5a2 2 0 0 0 0 4h5z"/>
+        </symbol>
+        <symbol id="icon-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17 20h4v-3"/>
+        </symbol>
+        <symbol id="icon-login" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+        </symbol>
+        <symbol id="icon-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 10v1M15 10v1M9.5 15a3.5 3.5 0 0 0 5 0"/>
+        </symbol>
+        <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
         </symbol>
         <symbol id="icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22 6 12 13 2 6"/>
@@ -289,60 +301,60 @@
                         <div class="bento-box" data-reveal>
                             <div>
                                 <h3 class="section-tag">Works With Your Tools</h3>
-                                <div class="tech-grid-6">
-                                    <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">₱</div>
-                                        <span>GCash</span>
-                                    </div>
-                                    <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">X</div>
-                                        <span>Xendit</span>
-                                    </div>
-                                    <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">QR</div>
-                                        <span>E-Receipt</span>
-                                    </div>
-                                    <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">SMS</div>
-                                        <span>Text Alerts</span>
-                                    </div>
-                                    <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">G</div>
-                                        <span>Google Sign-In</span>
-                                    </div>
-                                    <div class="tech-tile">
-                                        <div class="tech-badge-icon" aria-hidden="true">AI</div>
-                                        <span>Face Scan</span>
-                                    </div>
-                                </div>
+                                <ul class="tech-grid-6">
+                                    <li class="tech-tile">
+                                        <span class="tech-badge-icon" aria-hidden="true"><svg class="icon"><use href="#icon-wallet"/></svg></span>
+                                        <span class="tech-name">GCash</span>
+                                    </li>
+                                    <li class="tech-tile">
+                                        <span class="tech-badge-icon" aria-hidden="true"><svg class="icon"><use href="#icon-card"/></svg></span>
+                                        <span class="tech-name">Xendit</span>
+                                    </li>
+                                    <li class="tech-tile">
+                                        <span class="tech-badge-icon" aria-hidden="true"><svg class="icon"><use href="#icon-qr"/></svg></span>
+                                        <span class="tech-name">E-Receipt</span>
+                                    </li>
+                                    <li class="tech-tile">
+                                        <span class="tech-badge-icon" aria-hidden="true"><svg class="icon"><use href="#icon-message"/></svg></span>
+                                        <span class="tech-name">Text Alerts</span>
+                                    </li>
+                                    <li class="tech-tile">
+                                        <span class="tech-badge-icon" aria-hidden="true"><svg class="icon"><use href="#icon-login"/></svg></span>
+                                        <span class="tech-name">Google</span>
+                                    </li>
+                                    <li class="tech-tile">
+                                        <span class="tech-badge-icon" aria-hidden="true"><svg class="icon"><use href="#icon-scan"/></svg></span>
+                                        <span class="tech-name">Face Scan</span>
+                                    </li>
+                                </ul>
                             </div>
                             <p class="bento-foot">Connects with trusted services for GCash payments, receipts, and SMS alerts.</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick facts: closing strip of the Features section -->
+                    <div class="metrics-ribbon" role="group" aria-label="Quick facts" data-reveal>
+                        <div class="metric-stat">
+                            <p class="metric-value">Every</p>
+                            <span>Sale Recorded</span>
+                        </div>
+                        <div class="metric-stat">
+                            <p class="metric-value">Fast</p>
+                            <span>Counter Checkout</span>
+                        </div>
+                        <div class="metric-stat">
+                            <p class="metric-value">Zero</p>
+                            <span>Lost Tickets</span>
                         </div>
                     </div>
 
                 </div>
             </section>
 
-            <!-- 3. QUICK FACTS: three highlights between sections -->
-            <section class="metrics-ribbon" aria-label="Quick facts" data-reveal>
-                <div class="metric-stat">
-                    <p class="metric-value">Every</p>
-                    <span>Sale Recorded</span>
-                </div>
-                <div class="metric-stat">
-                    <p class="metric-value">Fast</p>
-                    <span>Counter Checkout</span>
-                </div>
-                <div class="metric-stat">
-                    <p class="metric-value">Zero</p>
-                    <span>Lost Tickets</span>
-                </div>
-            </section>
-
-            <!-- 4. HOW IT WORKS: four steps at the counter -->
-            <section id="workflow" class="glass-section section-full flex-center" aria-labelledby="workflow-title">
+            <!-- 3. HOW IT WORKS: four steps at the counter (cards are interactive, see landing.js) -->
+            <section id="workflow" class="glass-section" aria-labelledby="workflow-title">
                 <div class="workflow-wrapper">
-                    <div class="section-heading" data-reveal>
+                    <div class="section-heading section-heading-compact">
                         <div class="hero-eyebrow">
                             <span class="dot"></span>
                             <span>4 Easy Steps at the Counter</span>
@@ -350,31 +362,48 @@
                         <h2 class="section-title" id="workflow-title">
                             Serve every customer in <span class="serif-accent">four easy steps.</span>
                         </h2>
-                        <p class="section-lead">Serve each customer quickly and smoothly, from the first greeting at the counter to the final pickup.</p>
+                        <p class="section-lead">Serve each customer quickly and smoothly, from the first greeting to the final pickup.</p>
                     </div>
 
-                    <ol class="workflow-pipeline">
-                        <li class="workflow-step-card" data-reveal>
-                            <div class="step-num-pill" aria-hidden="true">01</div>
-                            <h3>Add the Customer</h3>
-                            <p>Search for a returning customer by name or phone number, or quickly add a new one. Their order history is saved for next time.</p>
-                        </li>
-                        <li class="workflow-step-card" data-reveal>
-                            <div class="step-num-pill" aria-hidden="true">02</div>
-                            <h3>Weigh &amp; Price</h3>
-                            <p>Pick one or more laundry services and enter the weight or quantity. The total is computed automatically using your saved rates.</p>
-                        </li>
-                        <li class="workflow-step-card" data-reveal>
-                            <div class="step-num-pill" aria-hidden="true">03</div>
-                            <h3>Get Paid</h3>
-                            <p>Accept counter cash or automated GCash via Xendit. Every verified payment issues a QR E-Receipt logged under the cashier.</p>
-                        </li>
-                        <li class="workflow-step-card" data-reveal>
-                            <div class="step-num-pill" aria-hidden="true">04</div>
-                            <h3>Notify &amp; Release</h3>
-                            <p>Mark the order as "Ready" to send an automatic SMS pickup alert, then complete and release the laundry once claimed.</p>
-                        </li>
-                    </ol>
+                    <div class="workflow-board" id="workflowBoard">
+                        <!-- Progress line that fills up to the selected step (hidden on narrow screens) -->
+                        <div class="workflow-track" aria-hidden="true">
+                            <span class="workflow-track-fill"></span>
+                            <span class="workflow-node"></span>
+                            <span class="workflow-node"></span>
+                            <span class="workflow-node"></span>
+                            <span class="workflow-node"></span>
+                        </div>
+
+                        <ol class="workflow-pipeline">
+                            <li class="workflow-step-card is-active" tabindex="0" aria-current="step" data-step="1" data-tip="Returning customers are found instantly by name or phone number, so you never re-type their details.">
+                                <div class="step-num-pill" aria-hidden="true">01</div>
+                                <h3>Add the Customer</h3>
+                                <p>Search for a returning customer by name or phone number, or quickly add a new one. Their order history is saved for next time.</p>
+                            </li>
+                            <li class="workflow-step-card" tabindex="0" data-step="2" data-tip="Your saved rates are applied automatically, so every total is exact and consistent.">
+                                <div class="step-num-pill" aria-hidden="true">02</div>
+                                <h3>Weigh &amp; Price</h3>
+                                <p>Pick one or more laundry services and enter the weight or quantity. The total is computed automatically using your saved rates.</p>
+                            </li>
+                            <li class="workflow-step-card" tabindex="0" data-step="3" data-tip="Each verified payment is saved with the cashier's name and comes with a QR E-Receipt you can verify.">
+                                <div class="step-num-pill" aria-hidden="true">03</div>
+                                <h3>Get Paid</h3>
+                                <p>Accept counter cash or automated GCash via Xendit. Every verified payment issues a QR E-Receipt logged under the cashier.</p>
+                            </li>
+                            <li class="workflow-step-card" tabindex="0" data-step="4" data-tip="Customers get a text the moment you mark the order Ready, so pickups are quick and nothing is left behind.">
+                                <div class="step-num-pill" aria-hidden="true">04</div>
+                                <h3>Notify &amp; Release</h3>
+                                <p>Mark the order as "Ready" to send an automatic SMS pickup alert, then complete and release the laundry once claimed.</p>
+                            </li>
+                        </ol>
+
+                        <!-- Shows the tip for the selected step (updated by landing.js) -->
+                        <div class="workflow-detail" aria-live="polite">
+                            <span class="workflow-detail-label" id="workflowLabel">Step 1 of 4</span>
+                            <p class="workflow-detail-text" id="workflowTip">Returning customers are found instantly by name or phone number, so you never re-type their details.</p>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -400,14 +429,34 @@
                         </div>
                         <address class="contact-details">
                             <div class="contact-item">
-                                <span class="contact-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
-                                <p><strong>Email:</strong> <a href="mailto:admin@washwise.com">admin@washwise.com</a></p>
+                                <a href="mailto:admin@washwise.com" class="contact-link">
+                                    <span class="contact-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
+                                    <span class="contact-text">
+                                        <span class="contact-label">Email</span>
+                                        <span class="contact-value">admin@washwise.com</span>
+                                    </span>
+                                </a>
+                                <button type="button" class="copy-btn" data-copy="admin@washwise.com" data-copy-label="email address" aria-label="Copy email address">
+                                    <svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>
+                                    <span class="copy-btn-text">Copy</span>
+                                </button>
                             </div>
                             <div class="contact-item">
-                                <span class="contact-icon" aria-hidden="true"><svg class="icon"><use href="#icon-phone"/></svg></span>
-                                <p><strong>Phone:</strong> <a href="tel:+639123456789">+63 912 345 6789</a></p>
+                                <a href="tel:+639123456789" class="contact-link">
+                                    <span class="contact-icon" aria-hidden="true"><svg class="icon"><use href="#icon-phone"/></svg></span>
+                                    <span class="contact-text">
+                                        <span class="contact-label">Phone</span>
+                                        <span class="contact-value">+63 912 345 6789</span>
+                                    </span>
+                                </a>
+                                <button type="button" class="copy-btn" data-copy="+63 912 345 6789" data-copy-label="phone number" aria-label="Copy phone number">
+                                    <svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>
+                                    <span class="copy-btn-text">Copy</span>
+                                </button>
                             </div>
                         </address>
+                        <!-- Announces "copied" to screen readers (landing.js fills it in) -->
+                        <p class="visually-hidden" id="copyStatus" role="status" aria-live="polite"></p>
                     </div>
                 </div>
 
