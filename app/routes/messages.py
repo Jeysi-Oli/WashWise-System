@@ -2,7 +2,7 @@
 ==============================================================================
 MODULE: app/routes/messages.py
 DESCRIPTION: Unified SMS Messaging Center & Notification Logs backed by
-             washwise_db.sms_notifications and the shared PhilSMS API v3
+             washwise_db.sms_notifications and the shared TextBee API
              client (app/utils.py). Supports manual/templated SMS dispatch,
              order ownership validation, accurate KPI counts, and audit logs.
 ==============================================================================
@@ -101,7 +101,7 @@ def messages():
     GET:  Loads active customers, active orders (with batch-fetched service
           names), unified SMS history from sms_notifications, and KPI counts.
     POST: Validates recipient, optional order ownership, and SMS body length,
-          dispatches via PhilSMS API v3, and logs the action in audit_log.
+          dispatches via TextBee, and logs the action in audit_log.
     """
     if request.method == "POST":
         customer_id = request.form.get("customer_id", type=int)
@@ -174,7 +174,7 @@ def messages():
             )
             return redirect(url_for("messages.messages"))
 
-        # Dispatch through shared PhilSMS client (writes audit row to sms_notifications)
+        # Dispatch through shared TextBee client (writes audit row to sms_notifications)
         sent_ok = send_sms_notification(
             phone_number=clean_phone,
             message=message_body,
@@ -189,7 +189,7 @@ def messages():
             status="success" if sent_ok else "failed",
             details=(
                 f"{display_type} to {recipient_name} ({clean_phone}){order_note} — "
-                f"{'Accepted by PhilSMS' if sent_ok else 'Delivery failed / offline'}."
+                f"{'Accepted by TextBee' if sent_ok else 'Delivery failed / offline'}."
             ),
             entity_id=order_id or customer_id,
         )
@@ -202,7 +202,7 @@ def messages():
         else:
             flash(
                 f"SMS to {recipient_name} ({clean_phone}) could not be delivered "
-                "(logged as Failed — check PhilSMS API key or internet connection).",
+                "(logged as Failed — check TextBee API key or internet connection).",
                 "error",
             )
         return redirect(url_for("messages.messages"))

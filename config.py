@@ -2,7 +2,7 @@
 MODULE: config.py
 DESCRIPTION: Central configuration loaded securely from environment variables.
              Acts as the single source of truth for Flask, MySQL, Biometrics,
-             and third-party integrations (PhilSMS, Xendit, Mail, OAuth).
+             and third-party integrations (TextBee, Xendit, Mail, OAuth).
 """
 
 import logging
@@ -96,19 +96,15 @@ class Config:
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 
     # --- External Business APIs ---
-    # Primary SMS Provider: PhilSMS API v3
-    PHILSMS_API_TOKEN = os.environ.get("PHILSMS_API_TOKEN", "").strip()
-    PHILSMS_SENDER_ID = (
-        os.environ.get("PHILSMS_SENDER_ID", "PhilSMS").strip() or "PhilSMS"
-    )
-    PHILSMS_API_URL = (
+    # TextBee uses the account's default device unless a device ID is specified.
+    TEXTBEE_API_URL = (
         os.environ.get(
-            "PHILSMS_API_URL", "https://app.philsms.com/api/v3/sms/send"
+            "TEXTBEE_API_URL", "https://api.textbee.dev/api/v1/gateway/send-sms"
         ).strip()
-        or "https://app.philsms.com/api/v3/sms/send"
+        or "https://api.textbee.dev/api/v1/gateway/send-sms"
     )
-    # Legacy fallback kept defined for backwards compatibility
-    PHILSMS_API_TOKEN = os.environ.get("PHILSMS_API_TOKEN", "").strip()
+    TEXTBEE_API_KEY = os.environ.get("TEXTBEE_API_KEY", "").strip()
+    TEXTBEE_DEVICE_ID = os.environ.get("TEXTBEE_DEVICE_ID", "").strip()
     XENDIT_SECRET_KEY = os.environ.get("XENDIT_SECRET_KEY", "").strip()
 
     # --- Mail (Flask-Mail) ---
@@ -162,9 +158,9 @@ class Config:
             ) from exc
 
         # Warn if optional cloud integrations are unconfigured (safe for offline demos)
-        if not cls.PHILSMS_API_TOKEN:
+        if not cls.TEXTBEE_API_KEY:
             logger.warning(
-                "[CONFIG] PHILSMS_API_TOKEN not set. SMS notifications will fail gracefully."
+                "[CONFIG] TEXTBEE_API_KEY not set. SMS notifications will fail gracefully."
             )
         if not (cls.GOOGLE_CLIENT_ID and cls.GOOGLE_CLIENT_SECRET):
             logger.info(

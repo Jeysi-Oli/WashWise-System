@@ -167,7 +167,7 @@ def _sanitize_csv_cell(value) -> str:
 
 
 def _normalize_sms_status(raw_status: str) -> str:
-    """Maps raw PhilSMS / local SMS status strings into 'sent' or 'failed'."""
+    """Maps raw SMS gateway / local SMS status strings into 'sent' or 'failed'."""
     cleaned = (raw_status or "").strip().lower()
     if cleaned in ("failed", "error", "undelivered", "rejected"):
         return "failed"
@@ -379,7 +379,7 @@ def _fetch_order_logs(filters: dict) -> tuple[list[dict], dict]:
 
 def _fetch_sms_logs(filters: dict) -> tuple[list[dict], dict]:
     """
-    Merges manual/templated messages (sms_logs) and automated PhilSMS pickup
+    Merges manual/templated messages (sms_logs) and automated TextBee pickup
     alerts (sms_notifications) into a single chronological SMS report.
     """
     merged: list[dict] = []

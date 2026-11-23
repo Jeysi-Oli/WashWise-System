@@ -4,7 +4,7 @@ MODULE: app/routes/customers.py
 DESCRIPTION: Customer registration (with optional 1-click Save & Order
              redirect flow), editing (with strict server-side RBAC name
              locking), PH mobile number validation & normalization for
-             PhilSMS reliability, duplicate phone checks, soft-
+             SMS reliability, duplicate phone checks, soft-
              deactivation, and security audit logging.
 ==============================================================================
 """

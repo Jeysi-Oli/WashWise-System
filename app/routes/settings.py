@@ -3,7 +3,7 @@
 MODULE: app/routes/settings.py
 DESCRIPTION: Dedicated Owner Settings Blueprint.
              Manages User Sign-Up Access, Pending KYC Approvals, Protected
-             Valid ID Inspection, Semaphore SMS Pickup Greeting, and Owner
+             Valid ID Inspection, TextBee SMS Pickup Greeting, and Owner
              Shop GCash QR Code management (OpenCV image validation, white-
              background compositing, EXIF metadata stripping, soft QR
              detection, auto-cleanup, and security audit logging).
@@ -314,7 +314,7 @@ def settings():
     """
     Renders the Owner Settings page:
     - User Sign-Up Access & Pending KYC Approvals
-    - PhilSMS Pickup Greeting & E-Receipt Preview
+    - TextBee Pickup Greeting & E-Receipt Preview
     - Shop GCash QR Code Management
     - Active Team Directory
     """

@@ -6,7 +6,7 @@ DESCRIPTION: Multi-service laundry order creation (supporting both JSON cart
              service-type-aware quantity validation (decimals for per_kg,
              whole numbers for per_piece/fixed), express Place Order & Pay
              routing, payment-gated status lifecycle, Owner-only cancellation,
-             anti-duplicate PhilSMS E-Receipt dispatch, and audit logging.
+             anti-duplicate TextBee E-Receipt dispatch, and audit logging.
 ==============================================================================
 """
 
@@ -166,7 +166,7 @@ def _extract_requested_items(form_data) -> tuple[list[tuple[int, str]] | None, s
 
 
 def _clean_phone_for_sms(raw_phone: str) -> str:
-    """Strips formatting characters from stored phone numbers before PhilSMS dispatch."""
+    """Strips formatting characters from stored phone numbers before SMS dispatch."""
     return re.sub(r"[\s\-().]+", "", (raw_phone or "").strip())
 
 
@@ -519,7 +519,7 @@ def orders():
 def update_status(order_id):
     """
     Advances or cancels an order with payment-gated completion, Owner-only
-    cancellation RBAC, no-op guards, audit logging, and single-send PhilSMS
+    cancellation RBAC, no-op guards, audit logging, and single-send TextBee
     SMS E-Receipt dispatch (with full multi-service breakdown) on first
     transition to 'ready'.
     """
@@ -674,7 +674,7 @@ def update_status(order_id):
 
     flash(f"Order {order['order_number']} marked as {new_status.upper()}.", "success")
 
-    # --- AUTOMATIC PHILSMS (COMBINED READY STATUS + ITEMIZED E-RECEIPT) ---
+    # --- AUTOMATIC TEXTBEE (COMBINED READY STATUS + ITEMIZED E-RECEIPT) ---
     if new_status == "ready" and order_info and order_info.get("contact_number"):
         try:
             from app.utils import send_sms_notification

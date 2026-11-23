@@ -2,7 +2,7 @@
 ==============================================================================
 MODULE: app/utils.py
 DESCRIPTION: Shared security middleware (RBAC decorators), phone normalization,
-             and PhilSMS API v3 integration with MySQL audit logging.
+             and TextBee SMS integration with MySQL audit logging.
 ==============================================================================
 """
 
@@ -178,23 +178,19 @@ def normalize_ph_phone(phone_number: str) -> str | None:
     return None
 
 
-def _to_philsms_recipient(normalized_phone: str) -> str:
+def _to_textbee_recipient(normalized_phone: str) -> str:
     """
-    Converts a validated 11-digit '09XXXXXXXXX' number into PhilSMS API v3's
-    required 12-digit international format ('639XXXXXXXXX', without '+').
+    Converts a validated '09XXXXXXXXX' number to TextBee's international format.
     """
-    return "63" + normalized_phone[1:]
+    return "+63" + normalized_phone[1:]
 
 
-def _extract_philsms_message_id(res_data: dict) -> str | None:
-    """Safely extracts the PhilSMS message UID/ID from a JSON success payload."""
+def _extract_textbee_batch_id(res_data: dict) -> str | None:
+    """Safely extracts TextBee's SMS batch ID from a successful response."""
     data_block = res_data.get("data")
     if isinstance(data_block, dict):
-        uid = data_block.get("uid") or data_block.get("id")
-        return str(uid)[:100] if uid is not None else None
-    if isinstance(data_block, list) and data_block and isinstance(data_block[0], dict):
-        uid = data_block[0].get("uid") or data_block[0].get("id")
-        return str(uid)[:100] if uid is not None else None
+        batch_id = data_block.get("smsBatchId")
+        return str(batch_id)[:100] if batch_id is not None else None
     return None
 
 
@@ -210,8 +206,8 @@ def _log_sms_audit(
 ) -> None:
     """
     Persists every SMS attempt (success or failure) to sms_notifications.
-    Reuses existing philsms_* columns to maintain zero-migration compatibility
-    with Messages and Reports modules.
+    Reuses the existing legacy-named provider columns to keep Messages and
+    Reports compatible without a database migration.
     """
     safe_recipient = str(recipient_number or "")[:20]
     safe_type = (
@@ -258,29 +254,31 @@ def send_sms_notification(
     notification_type: str = "order_ready",
 ) -> bool:
     """
-    Sends a real SMS via PhilSMS API v3 and logs the result to sms_notifications.
+    Sends an SMS via TextBee and logs the result to sms_notifications.
     Designed to fail gracefully during offline demos without crashing POS routes.
 
     Args:
         phone_number: Customer mobile number (auto-normalized to 09XXXXXXXXX,
-                      then formatted as 639XXXXXXXXX for PhilSMS).
+                      then formatted as +639XXXXXXXXX for TextBee).
         message: SMS body text.
         customer_id: Optional linked customer_id.
         order_id: Optional linked order_id.
         notification_type: One of 'order_ready', 'payment_received', 'other'.
 
     Returns:
-        bool: True if PhilSMS accepted the message, False otherwise.
+        bool: True if TextBee accepted the message, False otherwise.
     """
     # Read from active Flask config when in app context, fallback to Config class
     try:
-        api_token = current_app.config.get("PHILSMS_API_TOKEN", Config.PHILSMS_API_TOKEN)
-        sender_id = current_app.config.get("PHILSMS_SENDER_ID", Config.PHILSMS_SENDER_ID)
-        api_url = current_app.config.get("PHILSMS_API_URL", Config.PHILSMS_API_URL)
+        api_key = current_app.config.get("TEXTBEE_API_KEY", Config.TEXTBEE_API_KEY)
+        device_id = current_app.config.get(
+            "TEXTBEE_DEVICE_ID", Config.TEXTBEE_DEVICE_ID
+        )
+        api_url = current_app.config.get("TEXTBEE_API_URL", Config.TEXTBEE_API_URL)
     except RuntimeError:
-        api_token = Config.PHILSMS_API_TOKEN
-        sender_id = Config.PHILSMS_SENDER_ID
-        api_url = Config.PHILSMS_API_URL
+        api_key = Config.TEXTBEE_API_KEY
+        device_id = Config.TEXTBEE_DEVICE_ID
+        api_url = Config.TEXTBEE_API_URL
 
     normalized_phone = normalize_ph_phone(phone_number)
     if not normalized_phone:
@@ -292,8 +290,8 @@ def send_sms_notification(
         )
         return False
 
-    if not api_token:
-        error_msg = "PHILSMS_API_TOKEN is missing in .env configuration."
+    if not api_key:
+        error_msg = "TEXTBEE_API_KEY is missing in .env configuration."
         logger.warning("[SMS] %s", error_msg)
         _log_sms_audit(
             normalized_phone, message, notification_type, order_id, customer_id,
@@ -301,25 +299,25 @@ def send_sms_notification(
         )
         return False
 
-    philsms_recipient = _to_philsms_recipient(normalized_phone)
+    textbee_recipient = _to_textbee_recipient(normalized_phone)
     headers = {
-        "Authorization": f"Bearer {api_token}",
+        "x-api-key": api_key,
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
     payload = {
-        "recipient": philsms_recipient,
-        "sender_id": sender_id or "PhilSMS",
-        "type": "plain",
+        "recipients": [textbee_recipient],
         "message": message,
     }
+    if device_id:
+        payload["deviceId"] = device_id
 
     status = "failed"
     provider_msg_id = None
     error_msg = None
 
     try:
-        # 8-second timeout prevents POS routes from hanging if internet/PhilSMS is down
+        # Bound provider latency so an outage cannot stall POS routes.
         response = requests.post(api_url, json=payload, headers=headers, timeout=8)
 
         try:
@@ -327,32 +325,43 @@ def send_sms_notification(
         except ValueError:
             res_data = None
 
-        if response.status_code == 200 and isinstance(res_data, dict):
-            api_status = str(res_data.get("status", "")).strip().lower()
-            if api_status == "success":
-                provider_msg_id = _extract_philsms_message_id(res_data)
-                status = "sent"
-                logger.info(
-                    "[PHILSMS SUCCESS] Sent to %s (uid=%s)",
-                    philsms_recipient,
-                    provider_msg_id,
-                )
-            else:
-                api_msg = res_data.get("message") or str(res_data)[:300]
-                error_msg = f"PhilSMS rejected message: {api_msg}"
-                logger.error("[PHILSMS ERROR] %s", error_msg)
-        else:
-            detail = (
-                res_data.get("message")
-                if isinstance(res_data, dict) and res_data.get("message")
-                else response.text[:300]
+        data_block = res_data.get("data") if isinstance(res_data, dict) else None
+        if (
+            response.ok
+            and isinstance(data_block, dict)
+            and data_block.get("success") is True
+        ):
+            provider_msg_id = _extract_textbee_batch_id(res_data)
+            status = "sent"
+            logger.info(
+                "[TEXTBEE SUCCESS] Sent to %s (batch_id=%s)",
+                textbee_recipient,
+                provider_msg_id,
             )
-            error_msg = f"HTTP {response.status_code}: {detail}"
-            logger.error("[PHILSMS ERROR] %s", error_msg)
+        else:
+            api_msg = (
+                data_block.get("message")
+                if isinstance(data_block, dict)
+                else None
+            )
+            api_msg = (
+                api_msg
+                or (
+                    res_data.get("message")
+                    if isinstance(res_data, dict)
+                    else None
+                )
+                or response.text[:300]
+            )
+            error_msg = (
+                f"TextBee rejected message (HTTP {response.status_code}): "
+                f"{api_msg}"
+            )
+            logger.error("[TEXTBEE ERROR] %s", error_msg)
 
     except requests.exceptions.RequestException as exc:
         error_msg = f"Network/Timeout error: {exc}"
-        logger.error("[PHILSMS EXCEPTION] %s", error_msg)
+        logger.error("[TEXTBEE EXCEPTION] %s", error_msg)
 
     _log_sms_audit(
         normalized_phone,
