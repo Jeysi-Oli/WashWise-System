@@ -1,0 +1,329 @@
+/* ========================================================================== 
+   WASHWISE REPORTS & LOGS — PAGE-SPECIFIC PRESENTATION
+   Scoped to the Reports page so shared dashboard components remain untouched.
+   ========================================================================== */
+
+body.dashboard-layout .reports-filter-panel {
+    gap: 0;
+    padding: 26px 28px 24px;
+}
+
+body.dashboard-layout .reports-filter-panel .panel-head {
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+body.dashboard-layout .reports-filter-panel .panel-title {
+    flex-wrap: wrap;
+    row-gap: 7px;
+}
+
+body.dashboard-layout .reports-filter-panel #exportCsvBtn,
+body.dashboard-layout .reports-filter-panel .report-tab-btn,
+body.dashboard-layout .reports-filter-panel .reports-form-actions button,
+body.dashboard-layout .reports-filter-panel .reports-form-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    height: 42px;
+    margin: 0 !important;
+    padding: 0 18px !important;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+body.dashboard-layout .reports-filter-panel #exportCsvBtn {
+    min-width: 126px;
+    gap: 8px;
+}
+
+body.dashboard-layout .reports-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 0 0 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.14);
+}
+
+body.dashboard-layout .reports-filter-panel .report-tab-btn {
+    min-width: 112px;
+    padding-inline: 20px !important;
+    border: 1px solid rgba(42, 157, 143, 0.25);
+    background: rgba(255, 255, 255, 0.76);
+    color: var(--ww-muted);
+    box-shadow: none;
+}
+
+body.dashboard-layout .reports-filter-panel .report-tab-btn:hover {
+    border-color: rgba(42, 157, 143, 0.5);
+    background: rgba(42, 157, 143, 0.1);
+    color: var(--ww-primary-dark);
+    transform: translateY(-1px);
+}
+
+body.dashboard-layout .reports-filter-panel .report-tab-btn.is-active {
+    border-color: var(--ww-primary-dark);
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    color: #fff;
+    box-shadow: 0 7px 16px rgba(27, 107, 97, 0.2);
+}
+
+body.dashboard-layout #reportFilterForm .form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 16px;
+}
+
+body.dashboard-layout #reportFilterForm .field {
+    min-width: 0;
+}
+
+body.dashboard-layout #reportFilterForm .field input,
+body.dashboard-layout #reportFilterForm .field select {
+    height: 48px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.9);
+}
+
+body.dashboard-layout .reports-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 20px;
+    margin-top: 20px;
+}
+
+body.dashboard-layout .reports-filter-actions,
+body.dashboard-layout .reports-date-presets {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+body.dashboard-layout .reports-filter-actions #applyFiltersBtn {
+    min-width: 142px;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+}
+
+body.dashboard-layout .reports-filter-actions #resetFiltersBtn {
+    min-width: 92px;
+    border: 1px solid rgba(42, 157, 143, 0.28);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--ww-ink);
+    box-shadow: none;
+}
+
+body.dashboard-layout .reports-date-presets .reports-action-label {
+    margin-right: 2px;
+    color: var(--ww-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.55px;
+    text-transform: uppercase;
+}
+
+body.dashboard-layout .reports-date-presets button {
+    min-width: 92px;
+    border: 1px solid rgba(42, 157, 143, 0.24);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--ww-ink);
+    box-shadow: 0 2px 6px rgba(16, 68, 62, 0.05);
+}
+
+body.dashboard-layout .reports-date-presets button:hover,
+body.dashboard-layout .reports-filter-actions #resetFiltersBtn:hover {
+    border-color: rgba(42, 157, 143, 0.5);
+    background: rgba(42, 157, 143, 0.1);
+    color: var(--ww-primary-dark);
+    transform: translateY(-1px);
+    box-shadow: none;
+}
+
+body.dashboard-layout .reports-summary {
+    align-items: stretch;
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+body.dashboard-layout .reports-summary .dashboard-card {
+    min-width: 0;
+    min-height: 150px;
+    padding: 22px 24px;
+}
+
+body.dashboard-layout .reports-table-panel {
+    min-width: 0;
+    padding: 24px 26px;
+}
+
+body.dashboard-layout .reports-table-panel .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+body.dashboard-layout .reports-table-panel .panel-header h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    color: var(--ww-ink);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+body.dashboard-layout .reports-table-panel .table-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: min(280px, 100%);
+    height: 42px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid rgba(42, 157, 143, 0.25);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--ww-muted);
+}
+
+body.dashboard-layout .reports-table-panel .table-search:focus-within {
+    border-color: var(--ww-primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.12);
+}
+
+body.dashboard-layout .reports-table-panel .table-search input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ww-ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+body.dashboard-layout .reports-table-panel .table-search input:focus {
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+}
+
+body.dashboard-layout .reports-table-panel .table-wrap {
+    width: 100%;
+    border-radius: 16px;
+}
+
+body.dashboard-layout .reports-table-panel .data-table {
+    min-width: 860px;
+}
+
+body.dashboard-layout .reports-table-panel .data-table thead th {
+    padding: 14px 16px;
+    white-space: nowrap;
+}
+
+body.dashboard-layout .reports-table-panel .data-table tbody td {
+    padding: 13px 16px;
+}
+
+@media (max-width: 900px) {
+    body.dashboard-layout .reports-form-actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    body.dashboard-layout .reports-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    body.dashboard-layout .reports-filter-panel,
+    body.dashboard-layout .reports-table-panel {
+        padding: 20px 18px;
+    }
+
+    body.dashboard-layout #reportFilterForm .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    body.dashboard-layout .reports-filter-panel .panel-head {
+        align-items: flex-start;
+    }
+
+    body.dashboard-layout .reports-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.dashboard-layout .reports-filter-panel .report-tab-btn {
+        min-width: 0;
+        width: 100%;
+        padding-inline: 10px !important;
+        text-align: center;
+    }
+
+    body.dashboard-layout .reports-filter-actions,
+    body.dashboard-layout .reports-date-presets {
+        width: 100%;
+    }
+
+    body.dashboard-layout .reports-date-presets .reports-action-label {
+        flex: 0 0 100%;
+    }
+
+    body.dashboard-layout .reports-date-presets button {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    body.dashboard-layout .reports-filter-actions > *,
+    body.dashboard-layout .reports-filter-actions #applyFiltersBtn {
+        flex: 1 1 0;
+    }
+
+    body.dashboard-layout .reports-summary {
+        grid-template-columns: 1fr;
+    }
+
+    body.dashboard-layout .reports-table-panel .panel-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    body.dashboard-layout .reports-table-panel .table-search {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.dashboard-layout .reports-filter-panel *,
+    body.dashboard-layout .reports-summary .dashboard-card {
+        scroll-behavior: auto;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

@@ -1,15 +1,19 @@
 {% extends 'base.html' %}
 
-{% block page_title %}Reports &amp; Logs{% endblock %}
-{% block breadcrumb %}Reports &amp; Logs{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block breadcrumb %}Reports{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+{% endblock %}
 
 {% block content %}
 
     <!-- Top Navigation & Filter Hub (4-Tab Switcher + Symmetrical Date/Category Filters) -->
-    <section class="panel">
+    <section class="panel reports-filter-panel">
         <header class="panel-head">
             <h2 class="panel-title">
-                Owner Reports &amp; Logs
+                Owner Reports
                 <span class="count-chip">{{ rows|length }} records</span>
             </h2>
 
@@ -145,24 +149,29 @@
                 {% endif %}
             </div>
 
-            <div class="form-actions">
-                <button type="submit" class="btn-primary" id="applyFiltersBtn">Apply Filters</button>
-                <a
-                    href="{{ url_for('reports.reports', tab=active_tab) }}"
-                    class="btn-cancel"
-                    id="resetFiltersBtn"
-                >
-                    Reset
-                </a>
-                <button type="button" class="btn-small" data-quick-range="today">Today</button>
-                <button type="button" class="btn-small" data-quick-range="7d">Last 7 Days</button>
-                <button type="button" class="btn-small" data-quick-range="30d">Last 30 Days</button>
+            <div class="form-actions reports-form-actions">
+                <div class="reports-filter-actions" aria-label="Filter actions">
+                    <button type="submit" class="btn-primary" id="applyFiltersBtn">Apply Filters</button>
+                    <a
+                        href="{{ url_for('reports.reports', tab=active_tab) }}"
+                        class="btn-cancel"
+                        id="resetFiltersBtn"
+                    >
+                        Reset
+                    </a>
+                </div>
+                <div class="reports-date-presets" aria-label="Quick date ranges">
+                    <span class="reports-action-label">Quick range</span>
+                    <button type="button" class="btn-small" data-quick-range="today">Today</button>
+                    <button type="button" class="btn-small" data-quick-range="7d">Last 7 Days</button>
+                    <button type="button" class="btn-small" data-quick-range="30d">Last 30 Days</button>
+                </div>
             </div>
         </form>
     </section>
 
     <!-- Dynamic 4-Card Summary Strip Matched to Active Tab -->
-    <section class="dashboard-cards" aria-label="Report summary metrics">
+    <section class="dashboard-cards reports-summary" aria-label="Report summary metrics">
         {% if active_tab == 'sales' %}
             <article class="dashboard-card kpi-assigned">
                 <div class="kpi-top">
@@ -374,7 +383,7 @@
     </section>
 
     <!-- Paginated Report Data Table (10 Rows Per Page + Live Search) -->
-    <section class="analytics-panel">
+    <section class="analytics-panel reports-table-panel">
         <header class="panel-header">
             <h3>
                 {% if active_tab == 'sales' %}
