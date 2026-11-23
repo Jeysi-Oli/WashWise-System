@@ -177,6 +177,9 @@
                 {% endif %}
             </div>
 
+            <!-- Inline Form Validation & Gateway Error Feedback -->
+            <p class="modal-text-sm id-preview-error" id="paymentFormError" role="alert" hidden></p>
+
             <div class="form-actions">
                 <button type="submit" id="paymentBtn" class="btn-primary">Confirm Payment</button>
             </div>
@@ -441,7 +444,7 @@
 
             <div class="modal-body">
                 <div class="qr-zoom-stage">
-                    <img id="qrZoomImg" class="qr-zoom-img" src="" alt="Enlarged QR Code" hidden />
+                    <img id="qrZoomImg" class="qr-zoom-img" alt="Enlarged QR Code" hidden />
                     <canvas
                         id="qrZoomCanvas"
                         class="qr-zoom-canvas"
@@ -463,5 +466,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/qrious.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/payments.js') }}"></script>
 {% endblock %}

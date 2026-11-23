@@ -4,11 +4,11 @@
  * DESCRIPTION: Counter POS controller for WashWise Payments.
  *              - Custom 3-line searchable dropdowns (Unpaid Orders & Methods)
  *              - Exact cent-based live Change calculator for Cash
- *              - Automated Xendit GCash Checkout Modal (Scannable QR, Direct
+ *              - Automated Xendit GCash Checkout Modal (Offline QR, Direct
  *                Link, and Live Server-Side Verification with CSRF protection)
  *              - Manual GCash fallback with Shop QR enlargement
  *              - Official Itemized E-Receipt Modal with Hybrid Web/Offline QR
- *                toggle, Zoom Modal, and Printable Thermal Receipt view
+ *                toggle, Zoom Modal, and CSP-safe Thermal Receipt printing
  * ============================================================================
  */
 
@@ -35,6 +35,7 @@
     const xenditInfoPanel = document.getElementById("xenditInfoPanel");
     const gcashQrPanel = document.getElementById("gcashQrPanel");
     const shopGcashQrBtn = document.getElementById("shopGcashQrBtn");
+    const paymentFormError = document.getElementById("paymentFormError");
     const paymentBtn = document.getElementById("paymentBtn");
 
     // --- DOM References: Xendit Checkout Modal ---
@@ -80,7 +81,7 @@
 
     // --- Application State ---
     const state = {
-        selectedOrder: null,     // { id, orderNumber, label, amountCents, amountFormatted, status }
+        selectedOrder: null,     // { id, orderNumber, label, amountCents, status }
         selectedMethod: "",      // "cash" | "gcash_xendit" | "gcash"
         isSubmitting: false,
         xenditSession: null,     // { orderId, orderNumber, customerName, amountFormatted, invoiceId, invoiceUrl }
@@ -88,17 +89,27 @@
         receiptQrMode: "web",    // "web" | "offline"
     };
 
-    const QRIOUS_CDN = "https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js";
-    let qrLibPromise = null;
-
     // ========================================================================
-    // 1. UTILITY HELPERS (Exact Cent Math, Escaping, CSRF & QR Rendering)
+    // 1. UTILITY HELPERS (Exact Cent Math, Inline Feedback, CSRF & Offline QR)
     // ========================================================================
 
     function getCsrfToken() {
         if (csrfInput && csrfInput.value) return csrfInput.value.trim();
+        if (window.WashWise && typeof window.WashWise.getCsrfToken === "function") {
+            return window.WashWise.getCsrfToken().trim();
+        }
         const meta = document.querySelector('meta[name="csrf-token"]');
         return meta ? (meta.getAttribute("content") || "").trim() : "";
+    }
+
+    function showFormError(message) {
+        if (!paymentFormError) return;
+        paymentFormError.textContent = message || "";
+        paymentFormError.hidden = !message;
+    }
+
+    function clearFormError() {
+        showFormError("");
     }
 
     function toCents(rawValue) {
@@ -127,53 +138,18 @@
         return (safeCents / 100).toFixed(2);
     }
 
-    function escapeHtml(value) {
-        return String(value ?? "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
-    }
-
     /**
-     * Ensures a client-side canvas QR library (QRious or QRCode.toCanvas) is
-     * available. Uses any already-loaded library first for instant offline rendering.
-     */
-    function ensureQrLibrary() {
-        if (typeof window.QRious === "function") {
-            return Promise.resolve("qrious");
-        }
-        if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
-            return Promise.resolve("qrcode");
-        }
-        if (qrLibPromise) return qrLibPromise;
-
-        qrLibPromise = new Promise((resolve) => {
-            const script = document.createElement("script");
-            script.src = QRIOUS_CDN;
-            script.async = true;
-            script.onload = () => {
-                resolve(typeof window.QRious === "function" ? "qrious" : "fallback");
-            };
-            script.onerror = () => resolve("fallback");
-            document.head.appendChild(script);
-        });
-        return qrLibPromise;
-    }
-
-    /**
-     * Renders a high-contrast QR code onto a target <canvas>.
+     * Renders a high-contrast QR code onto a <canvas> using the self-hosted
+     * local QRious library (100% offline-capable, zero external CDN/API calls).
      */
     async function renderQrToCanvas(canvas, text, size = 148) {
         if (!canvas || !text) return;
 
-        const engine = await ensureQrLibrary();
         canvas.width = size;
         canvas.height = size;
 
         try {
-            if (engine === "qrious" && typeof window.QRious === "function") {
+            if (typeof window.QRious === "function") {
                 new window.QRious({
                     element: canvas,
                     value: text,
@@ -185,7 +161,7 @@
                 return;
             }
 
-            if (engine === "qrcode" && window.QRCode && typeof window.QRCode.toCanvas === "function") {
+            if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
                 await window.QRCode.toCanvas(canvas, text, {
                     width: size,
                     margin: 1,
@@ -194,27 +170,19 @@
                 return;
             }
         } catch (err) {
-            console.error("[QR] Local QR render failed, switching to fallback:", err);
+            console.error("[QR] Local QR render failed:", err);
         }
 
-        // Network fallback if local script could not load
+        // Local-only fallback notice if the vendor QR bundle failed to load
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, size, size);
-
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => {
-            ctx.drawImage(img, 0, 0, size, size);
-        };
-        img.onerror = () => {
-            ctx.fillStyle = "#64748b";
-            ctx.font = "12px sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText("QR unavailable", size / 2, size / 2);
-        };
-        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("QR unavailable", size / 2, size / 2);
     }
 
     // ========================================================================
@@ -265,6 +233,7 @@
         if (orderSearch) orderSearch.value = state.selectedOrder.label;
         if (orderList) orderList.hidden = true;
 
+        clearFormError();
         syncAmountWithMethod();
         recalculateChange();
     }
@@ -277,6 +246,7 @@
         if (methodSearch) methodSearch.value = itemEl.dataset.label || "";
         if (methodList) methodList.hidden = true;
 
+        clearFormError();
         updateMethodUI();
     }
 
@@ -299,13 +269,14 @@
 
         inputEl.addEventListener("input", () => {
             if (hiddenEl) hiddenEl.value = "";
+            clearFormError();
             if (typeof onClear === "function") onClear();
             filterDropdownList(listEl, inputEl.value);
             listEl.hidden = false;
         });
 
         listEl.addEventListener("mousedown", (event) => {
-            // Prevent input blur from closing the list before click registers
+            // Prevent input blur from closing the list before selection registers
             const item = event.target.closest(".searchable-item");
             if (!item) return;
             event.preventDefault();
@@ -358,7 +329,7 @@
         } else {
             amountTenderedInput.readOnly = false;
             amountTenderedInput.classList.remove("input-readonly");
-            // Convenience: pre-fill exact order amount when selecting an order in Cash mode if empty
+            // Convenience: pre-fill exact order amount in Cash mode when blank
             if (hasOrder && !amountTenderedInput.value.trim()) {
                 amountTenderedInput.value = formatPlainDecimalFromCents(
                     state.selectedOrder.amountCents
@@ -370,32 +341,30 @@
     function recalculateChange() {
         if (!changeDisplay) return;
 
-        if (!state.selectedOrder) {
+        if (
+            !state.selectedOrder ||
+            state.selectedMethod === "gcash_xendit" ||
+            state.selectedMethod === "gcash"
+        ) {
             changeDisplay.value = "₱0.00";
-            changeDisplay.style.color = "";
-            return;
-        }
-
-        if (state.selectedMethod === "gcash_xendit" || state.selectedMethod === "gcash") {
-            changeDisplay.value = "₱0.00";
-            changeDisplay.style.color = "";
+            changeDisplay.classList.remove("id-preview-error");
             return;
         }
 
         const tenderedCents = toCents(amountTenderedInput ? amountTenderedInput.value : "");
         if (!Number.isFinite(tenderedCents)) {
             changeDisplay.value = "₱0.00";
-            changeDisplay.style.color = "";
+            changeDisplay.classList.remove("id-preview-error");
             return;
         }
 
         const diffCents = tenderedCents - state.selectedOrder.amountCents;
         if (diffCents < 0) {
             changeDisplay.value = `Short by ${formatPesoFromCents(Math.abs(diffCents))}`;
-            changeDisplay.style.color = "#dc2626";
+            changeDisplay.classList.add("id-preview-error");
         } else {
             changeDisplay.value = formatPesoFromCents(diffCents);
-            changeDisplay.style.color = "";
+            changeDisplay.classList.remove("id-preview-error");
         }
     }
 
@@ -460,8 +429,13 @@
             if (amountTenderedInput.value !== val) {
                 amountTenderedInput.value = val;
             }
+            clearFormError();
             recalculateChange();
         });
+    }
+
+    if (refInput) {
+        refInput.addEventListener("input", clearFormError);
     }
 
     // ========================================================================
@@ -471,13 +445,8 @@
     function setXenditStatus(message, tone = "neutral") {
         if (!xenditStatusMsg) return;
         xenditStatusMsg.textContent = message;
-        if (tone === "error") {
-            xenditStatusMsg.style.color = "#dc2626";
-        } else if (tone === "success") {
-            xenditStatusMsg.style.color = "#059669";
-        } else {
-            xenditStatusMsg.style.color = "";
-        }
+        xenditStatusMsg.classList.toggle("id-preview-error", tone === "error");
+        xenditStatusMsg.classList.toggle("is-success", tone === "success");
     }
 
     async function openXenditModal(sessionData) {
@@ -510,22 +479,26 @@
     async function startXenditCheckout() {
         const createUrl = paymentForm.dataset.xenditCreateUrl;
         if (!createUrl) {
-            window.alert("Xendit checkout route is not configured.");
+            showFormError("Xendit checkout route is not configured.");
             return;
         }
 
+        clearFormError();
         state.isSubmitting = true;
         if (paymentBtn) {
             paymentBtn.disabled = true;
+            paymentBtn.classList.add("is-busy");
             paymentBtn.textContent = "Creating GCash Checkout...";
         }
 
         try {
             const response = await fetch(createUrl, {
                 method: "POST",
+                credentials: "same-origin",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRFToken": getCsrfToken(),
+                    "X-CSRF-Token": getCsrfToken(),
+                    "X-Requested-With": "XMLHttpRequest",
                     Accept: "application/json",
                 },
                 body: JSON.stringify({
@@ -536,7 +509,9 @@
             const data = await response.json().catch(() => ({}));
             if (!response.ok || !data.ok) {
                 throw new Error(
-                    data.message || "Could not create Xendit GCash checkout session."
+                    data.message ||
+                        data.error ||
+                        "Could not create Xendit GCash checkout session."
                 );
             }
 
@@ -549,13 +524,15 @@
                 invoiceUrl: data.invoice_url,
             });
         } catch (err) {
-            window.alert(
-                err.message || "Failed to connect to Xendit. Please retry or use Manual GCash."
+            showFormError(
+                err.message ||
+                    "Failed to connect to Xendit. Please retry or use Manual GCash."
             );
         } finally {
             state.isSubmitting = false;
             if (paymentBtn) {
                 paymentBtn.disabled = false;
+                paymentBtn.classList.remove("is-busy");
                 updateMethodUI();
             }
         }
@@ -575,9 +552,11 @@
         try {
             const response = await fetch(verifyUrl, {
                 method: "POST",
+                credentials: "same-origin",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRFToken": getCsrfToken(),
+                    "X-CSRF-Token": getCsrfToken(),
+                    "X-Requested-With": "XMLHttpRequest",
                     Accept: "application/json",
                 },
                 body: JSON.stringify({
@@ -600,6 +579,7 @@
 
             setXenditStatus(
                 data.message ||
+                    data.error ||
                     "Payment is still pending. Please finish paying on Xendit, then verify again.",
                 "error"
             );
@@ -625,16 +605,18 @@
             return;
         }
 
+        clearFormError();
+
         if (!state.selectedOrder || !orderIdInput || !orderIdInput.value) {
             event.preventDefault();
-            window.alert("Please select an unpaid order from the list.");
+            showFormError("Please select an unpaid order from the dropdown list.");
             if (orderSearch) orderSearch.focus();
             return;
         }
 
         if (!state.selectedMethod || !methodInput || !methodInput.value) {
             event.preventDefault();
-            window.alert("Please select a payment method.");
+            showFormError("Please select a payment method.");
             if (methodSearch) methodSearch.focus();
             return;
         }
@@ -650,7 +632,7 @@
         const tenderedCents = toCents(amountTenderedInput ? amountTenderedInput.value : "");
         if (!Number.isFinite(tenderedCents) || tenderedCents < state.selectedOrder.amountCents) {
             event.preventDefault();
-            window.alert(
+            showFormError(
                 `Amount received must be at least ${formatPesoFromCents(
                     state.selectedOrder.amountCents
                 )}.`
@@ -661,7 +643,7 @@
 
         if (state.selectedMethod === "gcash" && refInput && !refInput.value.trim()) {
             event.preventDefault();
-            window.alert("Please enter the GCash reference number.");
+            showFormError("Please enter the GCash reference number.");
             refInput.focus();
             return;
         }
@@ -669,6 +651,7 @@
         state.isSubmitting = true;
         if (paymentBtn) {
             paymentBtn.disabled = true;
+            paymentBtn.classList.add("is-busy");
             paymentBtn.textContent = "Processing...";
         }
     });
@@ -684,6 +667,16 @@
             if (event.target === xenditModal) closeXenditModal();
         });
     }
+
+    // Restore submit button state if the page is restored via browser back/forward cache
+    window.addEventListener("pageshow", () => {
+        state.isSubmitting = false;
+        if (paymentBtn) {
+            paymentBtn.disabled = false;
+            paymentBtn.classList.remove("is-busy");
+            updateMethodUI();
+        }
+    });
 
     // ========================================================================
     // 5. OFFICIAL E-RECEIPT MODAL (Itemized Services + Hybrid QR + Print)
@@ -749,9 +742,11 @@
             meta.className = "receipt-item-meta";
 
             const nameEl = document.createElement("strong");
+            nameEl.className = "receipt-item-name";
             nameEl.textContent = it.service_name || "Laundry Service";
 
             const detailEl = document.createElement("span");
+            detailEl.className = "receipt-item-qty";
             const qty = it.quantity || "1";
             const unit = it.unit_label || "kg";
             const rateCents = toCents(it.rate);
@@ -827,95 +822,26 @@
         if (receiptModal) receiptModal.hidden = true;
     }
 
+    /**
+     * Prints the active Official E-Receipt using the native thermal-receipt
+     * @media print layout in dashboard.css (CSP-safe and popup-blocker proof).
+     */
     function printActiveReceipt() {
-        if (!state.receiptData) return;
-        const d = state.receiptData;
+        if (!state.receiptData || !receiptModal || receiptModal.hidden) return;
 
-        let qrDataUrl = "";
-        try {
-            if (rcptQrCanvas) qrDataUrl = rcptQrCanvas.toDataURL("image/png");
-        } catch {
-            qrDataUrl = "";
-        }
+        const cleanupPrintMode = () => {
+            document.body.classList.remove("is-printing-receipt");
+        };
 
-        const itemRowsHtml = (d.items || [])
-            .map((it) => {
-                const subCents = toCents(it.subtotal);
-                const subText = Number.isFinite(subCents)
-                    ? formatPesoFromCents(subCents)
-                    : `₱${it.subtotal || "0.00"}`;
-                return `
-                    <tr>
-                        <td>
-                            <strong>${escapeHtml(it.service_name || "Laundry Service")}</strong><br>
-                            <small>${escapeHtml(it.quantity || "1")} ${escapeHtml(it.unit_label || "kg")}</small>
-                        </td>
-                        <td style="text-align:right;white-space:nowrap;">${escapeHtml(subText)}</td>
-                    </tr>
-                `;
-            })
-            .join("");
+        document.body.classList.add("is-printing-receipt");
+        window.addEventListener("afterprint", cleanupPrintMode, { once: true });
 
-        const printWin = window.open("", "_blank", "width=420,height=680");
-        if (!printWin) {
+        // Trigger print after the browser applies the print-mode body class
+        requestAnimationFrame(() => {
             window.print();
-            return;
-        }
-
-        printWin.document.open();
-        printWin.document.write(`<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <title>Receipt ${escapeHtml(d.receiptId)}</title>
-    <style>
-        body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 20px; font-size: 13px; }
-        .sheet { max-width: 340px; margin: 0 auto; }
-        .center { text-align: center; }
-        .brand { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
-        .sub { color: #475569; font-size: 11px; margin-bottom: 12px; }
-        hr { border: none; border-top: 1px dashed #94a3b8; margin: 10px 0; }
-        table { width: 100%; border-collapse: collapse; }
-        td { padding: 3px 0; vertical-align: top; }
-        .lbl { color: #475569; }
-        .val { text-align: right; font-weight: 600; }
-        .total-row td { font-size: 15px; font-weight: 700; padding-top: 8px; }
-        .qr-wrap { text-align: center; margin-top: 14px; }
-        .qr-wrap img { width: 132px; height: 132px; }
-        .foot { text-align: center; font-size: 11px; color: #475569; margin-top: 10px; }
-    </style>
-</head>
-<body>
-    <div class="sheet">
-        <div class="center">
-            <div class="brand">BM's Laundry Shop</div>
-            <div class="sub">Official Digital Payment Receipt &bull; WashWise</div>
-        </div>
-        <hr>
-        <table>
-            <tr><td class="lbl">Receipt No.</td><td class="val">${escapeHtml(d.receiptId)}</td></tr>
-            <tr><td class="lbl">Order No.</td><td class="val">${escapeHtml(d.orderNum)}</td></tr>
-            <tr><td class="lbl">Date Paid</td><td class="val">${escapeHtml(d.date)}</td></tr>
-            <tr><td class="lbl">Customer</td><td class="val">${escapeHtml(d.customer)}</td></tr>
-            <tr><td class="lbl">Method</td><td class="val">${escapeHtml(d.methodDisplay)}</td></tr>
-            <tr><td class="lbl">Reference</td><td class="val">${escapeHtml(d.ref)}</td></tr>
-            <tr><td class="lbl">Cashier</td><td class="val">${escapeHtml(d.cashier)}</td></tr>
-        </table>
-        <hr>
-        <table>
-            ${itemRowsHtml}
-            <tr class="total-row">
-                <td>TOTAL PAID</td>
-                <td style="text-align:right;">${escapeHtml(d.amount)}</td>
-            </tr>
-        </table>
-        ${qrDataUrl ? `<div class="qr-wrap"><img src="${qrDataUrl}" alt="Verification QR"></div>` : ""}
-        <div class="foot">Thank you for trusting BM's Laundry Shop!</div>
-    </div>
-    <script>window.onload = function() { window.print(); };</script>
-</body>
-</html>`);
-        printWin.document.close();
+            // Safety cleanup for browsers that skip firing afterprint
+            setTimeout(cleanupPrintMode, 1000);
+        });
     }
 
     document.addEventListener("click", (event) => {
@@ -1042,7 +968,7 @@
     });
 
     // ========================================================================
-    // 7. INITIALIZATION (Pre-select Order if Returned From Failed Checkout)
+    // 7. INITIALIZATION (Pre-select Order From Express Flow or Callback)
     // ========================================================================
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -1054,6 +980,13 @@
         if (match) {
             selectOrderItem(match);
         }
+        // Clean ?order_id= from address bar so refreshes do not re-trigger selection
+        urlParams.delete("order_id");
+        const remainingQuery = urlParams.toString();
+        const cleanUrl = remainingQuery
+            ? `${window.location.pathname}?${remainingQuery}`
+            : window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
     }
 
     updateMethodUI();

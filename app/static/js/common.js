@@ -2,11 +2,11 @@
    MODULE: app/static/js/common.js
    DESCRIPTION: Global UI engine for WashWise.
                 Manages anti-flash sidebar transitions, upward minimalist
-                Profile popover, offline Google avatar fallbacks, Sign Out
-                confirmation modal, live clock, viewport-centered Global
-                Search popover, role-scoped notification clearing, reusable
-                10-row table pagination with URL ?q= deep-linking, live
-                online/offline status indicator, and toast dismissal.
+                Profile popover, offline image fallbacks, Sign Out modal,
+                live topbar clock, viewport-centered Global Search popover,
+                user-scoped notification clearing, reusable 10-row table
+                pagination with URL ?q= deep-linking, live online/offline
+                status indicator, and auto-dismissing toast notifications.
    ========================================================================== */
 
 (function () {
@@ -14,6 +14,7 @@
 
     const $ = (id) => document.getElementById(id);
     const rootElement = document.documentElement;
+    const NOTIF_STORAGE_PREFIX = "ww_cleared_notif_sig";
 
     /**
      * Safely reads a value from Web Storage without throwing in restricted modes.
@@ -37,6 +38,25 @@
         }
     }
 
+    /**
+     * Removes all cleared-notification markers on sign-out so a new session
+     * starts with a clean notification state.
+     */
+    function clearScopedNotifMarkers() {
+        try {
+            const keysToRemove = [];
+            for (let i = 0; i < window.sessionStorage.length; i++) {
+                const key = window.sessionStorage.key(i);
+                if (key && key.startsWith(NOTIF_STORAGE_PREFIX)) {
+                    keysToRemove.push(key);
+                }
+            }
+            keysToRemove.forEach((key) => window.sessionStorage.removeItem(key));
+        } catch (err) {
+            // Ignore storage errors in restricted browser modes
+        }
+    }
+
     // Expose lightweight shared utilities for page-specific scripts
     window.WashWise = Object.assign(window.WashWise || {}, {
         getCsrfToken: () => {
@@ -45,20 +65,26 @@
         },
     });
 
-    if (safeStorageGet(window.localStorage, "sidebarCollapsed") === "true") {
-        rootElement.classList.add("sidebar-is-collapsed");
-    }
-
     document.addEventListener("DOMContentLoaded", () => {
-        // Enable CSS sidebar width transitions only after initial paint completes
-        requestAnimationFrame(() => {
+        const isDashboardPage = Boolean(
+            document.body && document.body.classList.contains("dashboard-layout")
+        );
+
+        // Apply sidebar state classes only on dashboard workspace pages
+        if (isDashboardPage) {
+            if (safeStorageGet(window.localStorage, "sidebarCollapsed") === "true") {
+                rootElement.classList.add("sidebar-is-collapsed");
+            }
+            // Enable CSS sidebar width transitions only after initial paint completes
             requestAnimationFrame(() => {
-                rootElement.classList.add("sidebar-ready");
+                requestAnimationFrame(() => {
+                    rootElement.classList.add("sidebar-ready");
+                });
             });
-        });
+        }
 
         // =====================================================================
-        // 1. OFFLINE IMAGE FALLBACK HANDLER (GOOGLE AVATARS -> LOCAL PROFILE.PNG)
+        // 1. OFFLINE IMAGE FALLBACK HANDLER (AVATARS & SERVICE PHOTOS)
         // =====================================================================
         document.querySelectorAll("img[data-fallback-src]").forEach((img) => {
             const applyFallback = () => {
@@ -116,7 +142,9 @@
             if (!footerStatusWrap || !footerStatusText) return;
             const isOnline = navigator.onLine !== false;
             footerStatusWrap.classList.toggle("is-offline", !isOnline);
-            footerStatusText.textContent = isOnline ? "System Online" : "Offline Mode (Local)";
+            footerStatusText.textContent = isOnline
+                ? "System Online"
+                : "Offline Mode (Local)";
         }
 
         syncNetworkStatus();
@@ -140,6 +168,7 @@
         const signOutModal = $("signOutModal");
         const cancelSignOutBtn = $("cancelSignOutBtn");
         const confirmSignOutBtn = $("confirmSignOutBtn");
+        const signOutForm = $("signOutForm");
 
         const notifWrap = $("notifWrap");
         const notifBtn = $("notifBtn");
@@ -273,8 +302,17 @@
                 cancelSignOutBtn.addEventListener("click", closeSignOutModal);
             }
 
-            if (confirmSignOutBtn) {
+            if (signOutForm) {
+                signOutForm.addEventListener("submit", () => {
+                    clearScopedNotifMarkers();
+                    if (confirmSignOutBtn) {
+                        confirmSignOutBtn.disabled = true;
+                        confirmSignOutBtn.classList.add("is-busy");
+                    }
+                });
+            } else if (confirmSignOutBtn) {
                 confirmSignOutBtn.addEventListener("click", () => {
+                    clearScopedNotifMarkers();
                     confirmSignOutBtn.classList.add("is-busy");
                 });
             }
@@ -286,6 +324,14 @@
             document.addEventListener("keydown", (e) => {
                 if (e.key === "Escape" && !signOutModal.hidden) {
                     closeSignOutModal();
+                }
+            });
+
+            // Restore sign-out button state if the page is restored from browser bfcache
+            window.addEventListener("pageshow", () => {
+                if (confirmSignOutBtn) {
+                    confirmSignOutBtn.disabled = false;
+                    confirmSignOutBtn.classList.remove("is-busy");
                 }
             });
         }
@@ -331,8 +377,16 @@
         }
 
         if (notifWrap && notifList) {
+            const userScope = (
+                notifWrap.dataset.notifUser ||
+                (profileMenuBtn && profileMenuBtn.getAttribute("title")) ||
+                "default"
+            )
+                .trim()
+                .toLowerCase();
+            const notifStorageKey = `${NOTIF_STORAGE_PREFIX}:${userScope}`;
             const currentSig = notifWrap.dataset.notifSig || "";
-            const clearedSig = safeStorageGet(window.sessionStorage, "ww_cleared_notif_sig");
+            const clearedSig = safeStorageGet(window.sessionStorage, notifStorageKey);
 
             // Keep previously cleared notifications hidden until new events change the feed signature
             if (currentSig && clearedSig === currentSig) {
@@ -343,7 +397,7 @@
                 notifClear.addEventListener("click", (e) => {
                     e.stopPropagation();
                     if (currentSig) {
-                        safeStorageSet(window.sessionStorage, "ww_cleared_notif_sig", currentSig);
+                        safeStorageSet(window.sessionStorage, notifStorageKey, currentSig);
                     }
                     renderEmptyNotifications();
                 });
@@ -736,149 +790,5 @@
         document.querySelectorAll("table[data-page-size]").forEach((table) => {
             initSearchablePaginatedTable(table, null);
         });
-
-        // =====================================================================
-        // 10. LEGACY PAYMENTS HOOKS (TRANSITIONING TO payments.js IN BATCH 5)
-        // =====================================================================
-        const orderSelect = $("order_id");
-        const methodSelect = $("payment_method");
-        const tenderedInput = $("amount_tendered");
-        const changeDisplay = $("change_display");
-        const referenceInput = $("transaction_reference");
-        const refHint = $("refHint");
-
-        if (methodSelect && referenceInput) {
-            const getSelectedOrderAmount = () => {
-                if (!orderSelect || orderSelect.selectedIndex < 0) return 0;
-                const opt = orderSelect.options[orderSelect.selectedIndex];
-                return parseFloat(opt.dataset.amount) || 0;
-            };
-
-            const computeChange = () => {
-                if (!tenderedInput || !changeDisplay) return;
-                const due = getSelectedOrderAmount();
-                let tendered = parseFloat(tenderedInput.value);
-
-                if (Number.isNaN(tendered) || tendered < 0) {
-                    tendered = 0;
-                }
-
-                if (due > 0) {
-                    tenderedInput.min = due.toFixed(2);
-                }
-
-                const diff = tendered - due;
-                if (due > 0 && tendered >= due) {
-                    changeDisplay.value =
-                        "₱" +
-                        diff.toLocaleString("en-PH", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                        });
-                } else if (due > 0 && tendered > 0 && tendered < due) {
-                    changeDisplay.value = "Insufficient";
-                } else {
-                    changeDisplay.value = "₱0.00";
-                }
-            };
-
-            const updatePaymentFields = () => {
-                const val = methodSelect.value;
-                const due = getSelectedOrderAmount();
-                const isEwallet = ["gcash", "maya"].includes(val);
-
-                referenceInput.required = isEwallet;
-                if (val === "cash") {
-                    referenceInput.value = "";
-                    referenceInput.disabled = true;
-                    referenceInput.placeholder = "Not needed for Cash";
-                    if (refHint) refHint.textContent = "not needed";
-                    if (tenderedInput) {
-                        tenderedInput.readOnly = false;
-                        if (!tenderedInput.value && due > 0) {
-                            tenderedInput.value = due.toFixed(2);
-                        }
-                    }
-                } else if (isEwallet) {
-                    referenceInput.disabled = false;
-                    referenceInput.placeholder = `Enter ${val.toUpperCase()} Reference No.`;
-                    if (refHint) refHint.textContent = "required";
-                    if (tenderedInput && due > 0) {
-                        tenderedInput.value = due.toFixed(2);
-                        tenderedInput.readOnly = true;
-                    }
-                } else {
-                    referenceInput.disabled = false;
-                    referenceInput.placeholder = "Select payment method first";
-                    if (refHint) refHint.textContent = "GCash";
-                    if (tenderedInput) tenderedInput.readOnly = false;
-                }
-                computeChange();
-            };
-
-            if (orderSelect) {
-                orderSelect.addEventListener("change", () => {
-                    const due = getSelectedOrderAmount();
-                    if (tenderedInput && due > 0) {
-                        tenderedInput.value = due.toFixed(2);
-                    }
-                    updatePaymentFields();
-                });
-            }
-
-            if (tenderedInput) {
-                tenderedInput.addEventListener("input", computeChange);
-            }
-
-            methodSelect.addEventListener("change", updatePaymentFields);
-            updatePaymentFields();
-        }
-
-        // Digital E-Receipt modal controller (moving to payments.js in Batch 5)
-        const receiptModal = $("eReceiptModal");
-        const closeReceiptBtn = $("closeReceiptModal");
-
-        if (receiptModal) {
-            const closeReceiptModal = () => {
-                receiptModal.hidden = true;
-            };
-
-            document.querySelectorAll(".view-receipt-btn").forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    const setText = (id, value) => {
-                        const el = $(id);
-                        if (el) el.textContent = value;
-                    };
-
-                    setText("rcptId", btn.dataset.receiptId || "—");
-                    setText("rcptOrderNum", btn.dataset.orderNum || "—");
-                    setText("rcptDate", btn.dataset.date || "—");
-                    setText("rcptCustomer", btn.dataset.customer || "—");
-                    setText("rcptPhone", btn.dataset.phone || "—");
-                    setText("rcptService", btn.dataset.service || "—");
-                    setText("rcptWeight", btn.dataset.weight || "—");
-                    setText("rcptMethod", btn.dataset.method || "—");
-                    setText("rcptRef", btn.dataset.ref || "N/A");
-                    setText("rcptCashier", btn.dataset.cashier || "Staff");
-                    setText("rcptAmount", btn.dataset.amount || "₱0.00");
-
-                    receiptModal.hidden = false;
-                });
-            });
-
-            if (closeReceiptBtn) {
-                closeReceiptBtn.addEventListener("click", closeReceiptModal);
-            }
-
-            receiptModal.addEventListener("click", (e) => {
-                if (e.target === receiptModal) closeReceiptModal();
-            });
-
-            document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape" && !receiptModal.hidden) {
-                    closeReceiptModal();
-                }
-            });
-        }
     });
 })();
