@@ -2,12 +2,13 @@
 ==============================================================================
 MODULE: app/routes/payments.py
 DESCRIPTION: Payment processing for Cash, Manual GCash, and Automated Xendit
-             GCash Checkout using exact Decimal math, Smart Order Lifecycle
-             (auto-completing 'ready' orders while preserving washing status
-             on advance payments), duplicate reference guards, server-side
-             Xendit invoice verification, batch-fetched itemized E-Receipt
-             snapshots, Shop GCash QR lookup, HMAC-signed public mobile
-             E-Receipt route (/receipt/<order_number>), and audit logging.
+             GCash Checkout using exact Decimal math, row-level locking
+             against double payments, Smart Order Lifecycle (auto-completing
+             'ready' orders while preserving washing status on advance
+             payments), duplicate reference guards, persistent pending Xendit
+             invoice tracking, server-side Xendit verification, itemized
+             E-Receipt snapshots, Shop GCash QR lookup, HMAC-signed public
+             mobile E-Receipt route (/receipt/<order_number>), and audit logs.
 ==============================================================================
 """
 
@@ -16,8 +17,10 @@ import hmac
 import json
 import logging
 import os
+import time
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+import mysql.connector
 from flask import (
     Blueprint,
     current_app,
@@ -47,6 +50,7 @@ ALLOWED_PAYMENT_METHODS = frozenset({"cash", "gcash"})
 BLOCKED_ORDER_STATUSES = frozenset({"cancelled", "voided"})
 MAX_TENDERED_AMOUNT = Decimal("1000000.00")
 MAX_REFERENCE_LENGTH = 100
+XENDIT_PENDING_KEY_PREFIX = "xendit_pending_order_"
 CENT = Decimal("0.01")
 
 
@@ -113,9 +117,10 @@ def _generate_receipt_signature(order_number: str, payment_id: int) -> str:
     Generates a 16-char HMAC-SHA256 verification token bound to both the
     order_number and payment_id so public receipt URLs cannot be guessed or forged.
     """
-    secret_raw = str(
-        current_app.config.get("SECRET_KEY") or os.getenv("SECRET_KEY") or "washwise-receipt-secret"
-    )
+    secret_raw = str(current_app.config.get("SECRET_KEY") or "").strip()
+    if not secret_raw:
+        raise RuntimeError("SECRET_KEY must be configured to sign E-Receipt URLs.")
+
     payload = f"ww-rcpt:{(order_number or '').strip()}:{int(payment_id)}".encode("utf-8")
     digest = hmac.new(secret_raw.encode("utf-8"), payload, hashlib.sha256).hexdigest()
     return digest[:16]
@@ -150,7 +155,7 @@ def _resolve_public_base_url() -> str:
 def _resolve_shop_gcash_qr_url(cursor) -> str | None:
     """
     Looks up the owner-uploaded Shop GCash QR filename in system_settings and
-    verifies the image exists on disk under static/images/qr/ (zero broken links).
+    verifies the image exists strictly inside static/images/qr/.
     """
     try:
         cursor.execute(
@@ -170,13 +175,19 @@ def _resolve_shop_gcash_qr_url(cursor) -> str | None:
     if not raw_val:
         return None
 
-    # Use basename only to prevent directory traversal
     safe_name = os.path.basename(raw_val)
-    if not safe_name:
+    if not safe_name or safe_name in (".", ".."):
         return None
 
-    qr_disk_path = os.path.join(current_app.static_folder, "images", "qr", safe_name)
-    if os.path.isfile(qr_disk_path):
+    qr_dir = os.path.realpath(os.path.join(current_app.static_folder, "images", "qr"))
+    candidate_path = os.path.realpath(os.path.join(qr_dir, safe_name))
+    try:
+        if os.path.commonpath([qr_dir, candidate_path]) != qr_dir:
+            return None
+    except ValueError:
+        return None
+
+    if os.path.isfile(candidate_path):
         return url_for("static", filename=f"images/qr/{safe_name}")
 
     return None
@@ -218,10 +229,41 @@ def _log_audit(
         logger.error("[AUDIT LOG] Failed to record payment action '%s': %s", action, exc)
 
 
+def _pending_xendit_setting_key(order_id: int) -> str:
+    """Returns the canonical system_settings key for a pending Xendit invoice."""
+    return f"{XENDIT_PENDING_KEY_PREFIX}{int(order_id)}"
+
+
 def _remember_pending_xendit_invoice(order_id: int, invoice_id: str) -> None:
-    """Stores the latest pending Xendit invoice_id per order in the staff session."""
+    """
+    Persists the latest pending Xendit invoice_id in MySQL (survives logout or
+    browser switches) and mirrors it in the staff session for fast lookup.
+    """
+    setting_key = _pending_xendit_setting_key(order_id)
+    setting_val = json.dumps(
+        {
+            "invoice_id": invoice_id,
+            "created_at": int(time.time()),
+        }
+    )
+    try:
+        with get_db_cursor(commit=True) as cursor:
+            cursor.execute(
+                """
+                INSERT INTO system_settings (setting_key, setting_value)
+                VALUES (%s, %s)
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
+                """,
+                (setting_key, setting_val),
+            )
+    except Exception as exc:
+        logger.warning(
+            "[XENDIT] Could not persist pending invoice for order_id=%s: %s",
+            order_id,
+            exc,
+        )
+
     pending_map = dict(session.get("xendit_pending_invoices") or {})
-    # Keep session compact by capping stored entries to the latest 15 orders
     if len(pending_map) >= 15:
         oldest_key = next(iter(pending_map))
         pending_map.pop(oldest_key, None)
@@ -230,22 +272,81 @@ def _remember_pending_xendit_invoice(order_id: int, invoice_id: str) -> None:
     session.modified = True
 
 
+def _get_pending_xendit_invoice(order_id: int) -> str:
+    """
+    Retrieves a pending Xendit invoice_id for an order, checking the staff
+    session first and falling back to the persisted system_settings record.
+    """
+    pending_map = session.get("xendit_pending_invoices") or {}
+    session_inv = str(pending_map.get(str(order_id)) or "").strip()
+    if session_inv:
+        return session_inv
+
+    setting_key = _pending_xendit_setting_key(order_id)
+    try:
+        with get_db_cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT setting_value
+                FROM system_settings
+                WHERE setting_key = %s
+                LIMIT 1
+                """,
+                (setting_key,),
+            )
+            row = cursor.fetchone()
+    except Exception as exc:
+        logger.warning(
+            "[XENDIT] Could not load persisted pending invoice for order_id=%s: %s",
+            order_id,
+            exc,
+        )
+        return ""
+
+    raw_val = (row.get("setting_value") or "").strip() if row else ""
+    if not raw_val:
+        return ""
+
+    try:
+        parsed = json.loads(raw_val)
+        if isinstance(parsed, dict):
+            return str(parsed.get("invoice_id") or "").strip()
+    except (ValueError, TypeError):
+        return raw_val
+    return ""
+
+
 def _clear_pending_xendit_invoice(order_id: int) -> None:
-    """Removes a completed/cancelled order from the pending Xendit session map."""
+    """Removes a completed/cancelled order from both session and persisted storage."""
     pending_map = dict(session.get("xendit_pending_invoices") or {})
     if str(order_id) in pending_map:
         pending_map.pop(str(order_id), None)
         session["xendit_pending_invoices"] = pending_map
         session.modified = True
 
+    setting_key = _pending_xendit_setting_key(order_id)
+    try:
+        with get_db_cursor(commit=True) as cursor:
+            cursor.execute(
+                "DELETE FROM system_settings WHERE setting_key = %s",
+                (setting_key,),
+            )
+    except Exception as exc:
+        logger.warning(
+            "[XENDIT] Could not clear persisted pending invoice for order_id=%s: %s",
+            order_id,
+            exc,
+        )
+
 
 def _finalize_xendit_payment(order_id: int, invoice_id: str) -> dict:
     """
     Verifies a Xendit invoice directly with Xendit's API and, if PAID/SETTLED,
-    records it in MySQL using exact Decimal math and Smart Order Lifecycle.
+    records it in MySQL using row-level locking, exact Decimal math, and
+    Smart Order Lifecycle.
 
-    Network calls are performed OUTSIDE the database transaction so MySQL locks
-    are never held during external HTTP latency.
+    Network calls run OUTSIDE the database transaction so MySQL locks are
+    never held during external HTTP latency.
     """
     # Step 1: Authoritative server-side lookup on Xendit
     invoice = get_invoice(invoice_id)
@@ -267,132 +368,157 @@ def _finalize_xendit_payment(order_id: int, invoice_id: str) -> dict:
     auto_completed = False
     remaining_status = ""
 
-    # Step 2: Validate ownership, prevent duplicates, and commit atomically
-    with get_db_cursor(commit=True) as cursor:
-        cursor.execute(
-            """
-            SELECT order_id, order_number, total_amount, status
-            FROM orders
-            WHERE order_id = %s
-            LIMIT 1
-            """,
-            (order_id,),
-        )
-        order = cursor.fetchone()
-        if not order:
-            return {"ok": False, "paid": False, "message": "Order not found."}
-
-        order_number = order["order_number"]
-        current_status = (order.get("status") or "").strip().lower()
-
-        if current_status in BLOCKED_ORDER_STATUSES:
-            return {
-                "ok": False,
-                "paid": False,
-                "message": "Cannot record payment for a cancelled or voided order.",
-            }
-
-        # Verify the Xendit invoice actually belongs to this order (anti-spoofing)
-        expected_prefix = f"WW-{order_number}-"
-        if not str(invoice.get("external_id") or "").startswith(expected_prefix):
-            logger.warning(
-                "[XENDIT] External ID mismatch: expected prefix '%s', got '%s'",
-                expected_prefix,
-                invoice.get("external_id"),
-            )
-            return {
-                "ok": False,
-                "paid": False,
-                "message": "Xendit invoice does not match the selected order.",
-            }
-
-        exact_amount = Decimal(str(order["total_amount"])).quantize(
-            CENT, rounding=ROUND_HALF_UP
-        )
-
-        # Verify paid amount matches or covers the exact order total
-        paid_raw = invoice.get("paid_amount")
-        if paid_raw is None:
-            paid_raw = invoice.get("amount")
-        paid_dec = _parse_money(paid_raw)
-        if paid_dec is None or paid_dec < exact_amount:
-            return {
-                "ok": False,
-                "paid": False,
-                "message": "Verified Xendit paid amount does not cover the order total.",
-            }
-
-        # Idempotency guard: if order was already recorded as paid, succeed cleanly
-        cursor.execute(
-            """
-            SELECT payment_id
-            FROM payments
-            WHERE order_id = %s AND payment_status = 'paid'
-            LIMIT 1
-            """,
-            (order_id,),
-        )
-        existing_order_pay = cursor.fetchone()
-        if existing_order_pay:
-            _clear_pending_xendit_invoice(order_id)
-            return {
-                "ok": True,
-                "paid": True,
-                "already_recorded": True,
-                "order_number": order_number,
-                "amount": exact_amount,
-                "message": f"Order {order_number} is already recorded as PAID.",
-            }
-
-        # Guard against reusing the same Xendit invoice ID on another order
-        verified_ref = invoice["invoice_id"][:MAX_REFERENCE_LENGTH]
-        cursor.execute(
-            """
-            SELECT payment_id
-            FROM payments
-            WHERE payment_status = 'paid'
-              AND transaction_reference = %s
-            LIMIT 1
-            """,
-            (verified_ref,),
-        )
-        if cursor.fetchone():
-            return {
-                "ok": False,
-                "paid": False,
-                "message": "This Xendit invoice was already linked to another payment.",
-            }
-
-        cursor.execute(
-            """
-            INSERT INTO payments
-            (order_id, received_by, amount, payment_method,
-             payment_provider, transaction_reference,
-             payment_status, paid_at)
-            VALUES (%s, %s, %s, 'gcash', 'xendit', %s, 'paid', NOW())
-            """,
-            (
-                order_id,
-                received_by,
-                exact_amount,
-                verified_ref,
-            ),
-        )
-        created_payment_id = cursor.lastrowid
-
-        # Apply Smart Order Lifecycle
-        if current_status == "ready":
+    # Step 2: Lock the order row, enforce idempotency, and commit atomically
+    try:
+        with get_db_cursor(commit=True) as cursor:
             cursor.execute(
                 """
-                UPDATE orders
-                SET status = 'completed', claimed_at = NOW()
+                SELECT order_id, order_number, total_amount, status
+                FROM orders
                 WHERE order_id = %s
+                LIMIT 1
+                FOR UPDATE
                 """,
                 (order_id,),
             )
-            auto_completed = True
-        else:
-            remaining_status = current_status
+            order = cursor.fetchone()
+            if not order:
+                return {"ok": False, "paid": False, "message": "Order not found."}
+
+            order_number = order["order_number"]
+            current_status = (order.get("status") or "").strip().lower()
+
+            if current_status in BLOCKED_ORDER_STATUSES:
+                return {
+                    "ok": False,
+                    "paid": False,
+                    "message": "Cannot record payment for a cancelled or voided order.",
+                }
+
+            # Verify the Xendit invoice actually belongs to this order (anti-spoofing)
+            expected_prefix = f"WW-{order_number}-"
+            if not str(invoice.get("external_id") or "").startswith(expected_prefix):
+                logger.warning(
+                    "[XENDIT] External ID mismatch: expected prefix '%s', got '%s'",
+                    expected_prefix,
+                    invoice.get("external_id"),
+                )
+                return {
+                    "ok": False,
+                    "paid": False,
+                    "message": "Xendit invoice does not match the selected order.",
+                }
+
+            exact_amount = Decimal(str(order["total_amount"])).quantize(
+                CENT, rounding=ROUND_HALF_UP
+            )
+            if exact_amount <= Decimal("0.00"):
+                return {
+                    "ok": False,
+                    "paid": False,
+                    "message": "Order total must be greater than PHP 0.00 to record payment.",
+                }
+
+            # Verify paid amount matches or covers the exact order total
+            paid_raw = invoice.get("paid_amount")
+            if paid_raw is None:
+                paid_raw = invoice.get("amount")
+            paid_dec = _parse_money(paid_raw)
+            if paid_dec is None or paid_dec < exact_amount:
+                return {
+                    "ok": False,
+                    "paid": False,
+                    "message": "Verified Xendit paid amount does not cover the order total.",
+                }
+
+            # Idempotency guard under row lock: succeed cleanly if already paid
+            cursor.execute(
+                """
+                SELECT payment_id
+                FROM payments
+                WHERE order_id = %s AND payment_status = 'paid'
+                LIMIT 1
+                """,
+                (order_id,),
+            )
+            existing_order_pay = cursor.fetchone()
+            if existing_order_pay:
+                _clear_pending_xendit_invoice(order_id)
+                return {
+                    "ok": True,
+                    "paid": True,
+                    "already_recorded": True,
+                    "order_number": order_number,
+                    "amount": exact_amount,
+                    "message": f"Order {order_number} is already recorded as PAID.",
+                }
+
+            # Guard against reusing the same Xendit invoice ID on another order
+            verified_ref = invoice["invoice_id"][:MAX_REFERENCE_LENGTH]
+            cursor.execute(
+                """
+                SELECT payment_id
+                FROM payments
+                WHERE payment_status = 'paid'
+                  AND transaction_reference = %s
+                LIMIT 1
+                """,
+                (verified_ref,),
+            )
+            if cursor.fetchone():
+                return {
+                    "ok": False,
+                    "paid": False,
+                    "message": "This Xendit invoice was already linked to another payment.",
+                }
+
+            cursor.execute(
+                """
+                INSERT INTO payments
+                (order_id, received_by, amount, payment_method,
+                 payment_provider, transaction_reference,
+                 payment_status, paid_at)
+                VALUES (%s, %s, %s, 'gcash', 'xendit', %s, 'paid', NOW())
+                """,
+                (
+                    order_id,
+                    received_by,
+                    exact_amount,
+                    verified_ref,
+                ),
+            )
+            created_payment_id = cursor.lastrowid
+
+            # Apply Smart Order Lifecycle
+            if current_status == "ready":
+                cursor.execute(
+                    """
+                    UPDATE orders
+                    SET status = 'completed', claimed_at = NOW()
+                    WHERE order_id = %s
+                    """,
+                    (order_id,),
+                )
+                auto_completed = True
+            else:
+                remaining_status = current_status
+    except mysql.connector.IntegrityError as exc:
+        logger.warning(
+            "[XENDIT] Integrity conflict recording payment for order_id=%s: %s",
+            order_id,
+            exc,
+        )
+        if exc.errno == 1062:
+            return {
+                "ok": False,
+                "paid": False,
+                "message": "This Xendit invoice was already recorded for a payment.",
+            }
+        return {
+            "ok": False,
+            "paid": False,
+            "message": "Could not record Xendit payment due to a database conflict.",
+        }
 
     _clear_pending_xendit_invoice(order_id)
 
@@ -442,9 +568,9 @@ def payments():
     GET:  Lists unpaid active orders, recent payment history enriched with
           batch-fetched itemized line details and HMAC-signed public receipt
           URLs, Xendit availability flag, and optional Shop GCash QR URL.
-    POST: Processes Manual Cash & Manual GCash payments using exact Decimal
-          math, duplicate GCash reference guards, Smart Lifecycle updates,
-          and security audit logging.
+    POST: Processes Manual Cash & Manual GCash payments using row-level
+          locking, exact Decimal math, duplicate GCash reference guards,
+          Smart Lifecycle updates, and security audit logging.
     """
     if request.method == "POST":
         try:
@@ -482,122 +608,152 @@ def payments():
         auto_completed = False
         remaining_status = ""
 
-        with get_db_cursor(commit=True) as cursor:
-            cursor.execute(
-                """
-                SELECT order_id, order_number, total_amount, status
-                FROM orders
-                WHERE order_id = %s
-                LIMIT 1
-                """,
-                (order_id,),
-            )
-            order = cursor.fetchone()
-
-            if not order:
-                flash("Order not found.", "error")
-                return redirect(url_for("payments.payments"))
-
-            order_number = order["order_number"]
-            current_status = (order.get("status") or "").strip().lower()
-
-            if current_status in BLOCKED_ORDER_STATUSES:
-                flash("Cannot process payment for a cancelled or voided order.", "error")
-                return redirect(url_for("payments.payments"))
-
-            cursor.execute(
-                """
-                SELECT payment_id
-                FROM payments
-                WHERE order_id = %s AND payment_status = 'paid'
-                LIMIT 1
-                """,
-                (order_id,),
-            )
-            if cursor.fetchone():
-                flash(f"Order {order_number} has already been paid.", "error")
-                return redirect(url_for("payments.payments"))
-
-            # Prevent accidental or fraudulent reuse of an existing GCash reference number
-            if payment_method == "gcash" and transaction_reference:
+        try:
+            with get_db_cursor(commit=True) as cursor:
+                # Lock target order row to prevent concurrent double payments
                 cursor.execute(
                     """
-                    SELECT p.payment_id, o.order_number
-                    FROM payments p
-                    JOIN orders o ON p.order_id = o.order_id
-                    WHERE p.payment_status = 'paid'
-                      AND LOWER(p.payment_method) = 'gcash'
-                      AND LOWER(TRIM(p.transaction_reference)) = LOWER(%s)
+                    SELECT order_id, order_number, total_amount, status
+                    FROM orders
+                    WHERE order_id = %s
+                    LIMIT 1
+                    FOR UPDATE
+                    """,
+                    (order_id,),
+                )
+                order = cursor.fetchone()
+
+                if not order:
+                    flash("Order not found.", "error")
+                    return redirect(url_for("payments.payments"))
+
+                order_number = order["order_number"]
+                current_status = (order.get("status") or "").strip().lower()
+
+                if current_status in BLOCKED_ORDER_STATUSES:
+                    flash("Cannot process payment for a cancelled or voided order.", "error")
+                    return redirect(url_for("payments.payments"))
+
+                cursor.execute(
+                    """
+                    SELECT payment_id
+                    FROM payments
+                    WHERE order_id = %s AND payment_status = 'paid'
                     LIMIT 1
                     """,
-                    (transaction_reference,),
+                    (order_id,),
                 )
-                dup_ref = cursor.fetchone()
-                if dup_ref:
+                if cursor.fetchone():
+                    flash(f"Order {order_number} has already been paid.", "error")
+                    return redirect(url_for("payments.payments"))
+
+                # Prevent accidental or fraudulent reuse of an existing GCash reference number
+                if payment_method == "gcash" and transaction_reference:
+                    cursor.execute(
+                        """
+                        SELECT p.payment_id, o.order_number
+                        FROM payments p
+                        JOIN orders o ON p.order_id = o.order_id
+                        WHERE p.payment_status = 'paid'
+                          AND LOWER(p.payment_method) = 'gcash'
+                          AND LOWER(TRIM(p.transaction_reference)) = LOWER(%s)
+                        LIMIT 1
+                        """,
+                        (transaction_reference,),
+                    )
+                    dup_ref = cursor.fetchone()
+                    if dup_ref:
+                        flash(
+                            f"GCash reference '{transaction_reference}' was already used "
+                            f"for order {dup_ref['order_number']}. Please verify the receipt.",
+                            "error",
+                        )
+                        return redirect(url_for("payments.payments"))
+
+                exact_amount = Decimal(str(order["total_amount"])).quantize(
+                    CENT, rounding=ROUND_HALF_UP
+                )
+                if exact_amount <= Decimal("0.00"):
                     flash(
-                        f"GCash reference '{transaction_reference}' was already used "
-                        f"for order {dup_ref['order_number']}. Please verify the receipt.",
+                        "Order total must be greater than ₱0.00 to record payment.",
                         "error",
                     )
                     return redirect(url_for("payments.payments"))
 
-            exact_amount = Decimal(str(order["total_amount"])).quantize(
-                CENT, rounding=ROUND_HALF_UP
-            )
+                # Validate Amount Received using exact finite Decimal arithmetic
+                raw_received = request.form.get("amount_tendered", "")
+                amount_received = _parse_money(raw_received, fallback=exact_amount)
+                if amount_received is None:
+                    flash("Please enter a valid amount received.", "error")
+                    return redirect(url_for("payments.payments"))
 
-            # Validate Amount Received using exact finite Decimal arithmetic
-            raw_received = request.form.get("amount_tendered", "")
-            amount_received = _parse_money(raw_received, fallback=exact_amount)
-            if amount_received is None:
-                flash("Please enter a valid amount received.", "error")
-                return redirect(url_for("payments.payments"))
+                if amount_received < exact_amount:
+                    flash(
+                        f"Amount received (₱{amount_received:,.2f}) is less than the "
+                        f"order total (₱{exact_amount:,.2f}).",
+                        "error",
+                    )
+                    return redirect(url_for("payments.payments"))
 
-            if amount_received < exact_amount:
-                flash(
-                    f"Amount received (₱{amount_received:,.2f}) is less than the "
-                    f"order total (₱{exact_amount:,.2f}).",
-                    "error",
+                change_due = (amount_received - exact_amount).quantize(
+                    CENT, rounding=ROUND_HALF_UP
                 )
-                return redirect(url_for("payments.payments"))
 
-            change_due = (amount_received - exact_amount).quantize(
-                CENT, rounding=ROUND_HALF_UP
-            )
-
-            # Record the exact order price in payments.amount for 100% accurate Sales Analytics
-            cursor.execute(
-                """
-                INSERT INTO payments
-                (order_id, received_by, amount, payment_method,
-                 payment_provider, transaction_reference,
-                 payment_status, paid_at)
-                VALUES (%s, %s, %s, %s, 'manual', %s, 'paid', NOW())
-                """,
-                (
-                    order_id,
-                    received_by,
-                    exact_amount,
-                    payment_method,
-                    transaction_reference,
-                ),
-            )
-            created_payment_id = cursor.lastrowid
-
-            # Smart Lifecycle:
-            # - If order is already 'ready', paying claims & completes it automatically.
-            # - If 'pending' or 'in process', keep washing status intact (advance payment).
-            if current_status == "ready":
+                # Record the exact order price in payments.amount for 100% accurate Sales Analytics
                 cursor.execute(
                     """
-                    UPDATE orders
-                    SET status = 'completed', claimed_at = NOW()
-                    WHERE order_id = %s
+                    INSERT INTO payments
+                    (order_id, received_by, amount, payment_method,
+                     payment_provider, transaction_reference,
+                     payment_status, paid_at)
+                    VALUES (%s, %s, %s, %s, 'manual', %s, 'paid', NOW())
                     """,
-                    (order_id,),
+                    (
+                        order_id,
+                        received_by,
+                        exact_amount,
+                        payment_method,
+                        transaction_reference,
+                    ),
                 )
-                auto_completed = True
+                created_payment_id = cursor.lastrowid
+
+                # Smart Lifecycle:
+                # - If order is already 'ready', paying claims & completes it automatically.
+                # - If 'pending' or 'in process', keep washing status intact (advance payment).
+                if current_status == "ready":
+                    cursor.execute(
+                        """
+                        UPDATE orders
+                        SET status = 'completed', claimed_at = NOW()
+                        WHERE order_id = %s
+                        """,
+                        (order_id,),
+                    )
+                    auto_completed = True
+                else:
+                    remaining_status = current_status
+        except mysql.connector.IntegrityError as exc:
+            logger.warning(
+                "[PAYMENTS] Integrity error recording manual payment for order_id=%s: %s",
+                order_id,
+                exc,
+            )
+            if exc.errno == 1062 and transaction_reference:
+                flash(
+                    f"Reference number '{transaction_reference}' has already been recorded. "
+                    "Please verify the receipt.",
+                    "error",
+                )
             else:
-                remaining_status = current_status
+                flash(
+                    "Could not record payment due to a database conflict. Please refresh and try again.",
+                    "error",
+                )
+            return redirect(url_for("payments.payments"))
+
+        # Clear any stale pending Xendit checkout if the order was settled manually
+        _clear_pending_xendit_invoice(order_id)
 
         ref_audit = f" | Ref: {transaction_reference}" if transaction_reference else ""
         lifecycle_note = (
@@ -645,7 +801,7 @@ def payments():
 
         return redirect(url_for("payments.payments"))
 
-    # --- GET: Fetch Unpaid Orders, Enriched Payment History & Shop GCash QR ---
+    # --- GET: Fetch Unpaid Orders, Enriched Paid Payment History & Shop GCash QR ---
     public_base_url = _resolve_public_base_url()
 
     with get_db_cursor() as cursor:
@@ -690,9 +846,10 @@ def payments():
                 u.first_name AS cashier_fname,
                 u.last_name AS cashier_lname
             FROM payments p
-            JOIN orders o    ON p.order_id    = o.order_id
-            JOIN customers c ON o.customer_id = c.customer_id
+            JOIN orders o     ON p.order_id    = o.order_id
+            JOIN customers c  ON o.customer_id = c.customer_id
             LEFT JOIN users u ON p.received_by = u.user_id
+            WHERE p.payment_status = 'paid'
             ORDER BY p.paid_at DESC
             LIMIT 200
             """
@@ -892,6 +1049,17 @@ def xendit_create_checkout():
     exact_amount = Decimal(str(order["total_amount"])).quantize(
         CENT, rounding=ROUND_HALF_UP
     )
+    if exact_amount <= Decimal("0.00"):
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "message": "Order total must be greater than PHP 0.00 for Xendit checkout.",
+                }
+            ),
+            400,
+        )
+
     customer_name = f"{order['first_name']} {order['last_name']}".strip()
     public_base_url = _resolve_public_base_url()
 
@@ -949,8 +1117,7 @@ def xendit_verify_checkout():
 
     invoice_id = str(payload.get("invoice_id") or "").strip()
     if not invoice_id:
-        pending_map = session.get("xendit_pending_invoices") or {}
-        invoice_id = str(pending_map.get(str(order_id)) or "").strip()
+        invoice_id = _get_pending_xendit_invoice(order_id)
 
     if not invoice_id:
         return (
@@ -1001,10 +1168,9 @@ def xendit_callback(order_id: int):
         )
         return redirect(url_for("payments.payments", order_id=order_id))
 
-    pending_map = session.get("xendit_pending_invoices") or {}
     invoice_id = (
         (request.args.get("invoice_id") or "").strip()
-        or str(pending_map.get(str(order_id)) or "").strip()
+        or _get_pending_xendit_invoice(order_id)
     )
 
     if not invoice_id:

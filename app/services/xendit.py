@@ -4,13 +4,15 @@ MODULE: app/services/xendit.py
 DESCRIPTION: Isolated Xendit Invoices API v2 client for WashWise GCash
              checkout sessions. Handles PHP GCash-only invoice creation,
              fractional-weight laundry item formatting, server-side status
-             verification, and safe error handling without leaking API keys.
+             verification, safe JSON parsing, and clean error handling
+             without leaking API keys.
 ==============================================================================
 """
 
 import logging
 import os
 import re
+import secrets
 import time
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -20,7 +22,10 @@ from flask import current_app, has_app_context
 logger = logging.getLogger(__name__)
 
 XENDIT_API_BASE = "https://api.xendit.co"
+XENDIT_CONNECT_TIMEOUT_SECONDS = 5
 XENDIT_TIMEOUT_SECONDS = 15
+_REQUEST_TIMEOUT = (XENDIT_CONNECT_TIMEOUT_SECONDS, XENDIT_TIMEOUT_SECONDS)
+
 DEFAULT_INVOICE_DURATION_SECONDS = 1800  # 30 minutes before unpaid link expires
 PAID_INVOICE_STATUSES = frozenset({"PAID", "SETTLED"})
 INVOICE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{8,100}$")
@@ -116,6 +121,30 @@ def _extract_error_message(response: requests.Response) -> str:
     return f"HTTP {response.status_code}"
 
 
+def _parse_json_object(response: requests.Response, action_label: str) -> dict:
+    """
+    Safely decodes a Xendit JSON object response so proxy or captive-portal
+    HTML pages raise a clean XenditError instead of an unhandled ValueError.
+    """
+    try:
+        data = response.json()
+    except ValueError as exc:
+        logger.error(
+            "[XENDIT] Non-JSON response during %s (HTTP %s).",
+            action_label,
+            response.status_code,
+        )
+        raise XenditError(
+            "Received an unexpected response from Xendit. Please try again or use Manual GCash."
+        ) from exc
+
+    if not isinstance(data, dict):
+        logger.error("[XENDIT] Malformed JSON payload during %s.", action_label)
+        raise XenditError("Xendit returned an unexpected response format.")
+
+    return data
+
+
 def create_gcash_invoice(
     *,
     order_number: str,
@@ -146,8 +175,8 @@ def create_gcash_invoice(
 
     peso_amount = _to_peso_float(amount)
 
-    # Append a Unix timestamp so retried checkout attempts always get a fresh external_id
-    external_id = f"WW-{clean_order_num}-{int(time.time())}"
+    # Timestamp + random hex prevents external_id collisions on rapid retries
+    external_id = f"WW-{clean_order_num}-{int(time.time())}-{secrets.token_hex(2)}"
 
     payload: dict = {
         "external_id": external_id,
@@ -186,7 +215,7 @@ def create_gcash_invoice(
                 "Accept": "application/json",
                 "Content-Type": "application/json",
             },
-            timeout=XENDIT_TIMEOUT_SECONDS,
+            timeout=_REQUEST_TIMEOUT,
         )
     except requests.Timeout as exc:
         logger.error("[XENDIT] Invoice creation timed out for %s", clean_order_num)
@@ -209,12 +238,12 @@ def create_gcash_invoice(
         )
         raise XenditError(f"Xendit rejected the checkout request: {err_msg}")
 
-    data = response.json()
+    data = _parse_json_object(response, "invoice creation")
     invoice_id = str(data.get("id") or "").strip()
     invoice_url = str(data.get("invoice_url") or "").strip()
 
-    if not invoice_id or not invoice_url:
-        raise XenditError("Xendit returned an incomplete invoice response.")
+    if not invoice_id or not invoice_url or not invoice_url.startswith("https://"):
+        raise XenditError("Xendit returned an incomplete or unsafe invoice response.")
 
     return {
         "invoice_id": invoice_id,
@@ -247,7 +276,7 @@ def get_invoice(invoice_id: str) -> dict:
             f"{XENDIT_API_BASE}/v2/invoices/{clean_id}",
             auth=(secret_key, ""),
             headers={"Accept": "application/json"},
-            timeout=XENDIT_TIMEOUT_SECONDS,
+            timeout=_REQUEST_TIMEOUT,
         )
     except requests.Timeout as exc:
         logger.error("[XENDIT] Verification timed out for invoice %s", clean_id)
@@ -266,7 +295,7 @@ def get_invoice(invoice_id: str) -> dict:
         )
         raise XenditError(f"Could not verify Xendit invoice: {err_msg}")
 
-    data = response.json()
+    data = _parse_json_object(response, "invoice verification")
     status = str(data.get("status") or "").strip().upper()
 
     return {
