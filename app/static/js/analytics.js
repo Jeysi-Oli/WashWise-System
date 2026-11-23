@@ -2,9 +2,10 @@
    MODULE: app/static/js/analytics.js
    DESCRIPTION: Offline-capable Business Intelligence controller for the
                 dedicated Owner Analytics page (/analytics). Synchronizes
-                period KPI cards and all 4 Chart.js visualizations under a
+                period KPI cards and all 5 Chart.js visualizations under a
                 single global date-range filter with refresh controls,
-                AbortController race protection, and smooth in-place updates.
+                AbortController race protection, smooth in-place updates,
+                and AI Sales Forecasting with Weather context.
    ========================================================================== */
 
 (() => {
@@ -29,6 +30,7 @@
         };
 
         const chartConfigs = {
+            forecast: { canvasId: "salesForecastChart", emptyId: "salesForecastEmpty" },
             sales: { canvasId: "salesTrendChart", emptyId: "salesTrendEmpty" },
             services: { canvasId: "serviceBreakdownChart", emptyId: "serviceBreakdownEmpty" },
             payments: { canvasId: "paymentMethodsChart", emptyId: "paymentMethodsEmpty" },
@@ -37,6 +39,7 @@
 
         // Active Chart.js instances tracked for smooth in-place updates and cleanup
         const chartInstances = {
+            forecast: null,
             sales: null,
             services: null,
             payments: null,
@@ -45,6 +48,7 @@
 
         // Mutable metadata store so tooltip callbacks always read fresh period values
         const chartMeta = {
+            forecast: { weatherContext: [] },
             sales: { rawDates: [] },
             services: { counts: [], total: 0 },
             payments: { counts: [], total: 0 },
@@ -259,7 +263,123 @@
         }
 
         // =====================================================================
-        // 2. SALES REVENUE TREND (LINE CHART)
+        // 2. AI SALES FORECAST (LINE CHART WITH DASHED LINE & WEATHER CONTEXT)
+        // =====================================================================
+        async function renderSalesForecast(signal, replayAnimation = false) {
+            const canvasEl = $(chartConfigs.forecast.canvasId);
+            if (!canvasEl) return;
+
+            try {
+                const data = await fetchAnalyticsJson(
+                    `/api/analytics/forecast`,
+                    signal
+                );
+
+                const rawDates = Array.isArray(data.labels) ? data.labels : [];
+                const values = Array.isArray(data.values) ? data.values.map((v) => Number(v) || 0) : [];
+                const weatherContext = Array.isArray(data.weather_context) ? data.weather_context : [];
+
+                if (!data.has_data || rawDates.length === 0) {
+                    showChartState("forecast", "Forecasting model data not available.");
+                    return;
+                }
+
+                const canvas = showChartCanvas("forecast");
+                if (!canvas) return;
+
+                chartMeta.forecast.weatherContext = weatherContext;
+                const shortLabels = rawDates.map((iso) => formatIsoDate(iso, false));
+
+                if (chartInstances.forecast) {
+                    const existing = chartInstances.forecast;
+                    existing.data.labels = shortLabels;
+                    existing.data.datasets[0].data = values;
+                    applySmoothUpdate(existing, replayAnimation);
+                    return;
+                }
+
+                const ctx = canvas.getContext("2d");
+                const gradient = ctx.createLinearGradient(0, 0, 0, 290);
+                gradient.addColorStop(0, "rgba(59, 130, 246, 0.42)");
+                gradient.addColorStop(1, "rgba(59, 130, 246, 0.0)");
+
+                chartInstances.forecast = new Chart(ctx, {
+                    type: "line",
+                    data: {
+                        labels: shortLabels,
+                        datasets: [
+                            {
+                                label: "Predicted Sales",
+                                data: values,
+                                borderColor: "#3b82f6", // Blue line to differentiate from actual teal line
+                                backgroundColor: gradient,
+                                borderWidth: 3,
+                                borderDash: [6, 6], // Dashed line for forecast
+                                pointBackgroundColor: "#ffffff",
+                                pointBorderColor: "#3b82f6",
+                                pointBorderWidth: 2,
+                                pointRadius: 4,
+                                pointHoverRadius: 6,
+                                fill: true,
+                                tension: 0.35,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        animation: { duration: 700, easing: "easeOutQuart" },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: "#102a2a",
+                                padding: 11,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    title: (items) => {
+                                        const idx = items[0]?.dataIndex ?? 0;
+                                        return formatIsoDate(chartMeta.forecast.rawDates ? chartMeta.forecast.rawDates[idx] : rawDates[idx], true) + " (Forecast)";
+                                    },
+                                    label: (ctxItem) => {
+                                        const idx = ctxItem.dataIndex;
+                                        const weatherCode = chartMeta.forecast.weatherContext[idx];
+                                        const weatherText = weatherCode === 1 ? "🌧️ Rainy" : "☀️ Sunny";
+                                        return ` Predicted: ${formatPeso(ctxItem.parsed.y)} (${weatherText})`;
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: "rgba(59, 130, 246, 0.1)" },
+                                ticks: {
+                                    color: "#4e6e6c",
+                                    callback: (val) => formatPesoAxis(val),
+                                },
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: {
+                                    color: "#4e6e6c",
+                                    autoSkip: true,
+                                    maxTicksLimit: 7,
+                                    maxRotation: 0,
+                                },
+                            },
+                        },
+                    },
+                });
+            } catch (err) {
+                if (err.name === "AbortError") return;
+                console.error("[Analytics] Sales forecast error:", err);
+                showChartState("forecast", "Unable to load AI forecast right now.", true);
+            }
+        }
+
+        // =====================================================================
+        // 3. SALES REVENUE TREND (LINE CHART)
         // =====================================================================
         async function renderSalesTrend(period, signal, replayAnimation = false) {
             const canvasEl = $(chartConfigs.sales.canvasId);
@@ -383,7 +503,7 @@
         }
 
         // =====================================================================
-        // 3. SERVICE BREAKDOWN (DOUGHNUT CHART)
+        // 4. SERVICE BREAKDOWN (DOUGHNUT CHART)
         // =====================================================================
         async function renderServiceBreakdown(period, signal, replayAnimation = false) {
             const canvasEl = $(chartConfigs.services.canvasId);
@@ -481,7 +601,7 @@
         }
 
         // =====================================================================
-        // 4. PAYMENT METHOD DISTRIBUTION (PIE CHART)
+        // 5. PAYMENT METHOD DISTRIBUTION (PIE CHART)
         // =====================================================================
         async function renderPaymentMethods(period, signal, replayAnimation = false) {
             const canvasEl = $(chartConfigs.payments.canvasId);
@@ -579,7 +699,7 @@
         }
 
         // =====================================================================
-        // 5. TOP 5 CUSTOMERS BY SPENDING (HORIZONTAL BAR CHART)
+        // 6. TOP 5 CUSTOMERS BY SPENDING (HORIZONTAL BAR CHART)
         // =====================================================================
         async function renderTopCustomers(period, signal, replayAnimation = false) {
             const canvasEl = $(chartConfigs.customers.canvasId);
@@ -683,7 +803,7 @@
         }
 
         // =====================================================================
-        // 6. GLOBAL ORCHESTRATOR (FILTER + REFRESH BUTTON)
+        // 7. GLOBAL ORCHESTRATOR (FILTER + REFRESH BUTTON)
         // =====================================================================
         function setRefreshingState(isRefreshing) {
             if (!refreshBtn) return;
@@ -706,6 +826,7 @@
             try {
                 await Promise.allSettled([
                     updateSummaryKpis(period, controller.signal),
+                    renderSalesForecast(controller.signal, replayAnimation), // Forecast ignores period (always 7 days)
                     renderSalesTrend(period, controller.signal, replayAnimation),
                     renderServiceBreakdown(period, controller.signal, replayAnimation),
                     renderPaymentMethods(period, controller.signal, replayAnimation),

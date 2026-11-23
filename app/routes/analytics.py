@@ -4,14 +4,18 @@ MODULE: app/routes/analytics.py
 DESCRIPTION: Owner-restricted Business Intelligence page and Analytics API
              endpoints powering WashWise charts and KPI summaries. Supports
              a unified global date-range filter (7, 30, 90 days, or all-time)
-             across all analytical views.
+             across all analytical views, including AI Sales Forecasting.
 ==============================================================================
 """
 
 import logging
-from datetime import date, timedelta
+import json
+import joblib
+import urllib.request
+import os
+from datetime import date, datetime, timedelta
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, render_template, request, current_app
 
 from app.db import get_db_cursor
 from app.utils import login_required, role_required
@@ -19,6 +23,60 @@ from app.utils import login_required, role_required
 logger = logging.getLogger(__name__)
 
 bp = Blueprint("analytics", __name__)
+
+# Global variable to cache the ML model in memory
+_FORECAST_MODEL = None
+
+
+def _load_forecast_model():
+    """Loads the trained .pkl model from the app/models folder."""
+    global _FORECAST_MODEL
+    if _FORECAST_MODEL is None:
+        model_path = os.path.join(current_app.root_path, 'models', 'washwise_sales_model.pkl')
+        try:
+            _FORECAST_MODEL = joblib.load(model_path)
+            logger.info("[ANALYTICS] Sales forecasting model loaded successfully.")
+        except Exception as exc:
+            logger.error("[ANALYTICS] Failed to load forecasting model: %s", exc)
+            return None
+    return _FORECAST_MODEL
+
+
+def _get_7day_weather_forecast():
+    """Fetches next 7 days weather (rain probability) for Batangas using Open-Meteo."""
+    url = (
+        "https://api.open-meteo.com/v1/forecast"
+        "?latitude=13.8778&longitude=121.1047"
+        "&daily=precipitation_probability_max"
+        "&timezone=Asia%2FManila&forecast_days=7"
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "WashWise-POS/1.0"})
+        with urllib.request.urlopen(req, timeout=3.0) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        
+        dates = payload.get("daily", {}).get("time", [])
+        rain_probs = payload.get("daily", {}).get("precipitation_probability_max", [])
+        
+        forecast_data = []
+        for i in range(min(len(dates), 7)):
+            is_rainy = 1 if (rain_probs[i] or 0) >= 50 else 0
+            forecast_data.append({
+                "date": dates[i],
+                "rain_prob": rain_probs[i],
+                "weather_code": is_rainy
+            })
+        return forecast_data
+    except Exception as exc:
+        logger.warning("[WEATHER] 7-day forecast unavailable, falling back to sunny: %s", exc)
+        fallback = []
+        for i in range(1, 8):
+            fallback.append({
+                "date": (date.today() + timedelta(days=i)).isoformat(),
+                "rain_prob": 0,
+                "weather_code": 0
+            })
+        return fallback
 
 
 def _parse_int_arg(param_name: str, default: int, min_val: int, max_val: int) -> int:
@@ -71,6 +129,54 @@ def _get_date_bounds(period_days: int | None) -> tuple[date | None, date | None]
 def index():
     """Renders the dedicated Owner-only Business Intelligence & Analytics page."""
     return render_template("dashboard/analytics.html")
+
+
+@bp.route("/api/analytics/forecast")
+@login_required
+@role_required("Owner")
+def sales_forecast():
+    """Returns 7-day sales prediction based on Weather and the trained ML model."""
+    model = _load_forecast_model()
+    if not model:
+        return jsonify({"error": "Forecasting model not found or failed to load."}), 500
+
+    try:
+        weather_data = _get_7day_weather_forecast()
+        
+        # Base date used during the Colab training (2025-01-01)
+        base_date = datetime.strptime("2025-01-01", "%Y-%m-%d").date()
+        
+        predictions = []
+        labels = []
+
+        for item in weather_data:
+            target_date = datetime.strptime(item["date"], "%Y-%m-%d").date()
+            
+            # Calculate Day_Number (Days since base date)
+            day_number = (target_date - base_date).days
+            
+            # Prepare features: [[Day_Number, Weather_Code]]
+            features = [[day_number, item["weather_code"]]]
+            
+            # Predict
+            pred_sales = model.predict(features)[0]
+            
+            # Prevent negative sales
+            pred_sales = max(0, pred_sales)
+            
+            labels.append(item["date"])
+            predictions.append(round(pred_sales, 2))
+
+        return jsonify({
+            "has_data": True,
+            "labels": labels,
+            "values": predictions,
+            "weather_context": [w["weather_code"] for w in weather_data] # 1=Rain, 0=Sunny
+        })
+
+    except Exception as exc:
+        logger.error("[ANALYTICS] Forecasting failed: %s", exc)
+        return jsonify({"error": "Unable to generate sales forecast."}), 500
 
 
 @bp.route("/api/analytics/summary")
