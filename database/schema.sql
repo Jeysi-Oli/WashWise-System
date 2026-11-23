@@ -183,14 +183,14 @@ CREATE TABLE IF NOT EXISTS sms_notifications (
     notification_type     ENUM('order_ready', 'payment_received', 'other') NOT NULL DEFAULT 'order_ready',
     order_id              INT NULL,
     customer_id           INT NULL,
-    semaphore_message_id  VARCHAR(100) NULL,
-    semaphore_status      ENUM('queued', 'sent', 'delivered', 'failed') NOT NULL DEFAULT 'queued',
-    semaphore_error       TEXT NULL,
+    philsms_message_id    VARCHAR(100) NULL,
+    philsms_status        ENUM('queued', 'sent', 'delivered', 'failed') NOT NULL DEFAULT 'queued',
+    philsms_error         TEXT NULL,
     created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (order_id)    REFERENCES orders(order_id)       ON DELETE SET NULL,
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE SET NULL,
     INDEX idx_sms_created (created_at),
-    INDEX idx_sms_status (semaphore_status)
+    INDEX idx_sms_status (philsms_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 

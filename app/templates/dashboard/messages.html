@@ -60,7 +60,7 @@
     <div class="panel bento-4 sms-composer-panel">
         <div class="panel-head">
             <h2 class="panel-title">Compose Customer SMS</h2>
-            <span class="count-chip">Semaphore SMS</span>
+            <span class="count-chip">PhilSMS</span>
         </div>
 
         <form method="POST" action="{{ url_for('messages.messages') }}" id="smsForm" class="no-margin-form">
@@ -184,7 +184,7 @@
                         <td class="cell-nowrap">
                             <span
                                 class="status status-{{ log.status_slug|default('pending') }}"
-                                {% if log.semaphore_error %}title="{{ log.semaphore_error }}"{% endif %}
+                                {% if log.philsms_error %}title="{{ log.philsms_error }}"{% endif %}
                             >
                                 {{ log.delivery_status }}
                             </span>

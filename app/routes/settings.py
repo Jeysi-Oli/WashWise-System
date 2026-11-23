@@ -314,7 +314,7 @@ def settings():
     """
     Renders the Owner Settings page:
     - User Sign-Up Access & Pending KYC Approvals
-    - Semaphore SMS Pickup Greeting & E-Receipt Preview
+    - PhilSMS Pickup Greeting & E-Receipt Preview
     - Shop GCash QR Code Management
     - Active Team Directory
     """

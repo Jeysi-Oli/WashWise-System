@@ -167,7 +167,7 @@ def _sanitize_csv_cell(value) -> str:
 
 
 def _normalize_sms_status(raw_status: str) -> str:
-    """Maps raw Semaphore / local SMS status strings into 'sent' or 'failed'."""
+    """Maps raw PhilSMS / local SMS status strings into 'sent' or 'failed'."""
     cleaned = (raw_status or "").strip().lower()
     if cleaned in ("failed", "error", "undelivered", "rejected"):
         return "failed"
@@ -379,7 +379,7 @@ def _fetch_order_logs(filters: dict) -> tuple[list[dict], dict]:
 
 def _fetch_sms_logs(filters: dict) -> tuple[list[dict], dict]:
     """
-    Merges manual/templated messages (sms_logs) and automated Semaphore pickup
+    Merges manual/templated messages (sms_logs) and automated PhilSMS pickup
     alerts (sms_notifications) into a single chronological SMS report.
     """
     merged: list[dict] = []
@@ -451,7 +451,7 @@ def _fetch_sms_logs(filters: dict) -> tuple[list[dict], dict]:
                     src.recipient_number,
                     src.message_content,
                     src.notification_type,
-                    src.semaphore_status,
+                    src.philsms_status,
                     src.created_at,
                     o.order_number,
                     c.first_name,
@@ -469,7 +469,7 @@ def _fetch_sms_logs(filters: dict) -> tuple[list[dict], dict]:
                 cust_name = (
                     f"{row.get('first_name') or ''} {row.get('last_name') or ''}"
                 ).strip() or "Customer"
-                norm_status = _normalize_sms_status(row.get("semaphore_status"))
+                norm_status = _normalize_sms_status(row.get("philsms_status"))
                 merged.append(
                     {
                         "log_ref": f"AUTO-{row['sms_id']}",
@@ -484,7 +484,7 @@ def _fetch_sms_logs(filters: dict) -> tuple[list[dict], dict]:
                         ),
                         "message_body": (row.get("message_content") or "").strip(),
                         "status_clean": norm_status,
-                        "status_raw": (row.get("semaphore_status") or norm_status).upper(),
+                        "status_raw": (row.get("philsms_status") or norm_status).upper(),
                         "sent_by": "WashWise Auto-SMS",
                         "created_at": row.get("created_at"),
                         "created_at_str": _format_dt(row.get("created_at")),

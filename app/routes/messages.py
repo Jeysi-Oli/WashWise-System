@@ -2,7 +2,7 @@
 ==============================================================================
 MODULE: app/routes/messages.py
 DESCRIPTION: Unified SMS Messaging Center & Notification Logs backed by
-             washwise_db.sms_notifications and the shared Semaphore API v4
+             washwise_db.sms_notifications and the shared PhilSMS API v3
              client (app/utils.py). Supports manual/templated SMS dispatch,
              order ownership validation, accurate KPI counts, and audit logs.
 ==============================================================================
@@ -101,7 +101,7 @@ def messages():
     GET:  Loads active customers, active orders (with batch-fetched service
           names), unified SMS history from sms_notifications, and KPI counts.
     POST: Validates recipient, optional order ownership, and SMS body length,
-          dispatches via Semaphore API v4, and logs the action in audit_log.
+          dispatches via PhilSMS API v3, and logs the action in audit_log.
     """
     if request.method == "POST":
         customer_id = request.form.get("customer_id", type=int)
@@ -174,7 +174,7 @@ def messages():
             )
             return redirect(url_for("messages.messages"))
 
-        # Dispatch through shared Semaphore client (writes audit row to sms_notifications)
+        # Dispatch through shared PhilSMS client (writes audit row to sms_notifications)
         sent_ok = send_sms_notification(
             phone_number=clean_phone,
             message=message_body,
@@ -189,7 +189,7 @@ def messages():
             status="success" if sent_ok else "failed",
             details=(
                 f"{display_type} to {recipient_name} ({clean_phone}){order_note} — "
-                f"{'Accepted by Semaphore' if sent_ok else 'Delivery failed / offline'}."
+                f"{'Accepted by PhilSMS' if sent_ok else 'Delivery failed / offline'}."
             ),
             entity_id=order_id or customer_id,
         )
@@ -202,7 +202,7 @@ def messages():
         else:
             flash(
                 f"SMS to {recipient_name} ({clean_phone}) could not be delivered "
-                "(logged as Failed — check Semaphore API key or internet connection).",
+                "(logged as Failed — check PhilSMS API key or internet connection).",
                 "error",
             )
         return redirect(url_for("messages.messages"))
@@ -278,8 +278,8 @@ def messages():
                 s.notification_type,
                 s.order_id,
                 s.customer_id,
-                s.semaphore_status,
-                s.semaphore_error,
+                s.philsms_status,
+                s.philsms_error,
                 s.created_at,
                 o.order_number,
                 c.first_name,
@@ -299,7 +299,7 @@ def messages():
             full_name = (
                 f"{row.get('first_name') or ''} {row.get('last_name') or ''}"
             ).strip()
-            raw_status = (row.get("semaphore_status") or "failed").strip().lower()
+            raw_status = (row.get("philsms_status") or "failed").strip().lower()
             raw_type = (row.get("notification_type") or "other").strip().lower()
 
             sms_logs.append(
@@ -315,7 +315,7 @@ def messages():
                     "message_body": row.get("message_content") or "",
                     "delivery_status": raw_status.title(),
                     "status_slug": _STATUS_TO_BADGE_SLUG.get(raw_status, "pending"),
-                    "semaphore_error": row.get("semaphore_error"),
+                    "philsms_error": row.get("philsms_error"),
                     "created_at": row.get("created_at"),
                 }
             )
@@ -330,7 +330,7 @@ def messages():
             FROM sms_notifications
             WHERE created_at >= CURDATE()
               AND created_at < CURDATE() + INTERVAL 1 DAY
-              AND semaphore_status IN ('sent', 'delivered', 'queued')
+              AND philsms_status IN ('sent', 'delivered', 'queued')
             """
         )
         sent_today = int(cursor.fetchone()["sent_today"])

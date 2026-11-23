@@ -2,7 +2,7 @@
 ==============================================================================
 MODULE: app/utils.py
 DESCRIPTION: Shared security middleware (RBAC decorators), phone normalization,
-             and Semaphore SMS integration with MySQL audit logging.
+             and PhilSMS API v3 integration with MySQL audit logging.
 ==============================================================================
 """
 
@@ -153,8 +153,8 @@ def role_required(*allowed_roles):
 
 def normalize_ph_phone(phone_number: str) -> str | None:
     """
-    Normalizes Philippine mobile numbers into Semaphore's standard 11-digit
-    '09XXXXXXXXX' format.
+    Normalizes Philippine mobile numbers into the standard 11-digit
+    '09XXXXXXXXX' format for consistent storage and validation.
 
     Accepts formats such as:
         '0917-123-4567', '+63 917 123 4567', '639171234567', '9171234567'
@@ -178,18 +178,41 @@ def normalize_ph_phone(phone_number: str) -> str | None:
     return None
 
 
+def _to_philsms_recipient(normalized_phone: str) -> str:
+    """
+    Converts a validated 11-digit '09XXXXXXXXX' number into PhilSMS API v3's
+    required 12-digit international format ('639XXXXXXXXX', without '+').
+    """
+    return "63" + normalized_phone[1:]
+
+
+def _extract_philsms_message_id(res_data: dict) -> str | None:
+    """Safely extracts the PhilSMS message UID/ID from a JSON success payload."""
+    data_block = res_data.get("data")
+    if isinstance(data_block, dict):
+        uid = data_block.get("uid") or data_block.get("id")
+        return str(uid)[:100] if uid is not None else None
+    if isinstance(data_block, list) and data_block and isinstance(data_block[0], dict):
+        uid = data_block[0].get("uid") or data_block[0].get("id")
+        return str(uid)[:100] if uid is not None else None
+    return None
+
+
 def _log_sms_audit(
     recipient_number: str,
     message: str,
     notification_type: str,
     order_id,
     customer_id,
-    semaphore_id,
+    provider_msg_id,
     status: str,
     error_msg: str | None,
 ) -> None:
-    """Persists every SMS attempt (success or failure) to sms_notifications."""
-    # Truncate recipient_number safely to fit VARCHAR(20) in schema.sql
+    """
+    Persists every SMS attempt (success or failure) to sms_notifications.
+    Reuses existing philsms_* columns to maintain zero-migration compatibility
+    with Messages and Reports modules.
+    """
     safe_recipient = str(recipient_number or "")[:20]
     safe_type = (
         notification_type if notification_type in _VALID_SMS_TYPES else "other"
@@ -206,9 +229,9 @@ def _log_sms_audit(
                     notification_type,
                     order_id,
                     customer_id,
-                    semaphore_message_id,
-                    semaphore_status,
-                    semaphore_error
+                    philsms_message_id,
+                    philsms_status,
+                    philsms_error
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
@@ -218,7 +241,7 @@ def _log_sms_audit(
                     safe_type,
                     order_id,
                     customer_id,
-                    semaphore_id,
+                    provider_msg_id,
                     status,
                     error_msg,
                 ),
@@ -235,24 +258,29 @@ def send_sms_notification(
     notification_type: str = "order_ready",
 ) -> bool:
     """
-    Sends an SMS via Semaphore API v4 and logs the result to sms_notifications.
+    Sends a real SMS via PhilSMS API v3 and logs the result to sms_notifications.
     Designed to fail gracefully during offline demos without crashing POS routes.
 
     Args:
-        phone_number: Customer mobile number (auto-normalized to 09XXXXXXXXX).
+        phone_number: Customer mobile number (auto-normalized to 09XXXXXXXXX,
+                      then formatted as 639XXXXXXXXX for PhilSMS).
         message: SMS body text.
         customer_id: Optional linked customer_id.
         order_id: Optional linked order_id.
         notification_type: One of 'order_ready', 'payment_received', 'other'.
 
     Returns:
-        bool: True if Semaphore accepted the message, False otherwise.
+        bool: True if PhilSMS accepted the message, False otherwise.
     """
     # Read from active Flask config when in app context, fallback to Config class
     try:
-        api_key = current_app.config.get("SEMAPHORE_API_KEY", Config.SEMAPHORE_API_KEY)
+        api_token = current_app.config.get("PHILSMS_API_TOKEN", Config.PHILSMS_API_TOKEN)
+        sender_id = current_app.config.get("PHILSMS_SENDER_ID", Config.PHILSMS_SENDER_ID)
+        api_url = current_app.config.get("PHILSMS_API_URL", Config.PHILSMS_API_URL)
     except RuntimeError:
-        api_key = Config.SEMAPHORE_API_KEY
+        api_token = Config.PHILSMS_API_TOKEN
+        sender_id = Config.PHILSMS_SENDER_ID
+        api_url = Config.PHILSMS_API_URL
 
     normalized_phone = normalize_ph_phone(phone_number)
     if not normalized_phone:
@@ -264,8 +292,8 @@ def send_sms_notification(
         )
         return False
 
-    if not api_key:
-        error_msg = "SEMAPHORE_API_KEY is missing in .env configuration."
+    if not api_token:
+        error_msg = "PHILSMS_API_TOKEN is missing in .env configuration."
         logger.warning("[SMS] %s", error_msg)
         _log_sms_audit(
             normalized_phone, message, notification_type, order_id, customer_id,
@@ -273,60 +301,58 @@ def send_sms_notification(
         )
         return False
 
-    url = "https://api.semaphore.co/api/v4/messages"
+    philsms_recipient = _to_philsms_recipient(normalized_phone)
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
     payload = {
-        "apikey": api_key,
-        "number": normalized_phone,
+        "recipient": philsms_recipient,
+        "sender_id": sender_id or "PhilSMS",
+        "type": "plain",
         "message": message,
     }
 
     status = "failed"
-    semaphore_id = None
+    provider_msg_id = None
     error_msg = None
 
     try:
-        # 5-second timeout prevents POS routes from hanging if internet/Semaphore is down
-        response = requests.post(url, data=payload, timeout=5)
+        # 8-second timeout prevents POS routes from hanging if internet/PhilSMS is down
+        response = requests.post(api_url, json=payload, headers=headers, timeout=8)
 
-        if response.status_code == 200:
-            try:
-                res_data = response.json()
-            except ValueError:
-                error_msg = f"Non-JSON response from Semaphore: {response.text[:250]}"
-                logger.error("[SMS] %s", error_msg)
+        try:
+            res_data = response.json()
+        except ValueError:
+            res_data = None
+
+        if response.status_code == 200 and isinstance(res_data, dict):
+            api_status = str(res_data.get("status", "")).strip().lower()
+            if api_status == "success":
+                provider_msg_id = _extract_philsms_message_id(res_data)
+                status = "sent"
+                logger.info(
+                    "[PHILSMS SUCCESS] Sent to %s (uid=%s)",
+                    philsms_recipient,
+                    provider_msg_id,
+                )
             else:
-                # Semaphore returns a list of message objects on success,
-                # and a dict on validation/account errors even with HTTP 200.
-                if (
-                    isinstance(res_data, list)
-                    and len(res_data) > 0
-                    and isinstance(res_data[0], dict)
-                ):
-                    first_entry = res_data[0]
-                    msg_id = first_entry.get("message_id")
-                    api_status = str(first_entry.get("status", "")).lower()
-
-                    if msg_id is not None and api_status != "failed":
-                        semaphore_id = str(msg_id)
-                        status = "sent"
-                        logger.info(
-                            "[SMS SUCCESS] Sent to %s (message_id=%s)",
-                            normalized_phone,
-                            semaphore_id,
-                        )
-                    else:
-                        error_msg = f"Semaphore rejected message: {str(res_data)[:300]}"
-                        logger.error("[SMS] %s", error_msg)
-                else:
-                    error_msg = f"Semaphore API error payload: {str(res_data)[:300]}"
-                    logger.error("[SMS] %s", error_msg)
+                api_msg = res_data.get("message") or str(res_data)[:300]
+                error_msg = f"PhilSMS rejected message: {api_msg}"
+                logger.error("[PHILSMS ERROR] %s", error_msg)
         else:
-            error_msg = f"HTTP {response.status_code}: {response.text[:300]}"
-            logger.error("[SMS ERROR] %s", error_msg)
+            detail = (
+                res_data.get("message")
+                if isinstance(res_data, dict) and res_data.get("message")
+                else response.text[:300]
+            )
+            error_msg = f"HTTP {response.status_code}: {detail}"
+            logger.error("[PHILSMS ERROR] %s", error_msg)
 
     except requests.exceptions.RequestException as exc:
         error_msg = f"Network/Timeout error: {exc}"
-        logger.error("[SMS EXCEPTION] %s", error_msg)
+        logger.error("[PHILSMS EXCEPTION] %s", error_msg)
 
     _log_sms_audit(
         normalized_phone,
@@ -334,7 +360,7 @@ def send_sms_notification(
         notification_type,
         order_id,
         customer_id,
-        semaphore_id,
+        provider_msg_id,
         status,
         error_msg,
     )

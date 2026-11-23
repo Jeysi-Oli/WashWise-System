@@ -2,7 +2,7 @@
 MODULE: config.py
 DESCRIPTION: Central configuration loaded securely from environment variables.
              Acts as the single source of truth for Flask, MySQL, Biometrics,
-             and third-party integrations (Semaphore, Xendit, Mail, OAuth).
+             and third-party integrations (PhilSMS, Xendit, Mail, OAuth).
 """
 
 import logging
@@ -96,11 +96,25 @@ class Config:
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 
     # --- External Business APIs ---
-    SEMAPHORE_API_KEY = os.environ.get("SEMAPHORE_API_KEY", "").strip()
+    # Primary SMS Provider: PhilSMS API v3
+    PHILSMS_API_TOKEN = os.environ.get("PHILSMS_API_TOKEN", "").strip()
+    PHILSMS_SENDER_ID = (
+        os.environ.get("PHILSMS_SENDER_ID", "PhilSMS").strip() or "PhilSMS"
+    )
+    PHILSMS_API_URL = (
+        os.environ.get(
+            "PHILSMS_API_URL", "https://app.philsms.com/api/v3/sms/send"
+        ).strip()
+        or "https://app.philsms.com/api/v3/sms/send"
+    )
+    # Legacy fallback kept defined for backwards compatibility
+    PHILSMS_API_TOKEN = os.environ.get("PHILSMS_API_TOKEN", "").strip()
     XENDIT_SECRET_KEY = os.environ.get("XENDIT_SECRET_KEY", "").strip()
 
     # --- Mail (Flask-Mail) ---
-    MAIL_SERVER = os.environ.get("MAIL_SERVER", "smtp.gmail.com").strip() or "smtp.gmail.com"
+    MAIL_SERVER = (
+        os.environ.get("MAIL_SERVER", "smtp.gmail.com").strip() or "smtp.gmail.com"
+    )
     MAIL_PORT = _get_int_env("MAIL_PORT", 587)
     MAIL_USE_TLS = _get_bool_env("MAIL_USE_TLS", default=True)
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "").strip()
@@ -114,7 +128,9 @@ class Config:
     # --- Session & Cookie Security ---
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = _get_bool_env("SESSION_COOKIE_SECURE", default=IS_PRODUCTION)
+    SESSION_COOKIE_SECURE = _get_bool_env(
+        "SESSION_COOKIE_SECURE", default=IS_PRODUCTION
+    )
     PERMANENT_SESSION_LIFETIME = timedelta(
         seconds=_get_int_env("SESSION_LIFETIME_SECONDS", 3600)
     )
@@ -146,7 +162,11 @@ class Config:
             ) from exc
 
         # Warn if optional cloud integrations are unconfigured (safe for offline demos)
-        if not cls.SEMAPHORE_API_KEY:
-            logger.warning("[CONFIG] SEMAPHORE_API_KEY not set. SMS notifications will fail gracefully.")
+        if not cls.PHILSMS_API_TOKEN:
+            logger.warning(
+                "[CONFIG] PHILSMS_API_TOKEN not set. SMS notifications will fail gracefully."
+            )
         if not (cls.GOOGLE_CLIENT_ID and cls.GOOGLE_CLIENT_SECRET):
-            logger.info("[CONFIG] Google OAuth credentials not set. Google login will be skipped.")
+            logger.info(
+                "[CONFIG] Google OAuth credentials not set. Google login will be skipped."
+            )
