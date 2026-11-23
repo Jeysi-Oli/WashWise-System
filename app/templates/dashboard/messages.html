@@ -3,6 +3,10 @@
 {% block page_title %}Messages{% endblock %}
 {% block breadcrumb %}Messages{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/messages.css') }}">
+{% endblock %}
+
 {% block content %}
 
 <!-- 1. TOP KPI SUMMARY CARDS (3-COLUMN GLASSMORPHISM GRID) -->
@@ -50,10 +54,10 @@
 </section>
 
 <!-- 2. MAIN WORKSPACE: LEFT SMS COMPOSER (BENTO-4) + RIGHT ACTIVITY LOG (BENTO-8) -->
-<section class="bento-grid">
+<section class="bento-grid messages-workspace" aria-label="SMS composer and activity log">
 
     <!-- Left Panel: Compose Customer SMS -->
-    <div class="panel bento-4">
+    <div class="panel bento-4 sms-composer-panel">
         <div class="panel-head">
             <h2 class="panel-title">Compose Customer SMS</h2>
             <span class="count-chip">Semaphore SMS</span>
@@ -126,7 +130,7 @@
     </div>
 
     <!-- Right Panel: Paginated & Searchable SMS Activity Log Table -->
-    <div class="panel bento-8">
+    <div class="panel bento-8 sms-log-panel">
         <div class="panel-head">
             <h2 class="panel-title">
                 SMS Activity Log <span class="count-chip">{{ total_sent|default(0) }} Recorded</span>
@@ -145,7 +149,7 @@
             </label>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap sms-log-table-wrap">
             <table class="data-table" id="smsLogTable" data-page-size="10">
                 <thead>
                     <tr>

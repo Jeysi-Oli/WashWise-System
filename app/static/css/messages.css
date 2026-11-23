@@ -1,0 +1,150 @@
+/* ========================================================================== 
+   WashWise Messages page
+   Page-scoped styling: keeps the SMS composer independent from log volume.
+   ========================================================================== */
+
+.dashboard-layout .messages-workspace {
+    align-items: start;
+    grid-auto-rows: max-content;
+}
+
+.dashboard-layout .messages-workspace > .sms-composer-panel,
+.dashboard-layout .messages-workspace > .sms-log-panel {
+    align-self: start;
+    height: auto;
+    min-height: 0;
+}
+
+/* The composer keeps its natural content height even when the log is long. */
+.dashboard-layout .sms-composer-panel {
+    min-width: 0;
+}
+
+.dashboard-layout .sms-composer-panel .panel-head {
+    align-items: flex-start;
+}
+
+.dashboard-layout .sms-composer-panel .count-chip {
+    white-space: nowrap;
+}
+
+.dashboard-layout .sms-composer-panel .field textarea {
+    min-height: 132px;
+    line-height: 1.55;
+    resize: vertical;
+}
+
+.dashboard-layout .sms-composer-panel .field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dashboard-layout .sms-char-counter {
+    flex: 0 0 auto;
+    color: var(--ww-muted);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-layout .sms-char-counter.is-near-limit {
+    color: #b45309;
+}
+
+.dashboard-layout .sms-composer-panel .form-actions {
+    margin-top: 16px;
+}
+
+.dashboard-layout .sms-composer-panel #sendSmsBtn {
+    min-height: 44px;
+    justify-content: center;
+    gap: 9px;
+    border-radius: 13px;
+}
+
+/* Keep the activity log panel from dictating the height of its grid sibling. */
+.dashboard-layout .sms-log-panel {
+    min-width: 0;
+}
+
+.dashboard-layout .sms-log-panel .panel-head {
+    align-items: center;
+}
+
+.dashboard-layout .sms-log-panel .panel-title {
+    flex-wrap: wrap;
+}
+
+.dashboard-layout .sms-log-panel .table-search {
+    flex: 0 1 276px;
+    min-width: 190px;
+}
+
+.dashboard-layout .sms-log-table-wrap {
+    max-height: min(62vh, 620px);
+    min-height: 150px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.dashboard-layout .sms-log-table-wrap table {
+    min-width: 680px;
+}
+
+.dashboard-layout .sms-log-table-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #eaf6f3;
+}
+
+.dashboard-layout .sms-log-table-wrap .cell-message-preview {
+    min-width: 190px;
+    max-width: 320px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.dashboard-layout .sms-log-table-wrap .table-empty {
+    min-height: 104px;
+    text-align: center;
+    vertical-align: middle;
+    color: var(--ww-muted);
+}
+
+@media (max-width: 1280px) {
+    .dashboard-layout .messages-workspace {
+        align-items: stretch;
+    }
+
+    .dashboard-layout .sms-log-table-wrap {
+        max-height: 58vh;
+    }
+}
+
+@media (max-width: 720px) {
+    .dashboard-layout .sms-composer-panel,
+    .dashboard-layout .sms-log-panel {
+        padding: 20px 18px;
+        border-radius: 22px;
+    }
+
+    .dashboard-layout .sms-log-panel .panel-head {
+        align-items: stretch;
+    }
+
+    .dashboard-layout .sms-log-panel .table-search {
+        flex: 1 1 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .dashboard-layout .sms-log-table-wrap {
+        max-height: 55vh;
+        min-height: 130px;
+    }
+}
