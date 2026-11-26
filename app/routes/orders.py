@@ -29,6 +29,11 @@ from flask import (
 )
 
 from app.db import get_db_cursor
+from app.pricing import (
+    MINIMUM_CHARGE_SERVICE_TYPES,
+    MINIMUM_ITEM_CHARGE,
+    calculate_item_subtotal,
+)
 from app.utils import login_required
 
 logger = logging.getLogger(__name__)
@@ -314,9 +319,12 @@ def orders():
                         rate_dec = Decimal(str(svc["price"])).quantize(
                             CENT, rounding=ROUND_HALF_UP
                         )
-                        line_subtotal = (rate_dec * qty_dec).quantize(
-                            CENT, rounding=ROUND_HALF_UP
-                        )
+                        if svc_type in MINIMUM_CHARGE_SERVICE_TYPES:
+                            line_subtotal = calculate_item_subtotal(qty_dec, rate_dec)
+                        else:
+                            line_subtotal = (rate_dec * qty_dec).quantize(
+                                CENT, rounding=ROUND_HALF_UP
+                            )
 
                         # Keep order_items.unit_type strictly aligned with the MySQL ENUM
                         unit_type = (

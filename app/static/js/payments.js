@@ -757,6 +757,12 @@
 
             meta.appendChild(nameEl);
             meta.appendChild(detailEl);
+            if (it.min_charge_applied) {
+                const minimumNote = document.createElement("span");
+                minimumNote.className = "receipt-item-min-charge";
+                minimumNote.textContent = "(Min. charge ₱180.00 applied)";
+                meta.appendChild(minimumNote);
+            }
 
             const subEl = document.createElement("strong");
             subEl.className = "receipt-item-sub";

@@ -54,13 +54,13 @@
 
     /**
      * Sanitizes manual quantity text based on whether whole numbers are required.
-     * - Whole unit (per_piece / fixed): digits only.
+     * - Whole unit (per_piece / fixed): preserve decimal marks for validation.
      * - Decimal unit (per_kg): digits + at most one dot + up to 2 decimal places.
      */
     function sanitizeQuantityText(rawValue, requireWhole) {
         const str = String(rawValue || "");
         if (requireWhole) {
-            return str.replace(/[^0-9]/g, "");
+            return str.replace(/[^0-9.]/g, "");
         }
 
         const cleaned = str.replace(/[^0-9.]/g, "");
@@ -266,6 +266,7 @@
         const summaryService = $("summaryService");
         const summaryRate = $("summaryRate");
         const summaryWeight = $("summaryWeight");
+        const summaryMinChargeNote = $("summaryMinChargeNote");
 
         const addItemBtn = $("addServiceItemBtn");
         const cartCountEl = $("orderCartCount");
@@ -276,6 +277,19 @@
 
         function isWholeUnitType(serviceType) {
             return WHOLE_UNIT_TYPES.has((serviceType || "per_kg").toLowerCase());
+        }
+
+        function isMinChargeEligible(item) {
+            return item.type === "per_kg" || item.type === "per_piece";
+        }
+
+        function itemSubtotal(item) {
+            const rawSubtotal = roundCentavos(item.price * item.quantity);
+            return isMinChargeEligible(item) ? Math.max(180, rawSubtotal) : rawSubtotal;
+        }
+
+        function itemHasMinimumCharge(item) {
+            return isMinChargeEligible(item) && item.price * item.quantity < 180;
         }
 
         /**
@@ -318,6 +332,12 @@
 
             if (!requireWhole && !/^(?:\d+\.?\d*|\.\d+)$/.test(raw)) {
                 return { value: null, error: "Enter a valid number (e.g., 1, 1.5)." };
+            }
+            if (requireWhole && raw.includes(".")) {
+                return {
+                    value: null,
+                    error: "Per-piece and fixed services require whole numbers only (e.g., 1, 2, 3).",
+                };
             }
 
             const parsed = roundCentavos(parseFloat(raw));
@@ -365,10 +385,13 @@
             let grandTotal = 0;
 
             effectiveItems.forEach((item) => {
-                grandTotal = roundCentavos(grandTotal + roundCentavos(item.price * item.quantity));
+                grandTotal = roundCentavos(grandTotal + itemSubtotal(item));
             });
 
             if (totalInput) totalInput.value = formatPesoAmount(grandTotal);
+            if (summaryMinChargeNote) {
+                summaryMinChargeNote.hidden = !effectiveItems.some(itemHasMinimumCharge);
+            }
 
             if (effectiveItems.length > 1) {
                 if (summaryItemCount) summaryItemCount.textContent = `${effectiveItems.length} services`;
@@ -431,7 +454,7 @@
 
             if (hasItems) {
                 cartItems.forEach((item, idx) => {
-                    const subtotal = roundCentavos(item.price * item.quantity);
+                    const subtotal = itemSubtotal(item);
                     const row = document.createElement("div");
                     row.className = "order-cart-item";
 
@@ -443,6 +466,12 @@
                     subEl.textContent = `${formatQuantity(item.quantity)} ${item.unit} × ₱${formatPesoAmount(item.price)}`;
                     meta.appendChild(titleEl);
                     meta.appendChild(subEl);
+                    if (itemHasMinimumCharge(item)) {
+                        const minimumNote = document.createElement("span");
+                        minimumNote.className = "min-charge-note";
+                        minimumNote.textContent = "(Min. charge ₱180.00 applied)";
+                        meta.appendChild(minimumNote);
+                    }
 
                     const right = document.createElement("div");
                     right.className = "order-cart-right";
@@ -479,6 +508,8 @@
             if (weightModeHint) weightModeHint.textContent = "decimals for kg • whole for pcs";
             if (weightInput) {
                 weightInput.setAttribute("inputmode", "decimal");
+                weightInput.setAttribute("step", "0.1");
+                weightInput.setAttribute("min", "0.1");
                 weightInput.placeholder = "0";
             }
             updateSummary();
@@ -510,13 +541,11 @@
 
                     if (weightInput) {
                         weightInput.setAttribute("inputmode", wholeOnly ? "numeric" : "decimal");
+                        weightInput.setAttribute("step", wholeOnly ? "1" : "0.1");
+                        weightInput.setAttribute("min", wholeOnly ? "1" : "0.1");
                         weightInput.placeholder = "0";
                         weightInput.setCustomValidity("");
 
-                        if (wholeOnly && weightInput.value.includes(".")) {
-                            const intVal = Math.floor(parseFloat(weightInput.value) || 0);
-                            weightInput.value = intVal > 0 ? String(intVal) : "";
-                        }
                         weightInput.focus();
                     }
                     updateSummary();
@@ -539,9 +568,16 @@
                 const wholeOnly = draftService ? isWholeUnitType(draftService.type) : false;
                 const parsed = parseFloat(weightInput.value);
                 if (Number.isFinite(parsed) && parsed > 0) {
-                    weightInput.value = wholeOnly
-                        ? String(Math.round(parsed))
-                        : formatQuantity(parsed);
+                    if (wholeOnly) {
+                        weightInput.setCustomValidity(
+                            /^\d+$/.test(weightInput.value.trim())
+                                ? ""
+                                : "Per-piece and fixed services require whole numbers only (e.g., 1, 2, 3)."
+                        );
+                    } else {
+                        weightInput.value = formatQuantity(parsed);
+                        weightInput.setCustomValidity("");
+                    }
                     updateSummary();
                 }
             });

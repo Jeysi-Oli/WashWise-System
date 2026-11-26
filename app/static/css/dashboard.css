@@ -1972,6 +1972,13 @@ body.dashboard-layout .searchable-wrapper input.searchable-chevron.input-readonl
     white-space: nowrap;
 }
 
+.dashboard-layout .min-charge-note {
+    font-size: 11px;
+    font-weight: 600;
+    color: #8a5a00;
+    white-space: normal;
+}
+
 .dashboard-layout .order-cart-right {
     display: inline-flex;
     align-items: center;
@@ -2311,6 +2318,11 @@ body.dashboard-layout .total-display .total-input {
 
 .dashboard-layout .summary-lines dt { color: var(--ww-muted); }
 .dashboard-layout .summary-lines dd { margin: 0; font-weight: 700; text-align: right; }
+
+.dashboard-layout .summary-tile .min-charge-note {
+    margin: 8px 0 0;
+    text-align: right;
+}
 
 .dashboard-layout .summary-actions {
     display: flex;
@@ -3237,6 +3249,14 @@ body.dashboard-layout .confirm-overlay .modal-body-centered {
     font-size: 11px;
     font-weight: 600;
     color: var(--ww-muted);
+}
+
+.dashboard-layout .receipt-item-min-charge {
+    display: block;
+    margin-top: 2px;
+    color: #8a5a00;
+    font-size: 10px;
+    font-weight: 600;
 }
 
 .dashboard-layout .receipt-item-sub {

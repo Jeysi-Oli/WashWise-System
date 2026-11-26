@@ -34,6 +34,7 @@ from flask import (
 )
 
 from app.db import get_db_cursor
+from app.pricing import is_minimum_charge_applied
 from app.services.xendit import (
     XenditError,
     create_gcash_invoice,
@@ -891,6 +892,9 @@ def payments():
                         "unit_label": it.get("unit_label") or "kg",
                         "rate": f"{Decimal(str(it['rate_applied'] or 0)):.2f}",
                         "subtotal": f"{Decimal(str(it['subtotal'] or 0)):.2f}",
+                        "min_charge_applied": is_minimum_charge_applied(
+                            it["quantity"], it["rate_applied"], it["subtotal"]
+                        ),
                     }
                     for it in order_items
                 ]
@@ -1277,6 +1281,9 @@ def public_receipt(order_number):
                 "unit_label": it.get("unit_label") or "kg",
                 "rate_formatted": f"₱{Decimal(str(it['rate_applied'] or 0)):,.2f}",
                 "subtotal_formatted": f"₱{Decimal(str(it['subtotal'] or 0)):,.2f}",
+                "min_charge_applied": is_minimum_charge_applied(
+                    it["quantity"], it["rate_applied"], it["subtotal"]
+                ),
             }
             for it in item_rows
         ]
