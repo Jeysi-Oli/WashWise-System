@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="theme-color" content="#2a9d8f" />
+        <title>Track Your Laundry | WashWise</title>
+
+        <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/track.css') }}">
+    </head>
+    <body class="track-page">
+        <div class="track-background" aria-hidden="true">
+            <span class="track-orb track-orb-one"></span>
+            <span class="track-orb track-orb-two"></span>
+        </div>
+
+        <header class="track-header">
+            <a href="{{ url_for('public.index') }}" class="track-brand" aria-label="WashWise home">
+                <span class="track-logo-tile">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" />
+                </span>
+                <span class="track-brand-copy">
+                    <strong>WashWise</strong>
+                    <small>BM's Laundry Shop</small>
+                </span>
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="track-staff-link">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M10 17l5-5-5-5v3H3v4h7v3zm9-14h-6v2h6v14h-6v2h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
+                </svg>
+                Staff / Admin Login
+            </a>
+        </header>
+
+        <main class="track-main">
+            <section class="track-intro" aria-labelledby="trackTitle">
+                <span class="track-eyebrow">
+                    <span class="track-eyebrow-dot" aria-hidden="true"></span>
+                    Customer Order Tracking
+                </span>
+                <h1 id="trackTitle">Your laundry, <span>in the loop.</span></h1>
+                <p>Check your order's progress with the Order Number on your receipt.</p>
+            </section>
+
+            <section class="track-search-card" aria-label="Find an order">
+                <div class="track-card-heading">
+                    <span class="track-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13ZM6 7v2h12V7H6Zm0 4v2h8v-2H6Z" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2>Track an order</h2>
+                        <p>One quick search is all you need.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('customer.track_order') }}" class="track-search-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <label for="order_number">Order Number</label>
+                    <div class="track-search-control">
+                        <span class="track-input-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M20 8h-3V4H3v13h2a3 3 0 0 0 6 0h4a3 3 0 0 0 6 0h2v-5l-3-4Zm-12 9.5A1.5 1.5 0 1 1 8 14.5a1.5 1.5 0 0 1 0 3Zm9-8h2l2 3h-4v-3Zm-1 8H11a3 3 0 0 0-6 0H5V6h10v11.5Zm4 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z" />
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="order_number"
+                            name="order_number"
+                            placeholder="e.g., ORD-20261127-165712-123"
+                            maxlength="50"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            value="{{ order_number_input }}"
+                            aria-describedby="orderNumberHint"
+                            required
+                        />
+                        <button type="submit" class="track-search-button">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.71.71l.27.28v.78L20 21.49 21.49 20l-5.99-6Zm-5 0A4.5 4.5 0 1 1 10.5 5a4.5 4.5 0 0 1 0 9Z" />
+                            </svg>
+                            Find Order
+                        </button>
+                    </div>
+                    <p class="track-input-hint" id="orderNumberHint">You can find this number on your order receipt.</p>
+                </form>
+
+                {% if error_message %}
+                    <div class="track-error" role="alert">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z" />
+                        </svg>
+                        {{ error_message }}
+                    </div>
+                {% endif %}
+            </section>
+
+            {% if order %}
+                <section class="track-result-card" aria-labelledby="resultHeading">
+                    <div class="track-result-top">
+                        <div>
+                            <span class="track-detail-label">Order Number</span>
+                            <h2 id="resultHeading">{{ order.order_number }}</h2>
+                        </div>
+                        <span class="track-status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">
+                            <span class="track-status-dot" aria-hidden="true"></span>
+                            {{ step_labels.get((order.status or '')|lower, (order.status or 'Unknown')|title) }}
+                        </span>
+                    </div>
+
+                    {% if (order.status or '')|lower in ('cancelled', 'voided') %}
+                        <div class="track-cancelled-note">
+                            This order is no longer moving through the laundry progress steps.
+                        </div>
+                    {% else %}
+                        <div class="track-progress-wrap">
+                            <div class="track-progress-meta">
+                                <span>Laundry progress</span>
+                                <strong>{{ progress_percent }}%</strong>
+                            </div>
+                            <div
+                                class="track-progress"
+                                role="progressbar"
+                                aria-label="Laundry progress"
+                                aria-valuenow="{{ progress_percent }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                            >
+                                <span style="width: {{ progress_percent }}%"></span>
+                            </div>
+                        </div>
+
+                        <ol class="track-stepper" aria-label="Order progress">
+                            {% for step in steps %}
+                                {% set idx = loop.index0 %}
+                                <li class="track-step {% if current_step_index is not none and idx < current_step_index %}is-complete{% elif idx == current_step_index %}is-current{% endif %}">
+                                    <span class="track-step-marker" aria-hidden="true">
+                                        {% if current_step_index is not none and idx < current_step_index %}
+                                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="m9 16.17-3.88-3.88L3.71 13.7 9 19l11-11-1.41-1.41z" />
+                                            </svg>
+                                        {% else %}
+                                            {{ loop.index }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="track-step-label">{{ step_labels[step] }}</span>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+
+                    <div class="track-result-divider"></div>
+                    <div class="track-details-grid">
+                        <div class="track-detail">
+                            <span class="track-detail-label">Customer</span>
+                            <strong>{{ order.customer_name }}</strong>
+                        </div>
+                        <div class="track-detail">
+                            <span class="track-detail-label">Service</span>
+                            <strong>{{ order.service_summary }}</strong>
+                        </div>
+                        <div class="track-detail">
+                            <span class="track-detail-label">Total Amount</span>
+                            <strong>₱{{ "%.2f"|format(order.total_amount or 0) }}</strong>
+                        </div>
+                        <div class="track-detail">
+                            <span class="track-detail-label">Payment</span>
+                            <strong>{{ (order.payment_status or 'unpaid')|title }}</strong>
+                        </div>
+                        <div class="track-detail">
+                            <span class="track-detail-label">Dropped Off</span>
+                            <strong>{{ order.created_at.strftime('%b %d, %Y %I:%M %p') if order.created_at else 'Not available' }}</strong>
+                        </div>
+                        <div class="track-detail">
+                            <span class="track-detail-label">Last Updated</span>
+                            <strong>{{ order.updated_at.strftime('%b %d, %Y %I:%M %p') if order.updated_at else (order.created_at.strftime('%b %d, %Y %I:%M %p') if order.created_at else 'Not available') }}</strong>
+                        </div>
+                    </div>
+                </section>
+            {% endif %}
+
+            <footer class="track-footer">
+                <span>Washed with care at BM's Laundry Shop.</span>
+                <a href="{{ url_for('auth.login') }}">Staff / Admin Login</a>
+            </footer>
+        </main>
+    </body>
+</html>

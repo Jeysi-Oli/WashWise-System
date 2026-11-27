@@ -137,6 +137,13 @@
                 Don't have an account?
                 <a href="{{ url_for('auth.register') }}" class="auth-link">Sign up</a>
             </p>
+
+            <p class="auth-bottom-text">
+                Checking an order?
+                <a href="{{ url_for('customer.track_order') }}" class="auth-link">
+                    Track your laundry
+                </a>
+            </p>
         </div>
 
         <!-- Biometric Face ID liveness modal -->

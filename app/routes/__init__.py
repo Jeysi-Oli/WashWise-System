@@ -10,6 +10,7 @@ DESCRIPTION: Central blueprint registry that connects all WashWise route
 from .analytics import bp as analytics_bp
 from .auth import bp as auth_bp
 from .customers import bp as customers_bp
+from .customer import customer_bp
 from .dashboard import bp as dashboard_bp
 from .messages import bp as messages_bp
 from .orders import bp as orders_bp
@@ -29,6 +30,7 @@ def init_app(app):
     # Core operational modules
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(customers_bp)
+    app.register_blueprint(customer_bp)
     app.register_blueprint(services_bp)
     app.register_blueprint(orders_bp)
     app.register_blueprint(payments_bp)
