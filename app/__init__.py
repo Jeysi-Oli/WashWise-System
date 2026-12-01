@@ -24,6 +24,7 @@ from flask import (
 )
 from flask_mail import Mail
 from jinja2 import TemplateNotFound
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 
@@ -82,6 +83,12 @@ def create_app(config_class=Config) -> Flask:
     """Builds, validates, and hardens the WashWise Flask application instance."""
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    # Trust reverse-proxy headers (e.g., Render HTTPS) so OAuth redirect URIs
+    # and Same-Origin CSRF checks use the public https:// domain cleanly.
+    app.wsgi_app = ProxyFix(
+        app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1
+    )
 
     # --- 1. Configure Logging & Validate Startup Secrets ---
     _configure_logging(app)

@@ -31,7 +31,7 @@ try:
         database=Config.DB_NAME,
         charset="utf8mb4",
         collation="utf8mb4_unicode_ci",
-        connection_timeout=5,  # Fail fast (5s) instead of hanging if MySQL is down
+        connection_timeout=10,  # Allow extra margin (10s) for remote Cloud MySQL latency
     )
     logger.info(
         "[SYSTEM] MySQL connection pool '%s' initialized (size=%d, db=%s).",
@@ -50,9 +50,9 @@ def get_db_cursor(commit: bool = False):
     Context manager for safe, pooled MySQL operations.
 
     Features:
-        - Auto-pings and reconnects stale/idle pooled connections.
-        - Uses buffered dictionary cursors to prevent 'Unread result found' errors.
-        - Automatically rolls back on exceptions and returns connections to the pool.
+    - Auto-pings and reconnects stale/idle pooled connections.
+    - Uses buffered dictionary cursors to prevent 'Unread result found' errors.
+    - Automatically rolls back on exceptions and returns connections to the pool.
 
     Args:
         commit (bool): If True, commits the transaction upon normal exit.
