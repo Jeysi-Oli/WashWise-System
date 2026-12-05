@@ -1,11 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/orders.js
-   DESCRIPTION: Core logic for the Orders page. Handles the multi-service cart,
-                strict customer locking, exact-match searchable dropdowns,
-                dynamic price computation with centavo precision, type-aware
-                quantity validation, URL deep-link shortcuts, dual-submit
-                actions, and pagination-safe Update Status modal handling.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/orders.js
+DESCRIPTION: Handle client-side behavior for the orders interface.
+*/
 
 (() => {
     "use strict";

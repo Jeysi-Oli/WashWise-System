@@ -1,11 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/customers.js
-   DESCRIPTION: Controls live PH mobile number validation & normalization,
-                dual-action submit handling (Save Customer vs. Save & Order)
-                with synchronized hidden intent and double-submit locking,
-                event-delegated Edit and Deactivate Customer modals (with
-                Staff-aware focus handling), and Escape key closing.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/customers.js
+DESCRIPTION: Handle client-side behavior for the customers interface.
+*/
 
 (() => {
     "use strict";

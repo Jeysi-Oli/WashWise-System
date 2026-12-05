@@ -1,10 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/face_liveness.js
-   DESCRIPTION: Local MediaPipe Face Mesh wrapper for real-time biometric
-                liveness detection. Computes adaptive Eye Aspect Ratio (EAR)
-                for blink detection, horizontal Nose-to-Cheek ratios for Head
-                Yaw estimation, multi-face detection, and safe webcam cleanup.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/face_liveness.js
+DESCRIPTION: Coordinate face liveness prompts and biometric camera capture.
+*/
 
 const FaceLiveness = (() => {
     let faceMesh = null;

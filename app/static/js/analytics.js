@@ -1,12 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/analytics.js
-   DESCRIPTION: Offline-capable Business Intelligence controller for the
-                dedicated Owner Analytics page (/analytics). Synchronizes
-                period KPI cards and all 5 Chart.js visualizations under a
-                single global date-range filter with refresh controls,
-                AbortController race protection, smooth in-place updates,
-                and AI Sales Forecasting with Weather context.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/analytics.js
+DESCRIPTION: Handle client-side behavior for the analytics interface.
+*/
 
 (() => {
     "use strict";

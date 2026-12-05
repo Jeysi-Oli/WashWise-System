@@ -1,9 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/sidebar_init.js
-   DESCRIPTION: Pre-paint sidebar state initializer. Applies the saved
-                collapsed class to <html> before first render to prevent
-                sidebar layout flicker without using inline scripts.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/sidebar_init.js
+DESCRIPTION: Initialize persistent sidebar and dashboard navigation state.
+*/
 
 (() => {
     try {

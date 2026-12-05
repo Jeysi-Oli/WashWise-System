@@ -1,10 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/reports.js
-   DESCRIPTION: Client-side controller for the Owner Reports & Logs hub.
-                Provides 1-click local date range presets (Today, Last 7 Days,
-                Last 30 Days), automatic date-order normalization on submit,
-                and double-click cooldown feedback for CSV exports.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/reports.js
+DESCRIPTION: Handle client-side behavior for the reports interface.
+*/
 
 (() => {
     "use strict";

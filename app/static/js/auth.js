@@ -1,11 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/auth.js
-   DESCRIPTION: Client-side authentication controller for WashWise.
-                Manages password strength and confirmation validation,
-                accessible password visibility toggles, server-signed
-                liveness challenge flows, multi-face handling, and camera
-                stream cleanup.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/auth.js
+DESCRIPTION: Handle client-side behavior for the auth interface.
+*/
 
 document.addEventListener("DOMContentLoaded", () => {
 

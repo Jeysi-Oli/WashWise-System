@@ -1,11 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/landing.js
-   DESCRIPTION: Behavior for the public WashWise landing page.
-                Handles the mobile menu, navbar scroll state, active
-                section highlighting, reveal-on-scroll animations,
-                the interactive "How It Works" steps, and copy buttons.
-                The page stays fully usable if this script does not run.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/landing.js
+DESCRIPTION: Handle public landing-page interactions and responsive navigation.
+*/
 
 (function () {
     "use strict";

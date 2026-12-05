@@ -1,16 +1,7 @@
-/**
- * ============================================================================
- * MODULE: app/static/js/payments.js
- * DESCRIPTION: Counter POS controller for WashWise Payments.
- *              - Custom 3-line searchable dropdowns (Unpaid Orders & Methods)
- *              - Exact cent-based live Change calculator for Cash
- *              - Automated Xendit GCash Checkout Modal (Offline QR, Direct
- *                Link, and Live Server-Side Verification with CSRF protection)
- *              - Manual GCash fallback with Shop QR enlargement
- *              - Official Itemized E-Receipt Modal with Hybrid Web/Offline QR
- *                toggle, Zoom Modal, and CSP-safe Thermal Receipt printing
- * ============================================================================
- */
+/*
+SCRIPT: app/static/js/payments.js
+DESCRIPTION: Handle client-side behavior for the payments interface.
+*/
 
 (() => {
     "use strict";

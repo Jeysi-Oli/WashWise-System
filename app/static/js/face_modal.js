@@ -1,9 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/face_modal.js
-   DESCRIPTION: External controller for the reusable _face_modal.html webcam
-                capture component. Manages camera permissions, hardware
-                disconnect handling, JPEG frame capture, and stream cleanup.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/face_modal.js
+DESCRIPTION: Manage the reusable face-capture modal and related interactions.
+*/
 
 (() => {
     /**

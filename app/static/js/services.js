@@ -1,9 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/services.js
-   DESCRIPTION: Controls 3D service flip cards (Owner & Staff) and Owner-only
-                Add, Edit, and Delete modals with smart unit presets, client-
-                side image checks, double-submit guards, and Escape handling.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/services.js
+DESCRIPTION: Handle client-side behavior for the services interface.
+*/
 
 (() => {
     "use strict";

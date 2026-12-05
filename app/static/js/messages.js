@@ -1,11 +1,7 @@
-/**
- * ============================================================================
- * MODULE: app/static/js/messages.js
- * DESCRIPTION: Client-side logic for the SMS Notification Center. Handles
- *              order-to-customer synchronization, dynamic SMS templates,
- *              live 320-character counting, and double-submit protection.
- * ============================================================================
- */
+/*
+SCRIPT: app/static/js/messages.js
+DESCRIPTION: Handle client-side behavior for the messages interface.
+*/
 
 (() => {
     "use strict";

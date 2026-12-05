@@ -1,13 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/common.js
-   DESCRIPTION: Global UI engine for WashWise.
-                Manages anti-flash sidebar transitions, upward minimalist
-                Profile popover, offline image fallbacks, Sign Out modal,
-                live topbar clock, viewport-centered Global Search popover,
-                user-scoped notification clearing, reusable 10-row table
-                pagination with URL ?q= deep-linking, live online/offline
-                status indicator, and auto-dismissing toast notifications.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/common.js
+DESCRIPTION: Provide shared navigation, modal, search, and dashboard client behavior.
+*/
 
 (function () {
     "use strict";

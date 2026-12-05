@@ -1,13 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/js/settings.js
-   DESCRIPTION: Client-side controller for the Owner Settings page.
-                Manages real-time SMS E-Receipt previews with character
-                counting, protected Valid ID inspection previews,
-                Glassmorphism decline confirmations, Shop GCash QR upload
-                validation with instant local image previews, enlarged QR
-                preview & removal modals, Escape key handling, and safe
-                double-submit prevention.
-   ========================================================================== */
+/*
+SCRIPT: app/static/js/settings.js
+DESCRIPTION: Handle client-side behavior for the settings interface.
+*/
 
 (() => {
     "use strict";
