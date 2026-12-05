@@ -1,4 +1,8 @@
-{# Auth state is read once and reused across the template #}
+{#
+TEMPLATE: app/templates/public/landing.html
+DESCRIPTION: Render the public WashWise landing page and service information.
+#}
+
 {% set is_logged_in = session.get('user_id') %}
 <!doctype html>
 <html lang="en">

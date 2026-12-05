@@ -1,3 +1,8 @@
+{#
+TEMPLATE: app/templates/components/_messages.html
+DESCRIPTION: Render the reusable in-app messages interface.
+#}
+
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
         <div class="alert-stack" id="toastStack" role="region" aria-label="Notifications">
