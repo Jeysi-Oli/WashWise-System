@@ -1,16 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/css/dashboard.css
-   DESCRIPTION: WashWise Unified Workspace Stylesheet.
-                Covers the Accented Categorized Sidebar (44px Icon Axis),
-                Inside-Border Profile Popover & Square Sign-Out Button,
-                Topbar with Equal-Width Quick Actions, Spotlight Global Search,
-                Dashboard Greeting Capsule, Weather & Priority Queue Panel,
-                Unified Analytics Filter Pill, 3-Line Custom Searchable
-                Dropdowns with Slim Scrollbar, Multi-Service Order Cart with
-                Customer Lock & Scrollable Queue, Uniform Table Action Pills,
-                10-Row Table Pagination, Official E-Receipt & Hybrid Web/Offline
-                QR Modals, Print Layout, and Reports & Logs Tabs.
-   ========================================================================== */
+/*
+STYLESHEET: app/static/css/dashboard.css
+DESCRIPTION: Style the authenticated dashboard and administrative interfaces.
+*/
 
 /* 1. Design Tokens */
 body.dashboard-layout {

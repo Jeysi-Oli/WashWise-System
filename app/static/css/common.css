@@ -1,8 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/css/common.css
-   DESCRIPTION: Shared base reset, form controls, modals, and Top-Center
-                auto-dismissing toast notifications across Auth and Dashboard.
-   ========================================================================== */
+/*
+STYLESHEET: app/static/css/common.css
+DESCRIPTION: Style shared navigation, layout, dialogs, and dashboard components.
+*/
 
 /* --RESET & BASE-- */
 * {

@@ -1,9 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/css/auth.css
-   DESCRIPTION: Sign In, Sign Up Wizard, Password Strength & Visibility
-                Controls, and Biometric Pop-up Scanner Modal styles
-                (WashWise Teal Glassmorphism).
-   ========================================================================== */
+/*
+STYLESHEET: app/static/css/auth.css
+DESCRIPTION: Style authentication and account-recovery views.
+*/
 
 .login-page {
     min-height: 100vh;

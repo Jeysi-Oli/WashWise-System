@@ -1,9 +1,7 @@
-/* ==========================================================================
-   MODULE: app/static/css/landing.css
-   DESCRIPTION: Styles for the public WashWise landing page.
-                Loads after common.css, so a few global rules (buttons,
-                labels) are re-scoped here for this page only.
-   ========================================================================== */
+/*
+STYLESHEET: app/static/css/landing.css
+DESCRIPTION: Style the public WashWise landing page.
+*/
 
 /* --DESIGN TOKENS-- */
 :root {

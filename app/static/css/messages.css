@@ -1,7 +1,7 @@
-/* ========================================================================== 
-   WashWise Messages page
-   Page-scoped styling: keeps the SMS composer independent from log volume.
-   ========================================================================== */
+/*
+STYLESHEET: app/static/css/messages.css
+DESCRIPTION: Style the messages WashWise interface.
+*/
 
 .dashboard-layout .messages-workspace {
     align-items: start;

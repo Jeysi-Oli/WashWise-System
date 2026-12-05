@@ -1,3 +1,8 @@
+/*
+STYLESHEET: app/static/css/track.css
+DESCRIPTION: Style the track WashWise interface.
+*/
+
 .track-page {
     --track-ink: #102a2a;
     --track-muted: #4e6e6c;

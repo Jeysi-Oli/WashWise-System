@@ -1,7 +1,7 @@
-/* ========================================================================== 
-   WASHWISE REPORTS & LOGS — PAGE-SPECIFIC PRESENTATION
-   Scoped to the Reports page so shared dashboard components remain untouched.
-   ========================================================================== */
+/*
+STYLESHEET: app/static/css/reports.css
+DESCRIPTION: Style the reports WashWise interface.
+*/
 
 body.dashboard-layout .reports-filter-panel {
     gap: 0;
