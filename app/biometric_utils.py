@@ -1,13 +1,6 @@
 """
-==============================================================================
 MODULE: app/biometric_utils.py
-DESCRIPTION: Offline OpenCV YuNet + SFace 128-D Biometric Engine.
-             Uses fixed-size letterboxed YuNet inference for OpenCV 5.x
-             stability, 5-point landmark alignment, automatic ID orientation
-             recovery, Laplacian blur and lighting checks, bounded head-pose
-             liveness verification, EXIF-free image sanitization, and
-             JSON-serialized Fernet AES-128 template encryption.
-==============================================================================
+DESCRIPTION: Handle face detection, liveness checks, embedding matching, and biometric encryption.
 """
 
 import base64

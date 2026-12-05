@@ -1,15 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/reports.py
-DESCRIPTION: Dedicated Owner Reports & Logs Blueprint.
-             Provides a 4-tab audit and operational reporting hub:
-               1. Sales Report (exact Decimal totals, Cash vs. GCash breakdown)
-               2. Order Logs (lifecycle tracking, itemized services, payment tag)
-               3. Unified SMS Logs (merges sms_logs + sms_notifications)
-               4. Security Audit Trail (parsed audit_log events & actors)
-             Includes date-range/category filtering, Excel-safe UTF-8 BOM CSV
-             exports with CSV formula-injection neutralization, and audit logging.
-==============================================================================
+DESCRIPTION: Generate operational reports and owner-facing audit summaries.
 """
 
 import csv

@@ -1,10 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/services.py
-DESCRIPTION: Laundry service catalog view (Owner & Staff) and Owner-only CRUD
-             management with OpenCV image verification/EXIF stripping, safe
-             disk cleanup, strict input validation, and audit logging.
-==============================================================================
+DESCRIPTION: Manage laundry services, sanitized images, and pricing configuration.
 """
 
 import json

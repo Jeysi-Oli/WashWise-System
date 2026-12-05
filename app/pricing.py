@@ -1,4 +1,7 @@
-"""Shared laundry item pricing helpers."""
+"""
+MODULE: app/pricing.py
+DESCRIPTION: Apply shared laundry pricing rules and currency rounding.
+"""
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -32,7 +35,7 @@ def calculate_item_subtotal(
 
 
 def is_minimum_charge_applied(quantity, rate, subtotal) -> bool:
-    """Identify a saved line whose $180 minimum raised its raw price."""
+    """Identify a saved line whose minimum charge raised its raw price."""
     quantity_decimal = _as_decimal(quantity)
     rate_decimal = _as_decimal(rate)
     subtotal_decimal = _as_decimal(subtotal)

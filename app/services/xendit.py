@@ -1,12 +1,6 @@
 """
-==============================================================================
 MODULE: app/services/xendit.py
-DESCRIPTION: Isolated Xendit Invoices API v2 client for WashWise GCash
-             checkout sessions. Handles PHP GCash-only invoice creation,
-             fractional-weight laundry item formatting, server-side status
-             verification, safe JSON parsing, and clean error handling
-             without leaking API keys.
-==============================================================================
+DESCRIPTION: Integrate invoice creation and server-side payment verification with Xendit.
 """
 
 import logging

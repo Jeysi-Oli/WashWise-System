@@ -1,15 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/payments.py
-DESCRIPTION: Payment processing for Cash, Manual GCash, and Automated Xendit
-             GCash Checkout using exact Decimal math, row-level locking
-             against double payments, Smart Order Lifecycle (auto-completing
-             'ready' orders while preserving washing status on advance
-             payments), duplicate reference guards, persistent pending Xendit
-             invoice tracking, server-side Xendit verification, itemized
-             E-Receipt snapshots, Shop GCash QR lookup, HMAC-signed public
-             mobile E-Receipt route (/receipt/<order_number>), and audit logs.
-==============================================================================
+DESCRIPTION: Manage POS payments and Xendit checkout integrations.
 """
 
 import hashlib

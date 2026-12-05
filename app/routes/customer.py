@@ -1,5 +1,6 @@
 """
-Customer-facing public order tracking portal.
+MODULE: app/routes/customer.py
+DESCRIPTION: Provide public order lookup and progress-tracking views.
 """
 
 import logging

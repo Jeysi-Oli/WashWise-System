@@ -1,13 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/settings.py
-DESCRIPTION: Dedicated Owner Settings Blueprint.
-             Manages User Sign-Up Access, Pending KYC Approvals, Protected
-             Valid ID Inspection, TextBee SMS Pickup Greeting, and Owner
-             Shop GCash QR Code management (OpenCV image validation, white-
-             background compositing, EXIF metadata stripping, soft QR
-             detection, auto-cleanup, and security audit logging).
-==============================================================================
+DESCRIPTION: Manage account and system configuration settings.
 """
 
 import json

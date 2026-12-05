@@ -1,9 +1,6 @@
 """
-==============================================================================
 MODULE: app/utils.py
-DESCRIPTION: Shared security middleware (RBAC decorators), phone normalization,
-             and TextBee SMS integration with MySQL audit logging.
-==============================================================================
+DESCRIPTION: Provide authentication, validation, SMS, and shared Flask request helpers.
 """
 
 import logging

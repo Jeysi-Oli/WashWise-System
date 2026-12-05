@@ -1,9 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/public.py
-DESCRIPTION: Public routes. Always renders the Landing Page at '/' so both
-             guests and signed-in users can view the homepage anytime.
-==============================================================================
+DESCRIPTION: Render public WashWise landing and informational pages.
 """
 
 from flask import Blueprint, render_template, redirect, url_for

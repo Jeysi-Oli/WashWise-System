@@ -1,10 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/auth.py
-DESCRIPTION: Authentication, registration, offline biometric verification,
-             server-side rate limiting, Google OAuth 2.0, and single-use
-             password recovery routes for WashWise.
-==============================================================================
+DESCRIPTION: Implement credential and biometric authentication, registration, and account recovery.
 """
 
 import json

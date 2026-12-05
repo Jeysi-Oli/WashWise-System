@@ -1,10 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/__init__.py
-DESCRIPTION: Central blueprint registry that connects all WashWise route
-             modules (Operations, Analytics API, SMS Messages, Owner Reports
-             & Logs, and Owner Settings) to the Flask application instance.
-==============================================================================
+DESCRIPTION: Implement Flask routes and request workflows for the __init__ area.
 """
 
 from .analytics import bp as analytics_bp

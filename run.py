@@ -1,8 +1,6 @@
 """
 MODULE: run.py
-DESCRIPTION: Main executable entry point for WashWise. Instantiates the Flask
-             app via the application factory pattern and starts the HTTP server
-             using environment-controlled host, port, and debug settings.
+DESCRIPTION: Start the Flask application using environment-controlled server settings.
 """
 
 import os

@@ -1,11 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/dashboard.py
-DESCRIPTION: Role-Based Daily Operations Dashboard (Owner vs. Staff), Live
-             San Jose Batangas Weather & Drying Advisory (with offline cache),
-             Priority Pickup/Unpaid Queue, Global Search API, Live Notification
-             Engine, and Sidebar Profile Context.
-==============================================================================
+DESCRIPTION: Render the owner and staff dashboard summary.
 """
 
 import json

@@ -1,11 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/messages.py
-DESCRIPTION: Unified SMS Messaging Center & Notification Logs backed by
-             washwise_db.sms_notifications and the shared TextBee API
-             client (app/utils.py). Supports manual/templated SMS dispatch,
-             order ownership validation, accurate KPI counts, and audit logs.
-==============================================================================
+DESCRIPTION: Manage SMS notifications and customer message workflows.
 """
 
 import json

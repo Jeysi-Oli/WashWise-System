@@ -1,7 +1,6 @@
 """
 MODULE: app/db.py
-DESCRIPTION: Thread-safe MySQL connection pooling and transaction context
-             manager for WashWise. Pulls all credentials from config.Config.
+DESCRIPTION: Manage MySQL connection pooling and safe cursor and transaction lifecycles.
 """
 
 import logging

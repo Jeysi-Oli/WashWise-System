@@ -1,12 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/customers.py
-DESCRIPTION: Customer registration (with optional 1-click Save & Order
-             redirect flow), editing (with strict server-side RBAC name
-             locking), PH mobile number validation & normalization for
-             SMS reliability, duplicate phone checks, soft-
-             deactivation, and security audit logging.
-==============================================================================
+DESCRIPTION: Manage customer records, validation, activation, and audit logging.
 """
 
 import json

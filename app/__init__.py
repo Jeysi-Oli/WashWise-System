@@ -1,9 +1,6 @@
 """
 MODULE: app/__init__.py
-DESCRIPTION: WashWise Flask Application Factory.
-             Binds extensions, validates startup secrets, enforces global CSRF
-             and HTTP security headers, registers blueprints, and provides
-             API-aware error handlers.
+DESCRIPTION: Build the Flask application, bind extensions, enforce security middleware, and register routes.
 """
 
 import hmac

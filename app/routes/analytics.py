@@ -1,11 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/analytics.py
-DESCRIPTION: Owner-restricted Business Intelligence page and Analytics API
-             endpoints powering WashWise charts and KPI summaries. Supports
-             a unified global date-range filter (7, 30, 90 days, or all-time)
-             across all analytical views, including AI Sales Forecasting.
-==============================================================================
+DESCRIPTION: Provide owner analytics, KPIs, weather context, and sales forecasting.
 """
 
 import logging
@@ -29,7 +24,7 @@ _FORECAST_MODEL = None
 
 
 def _load_forecast_model():
-    """Loads the trained .pkl model from the app/models folder."""
+    """Load the trained model once and keep the cached instance in memory."""
     global _FORECAST_MODEL
     if _FORECAST_MODEL is None:
         model_path = os.path.join(current_app.root_path, 'models', 'washwise_sales_model.pkl')
@@ -43,7 +38,7 @@ def _load_forecast_model():
 
 
 def _get_7day_weather_forecast():
-    """Fetches next 7 days weather (rain probability) for Batangas using Open-Meteo."""
+    """Fetch the Batangas rain outlook and fall back to sunny weather offline."""
     url = (
         "https://api.open-meteo.com/v1/forecast"
         "?latitude=13.8778&longitude=121.1047"
@@ -143,7 +138,7 @@ def sales_forecast():
     try:
         weather_data = _get_7day_weather_forecast()
         
-        # Base date used during the Colab training (2025-01-01)
+        # Match the reference date used while training the forecasting model.
         base_date = datetime.strptime("2025-01-01", "%Y-%m-%d").date()
         
         predictions = []
@@ -152,16 +147,15 @@ def sales_forecast():
         for item in weather_data:
             target_date = datetime.strptime(item["date"], "%Y-%m-%d").date()
             
-            # Calculate Day_Number (Days since base date)
+            # Convert the forecast date into the model's trained day-number feature.
             day_number = (target_date - base_date).days
             
-            # Prepare features: [[Day_Number, Weather_Code]]
+            # Preserve the feature order used during model training.
             features = [[day_number, item["weather_code"]]]
             
-            # Predict
             pred_sales = model.predict(features)[0]
             
-            # Prevent negative sales
+            # Do not present refunds or other negative values as predicted revenue.
             pred_sales = max(0, pred_sales)
             
             labels.append(item["date"])
@@ -171,7 +165,7 @@ def sales_forecast():
             "has_data": True,
             "labels": labels,
             "values": predictions,
-            "weather_context": [w["weather_code"] for w in weather_data] # 1=Rain, 0=Sunny
+            "weather_context": [w["weather_code"] for w in weather_data]
         })
 
     except Exception as exc:

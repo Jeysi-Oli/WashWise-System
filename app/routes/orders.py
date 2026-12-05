@@ -1,13 +1,6 @@
 """
-==============================================================================
 MODULE: app/routes/orders.py
-DESCRIPTION: Multi-service laundry order creation (supporting both JSON cart
-             payloads and single-service fallback), exact Decimal billing with
-             service-type-aware quantity validation (decimals for per_kg,
-             whole numbers for per_piece/fixed), express Place Order & Pay
-             routing, payment-gated status lifecycle, Owner-only cancellation,
-             anti-duplicate TextBee E-Receipt dispatch, and audit logging.
-==============================================================================
+DESCRIPTION: Manage laundry order creation, editing, status transitions, and receipts.
 """
 
 import json

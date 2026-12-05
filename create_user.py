@@ -1,14 +1,15 @@
 """
-TEMPORARY SCRIPT: Create or Update Owner Account
-Run this script to ensure an Owner account exists with a known password.
+MODULE: create_user.py
+DESCRIPTION: Create or update the initial Owner account for local setup and demonstrations.
 """
+
 from app.db import get_db_cursor
 from werkzeug.security import generate_password_hash
 
-# ⚠️ PALITAN ITO NG GUSTO MONG CREDENTIALS
+# Replace these development credentials before deploying to a shared environment.
 OWNER_USERNAME = "admin"
 OWNER_EMAIL = "admin@washwise.ph"
-OWNER_PASSWORD = "Admin@WashWise2026"  # Dapat may 8+ characters
+OWNER_PASSWORD = "Admin@WashWise2026"
 FIRST_NAME = "System"
 LAST_NAME = "Owner"
 

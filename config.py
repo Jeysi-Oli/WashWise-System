@@ -1,8 +1,6 @@
 """
 MODULE: config.py
-DESCRIPTION: Central configuration loaded securely from environment variables.
-             Acts as the single source of truth for Flask, MySQL, Biometrics,
-             and third-party integrations (TextBee, Xendit, Mail, OAuth).
+DESCRIPTION: Define validated environment settings, integrations, upload limits, and security options.
 """
 
 import logging
