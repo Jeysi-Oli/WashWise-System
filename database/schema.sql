@@ -1,7 +1,7 @@
--- ============================================================================
--- MODULE      : database/schema.sql
--- DESCRIPTION : WashWise Database Schema for BM's Laundry Shop
--- ============================================================================
+/*
+SQL: database/schema.sql
+DESCRIPTION: Define the WashWise database schema and seed data.
+*/
 
 -- DROP DATABASE IF EXISTS washwise_db;
 
