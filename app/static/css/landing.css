@@ -1324,7 +1324,7 @@ body.ww-landing-3d *::after {
     border: 1px solid var(--ww-glass-border);
     box-shadow: var(--ww-shadow-3d);
     display: grid;
-    grid-template-columns: 1.2fr 0.8fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
     grid-template-rows: 1fr auto; /* Message centered above; highlights pinned at the bottom */
     align-items: center;
     gap: 32px;
@@ -1361,6 +1361,7 @@ body.ww-landing-3d *::after {
     margin-top: clamp(20px, 3.4vh, 36px);
     padding: clamp(18px, 2.6vh, 28px) 26px;
     width: 100%;
+    max-width: 100%;
     border-radius: 22px;
     background: rgba(255, 255, 255, 0.7);
     border: 1px solid rgba(42, 157, 143, 0.25);
@@ -1401,9 +1402,10 @@ body.ww-landing-3d *::after {
     color: var(--ww-muted);
 }
 
+/* Full-width stacked rows prevent long emails and phone numbers from colliding */
 .contact-details {
     display: grid;
-    grid-template-columns: 1.3fr 1fr; /* Email gets more room so it stays on one line */
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     font-style: normal; /* <address> is italic by default */
 }
@@ -1411,8 +1413,11 @@ body.ww-landing-3d *::after {
 .contact-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 8px 8px 10px;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 10px 10px 10px 12px;
     border-radius: 16px;
     background: rgba(255, 255, 255, 0.8);
     border: 1px solid rgba(42, 157, 143, 0.18);
@@ -1424,7 +1429,7 @@ body.ww-landing-3d *::after {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     border-radius: 12px;
     color: var(--ww-ink);
     text-decoration: none;
@@ -1444,7 +1449,9 @@ body.ww-landing-3d *::after {
     transition: background 0.25s ease, color 0.25s ease;
 }
 
+/* CRITICAL: flex: 1 + min-width: 0 lets long unspaced strings wrap cleanly inside flex items */
 .contact-text {
+    flex: 1;
     min-width: 0;
 }
 
@@ -1461,7 +1468,9 @@ body.ww-landing-3d *::after {
     display: block;
     font-size: 14px;
     font-weight: 700;
+    line-height: 1.35;
     overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 @media (hover: hover) {
@@ -1606,8 +1615,13 @@ body.ww-landing-3d *::after {
 
 .footer-grid {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1.3fr;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
     gap: 40px;
+}
+
+.footer-brand,
+.footer-col {
+    min-width: 0;
 }
 
 .footer-tagline {
@@ -1651,7 +1665,15 @@ body.ww-landing-3d *::after {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    max-width: 100%;
     overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.footer-contact span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .footer-contact .icon {
@@ -1772,7 +1794,7 @@ body.ww-landing-3d *::after {
     }
 
     .footer-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .site-footer {
@@ -1923,7 +1945,7 @@ body.ww-landing-3d *::after {
     }
 
     .contact-details {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .site-footer {
@@ -1932,7 +1954,7 @@ body.ww-landing-3d *::after {
     }
 
     .footer-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 28px;
     }
 
@@ -2007,6 +2029,20 @@ body.ww-landing-3d *::after {
     .nav-toggle {
         width: 38px;
         height: 38px;
+    }
+
+    /* Let the Copy pill wrap cleanly below ultra-long contact text on very narrow phones */
+    .contact-item {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .contact-link {
+        flex: 1 1 180px;
+    }
+
+    .copy-btn {
+        margin-left: auto;
     }
 }
 
