@@ -1,6 +1,8 @@
 /*
 SCRIPT: app/static/js/analytics.js
-DESCRIPTION: Handle client-side behavior for the analytics interface.
+DESCRIPTION: Orchestrate Owner Business Intelligence KPIs, floating custom date
+             filtering, AI sales & demand forecasting, and glassmorphic
+             storytelling Chart.js visuals.
 */
 
 (() => {
@@ -9,10 +11,25 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
     document.addEventListener("DOMContentLoaded", () => {
         const $ = (id) => document.getElementById(id);
 
+        // Global toolbar & floating custom date popover controls
         const rangeFilter = $("analyticsRangeFilter");
         const refreshBtn = $("analyticsRefreshBtn");
         const lastUpdatedEl = $("analyticsLastUpdated");
+        const activeRangeBtn = $("analyticsActiveRangeBtn");
+        const activeRangeLabel = $("analyticsActiveRangeLabel");
+        const customRangePopover = $("analyticsCustomRangePopover");
+        const closeRangeBtn = $("analyticsCloseRangeBtn");
+        const cancelRangeBtn = $("analyticsCancelRangeBtn");
+        const applyRangeBtn = $("analyticsApplyRangeBtn");
+        const startDateInput = $("analyticsStartDate");
+        const endDateInput = $("analyticsEndDate");
+        const rangeErrorEl = $("analyticsRangeError");
+
+        // Chart badge chips
         const salesRangeChip = $("salesRangeChip");
+        const peakDaysChip = $("peakDaysChip");
+        const peakHoursChip = $("peakHoursChip");
+        const customerRetentionChip = $("customerRetentionChip");
 
         // Forecast metric toggle buttons
         const fcToggleRevenue = $("fcToggleRevenue");
@@ -28,11 +45,25 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             topService: $("kpiTopService"),
         };
 
+        // Storytelling headline elements paired with each BI chart
+        const storyEls = {
+            sales: $("salesTrendStory"),
+            services: $("serviceBreakdownStory"),
+            peakDays: $("peakDaysStory"),
+            peakHours: $("peakHoursStory"),
+            payments: $("paymentMethodsStory"),
+            retention: $("customerRetentionStory"),
+            customers: $("topCustomersStory"),
+        };
+
         const chartConfigs = {
             forecast: { canvasId: "salesForecastChart", emptyId: "salesForecastEmpty" },
             sales: { canvasId: "salesTrendChart", emptyId: "salesTrendEmpty" },
             services: { canvasId: "serviceBreakdownChart", emptyId: "serviceBreakdownEmpty" },
+            peakDays: { canvasId: "peakDaysChart", emptyId: "peakDaysEmpty" },
+            peakHours: { canvasId: "peakHoursChart", emptyId: "peakHoursEmpty" },
             payments: { canvasId: "paymentMethodsChart", emptyId: "paymentMethodsEmpty" },
+            retention: { canvasId: "customerRetentionChart", emptyId: "customerRetentionEmpty" },
             customers: { canvasId: "topCustomersChart", emptyId: "topCustomersEmpty" },
         };
 
@@ -41,11 +72,14 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             forecast: null,
             sales: null,
             services: null,
+            peakDays: null,
+            peakHours: null,
             payments: null,
+            retention: null,
             customers: null,
         };
 
-        // Mutable metadata store so toggle switches & tooltip callbacks stay instant
+        // Mutable metadata store so toggle switches, gradients & tooltips stay dynamic
         const chartMeta = {
             forecast: {
                 activeMetric: "revenue", // "revenue" | "orders"
@@ -56,10 +90,21 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 ordValues: [],
                 ordMae: 0,
             },
-            sales: { rawDates: [] },
+            sales: { rawDates: [], avgDaily: 0 },
             services: { counts: [], total: 0 },
+            peakDays: { fullLabels: [], counts: [], avgRevenues: [], totalRev: 0, peakIndex: -1 },
+            peakHours: { revenues: [], totalOrders: 0, peakIndex: -1 },
             payments: { counts: [], total: 0 },
+            retention: { revenues: [], customers: [], totalOrders: 0 },
             customers: { counts: [] },
+        };
+
+        // Unified active date filter state shared across all period-scoped endpoints
+        const filterState = {
+            mode: "preset", // "preset" | "custom"
+            period: rangeFilter ? rangeFilter.value || "30" : "30",
+            start: "",
+            end: "",
         };
 
         let activeController = null;
@@ -71,43 +116,51 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             all: "All Time",
         };
 
+        // Translucent glass-harmonized palettes with crisp borders
         const TEAL_PALETTE = [
-            "#2a9d8f",
-            "#3b82f6",
-            "#10b981",
-            "#f59e0b",
-            "#6366f1",
-            "#0ea5e9",
-            "#14b8a6",
-            "#64748b",
+            "rgba(42, 157, 143, 0.88)",
+            "rgba(59, 130, 246, 0.86)",
+            "rgba(16, 185, 129, 0.86)",
+            "rgba(245, 158, 11, 0.86)",
+            "rgba(99, 102, 241, 0.86)",
+            "rgba(14, 165, 233, 0.86)",
+            "rgba(20, 184, 166, 0.86)",
+            "rgba(100, 116, 139, 0.84)",
         ];
 
         const PAYMENT_PALETTE = [
-            "#10b981",
-            "#3b82f6",
-            "#2a9d8f",
-            "#f59e0b",
-            "#6366f1",
+            "rgba(16, 185, 129, 0.88)",
+            "rgba(59, 130, 246, 0.88)",
+            "rgba(42, 157, 143, 0.88)",
+            "rgba(245, 158, 11, 0.88)",
+            "rgba(99, 102, 241, 0.88)",
         ];
 
-        function getPeriodLabel(period) {
-            return PERIOD_LABELS[String(period)] || `Last ${period} Days`;
-        }
+        const RETENTION_PALETTE = [
+            "rgba(42, 157, 143, 0.9)",
+            "rgba(59, 130, 246, 0.86)",
+        ];
 
-        function formatPeso(value) {
-            const num = Number(value) || 0;
-            return (
-                "₱" +
-                num.toLocaleString("en-PH", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                })
-            );
-        }
+        // Unified frosted deep-teal glass tooltip styling across all Chart.js visuals
+        const GLASS_TOOLTIP_BASE = {
+            backgroundColor: "rgba(16, 42, 42, 0.9)",
+            borderColor: "rgba(255, 255, 255, 0.24)",
+            borderWidth: 1,
+            titleColor: "#f8fafc",
+            bodyColor: "#e2f5f2",
+            padding: 12,
+            cornerRadius: 12,
+            displayColors: true,
+        };
 
-        function formatPesoAxis(value) {
-            const num = Number(value) || 0;
-            return "₱" + num.toLocaleString("en-PH", { maximumFractionDigits: 0 });
+        // =====================================================================
+        // SHARED FORMATTERS, GRADIENT BUILDERS & DOM HELPERS
+        // =====================================================================
+        function toLocalIsoDate(dt) {
+            const year = dt.getFullYear();
+            const month = String(dt.getMonth() + 1).padStart(2, "0");
+            const day = String(dt.getDate()).padStart(2, "0");
+            return `${year}-${month}-${day}`;
         }
 
         function formatIsoDate(isoStr, includeYear = false) {
@@ -127,6 +180,22 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             return dt.toLocaleDateString("en-PH", opts);
         }
 
+        function formatPeso(value) {
+            const num = Number(value) || 0;
+            return (
+                "₱" +
+                num.toLocaleString("en-PH", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                })
+            );
+        }
+
+        function formatPesoAxis(value) {
+            const num = Number(value) || 0;
+            return "₱" + num.toLocaleString("en-PH", { maximumFractionDigits: 0 });
+        }
+
         function pluralize(count, singular, plural) {
             const n = Number(count) || 0;
             return `${n.toLocaleString("en-PH")} ${n === 1 ? singular : plural}`;
@@ -134,6 +203,78 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
 
         function buildColors(count, sourcePalette) {
             return Array.from({ length: count }, (_, idx) => sourcePalette[idx % sourcePalette.length]);
+        }
+
+        function makeVerticalGradient(chart, topColor, bottomColor, fallbackColor) {
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return fallbackColor;
+            const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+            grad.addColorStop(0, topColor);
+            grad.addColorStop(1, bottomColor);
+            return grad;
+        }
+
+        function makeHorizontalGradient(chart, leftColor, rightColor, fallbackColor) {
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return fallbackColor;
+            const grad = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+            grad.addColorStop(0, leftColor);
+            grad.addColorStop(1, rightColor);
+            return grad;
+        }
+
+        function getFilterDisplayLabel(state) {
+            if (state.mode === "custom" && state.start && state.end) {
+                if (state.start === state.end) {
+                    return formatIsoDate(state.start, true);
+                }
+                return `${formatIsoDate(state.start, false)} – ${formatIsoDate(state.end, true)}`;
+            }
+            return PERIOD_LABELS[String(state.period)] || `Last ${state.period} Days`;
+        }
+
+        function getEmptyWindowPhrase(state) {
+            if (state.mode === "custom") {
+                return `in ${getFilterDisplayLabel(state)}`;
+            }
+            if (state.period === "all") {
+                return "yet";
+            }
+            return `in the ${getFilterDisplayLabel(state).toLowerCase()}`;
+        }
+
+        function buildFilterQuery(state, extraParams = {}) {
+            const params = new URLSearchParams();
+            if (state.mode === "custom" && state.start && state.end) {
+                params.set("start", state.start);
+                params.set("end", state.end);
+            } else {
+                params.set("days", state.period || "30");
+            }
+            Object.entries(extraParams).forEach(([key, val]) => {
+                if (val !== undefined && val !== null) {
+                    params.set(key, String(val));
+                }
+            });
+            return params.toString();
+        }
+
+        function showRangeError(message) {
+            if (!rangeErrorEl) return;
+            if (!message) {
+                rangeErrorEl.textContent = "";
+                rangeErrorEl.hidden = true;
+                return;
+            }
+            rangeErrorEl.textContent = message;
+            rangeErrorEl.hidden = false;
+        }
+
+        function setStoryHeadline(key, message, hasInsight = false) {
+            const el = storyEls[key];
+            if (!el) return;
+            el.textContent = message;
+            el.classList.toggle("has-insight", Boolean(hasInsight));
         }
 
         function destroyChart(key) {
@@ -181,10 +322,11 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 credentials: "same-origin",
                 signal,
             });
+            const payload = await response.json().catch(() => ({}));
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw new Error(payload.error || `HTTP ${response.status}`);
             }
-            return response.json();
+            return payload;
         }
 
         function applySmoothUpdate(chart, replayAnimation) {
@@ -193,6 +335,66 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 chart.reset();
             }
             chart.update();
+        }
+
+        // =====================================================================
+        // FLOATING CUSTOM DATE RANGE POPOVER CONTROLLER
+        // =====================================================================
+        function syncCustomDateInputBounds() {
+            const today = new Date();
+            const defaultStart = new Date(today);
+            defaultStart.setDate(today.getDate() - 29);
+
+            const todayIso = toLocalIsoDate(today);
+            const defaultStartIso = toLocalIsoDate(defaultStart);
+
+            if (startDateInput) {
+                startDateInput.max = todayIso;
+                startDateInput.value = filterState.start || startDateInput.value || defaultStartIso;
+            }
+            if (endDateInput) {
+                endDateInput.max = todayIso;
+                endDateInput.value = filterState.end || endDateInput.value || todayIso;
+            }
+        }
+
+        function syncActiveRangeChip() {
+            if (!activeRangeBtn) return;
+            const isCustom = filterState.mode === "custom" && Boolean(filterState.start && filterState.end);
+            activeRangeBtn.hidden = !isCustom;
+            if (isCustom && activeRangeLabel) {
+                activeRangeLabel.textContent = getFilterDisplayLabel(filterState);
+            }
+        }
+
+        function isPopoverOpen() {
+            return Boolean(customRangePopover && !customRangePopover.hidden);
+        }
+
+        function openRangePopover() {
+            if (!customRangePopover) return;
+            syncCustomDateInputBounds();
+            showRangeError("");
+            customRangePopover.hidden = false;
+            if (activeRangeBtn) {
+                activeRangeBtn.setAttribute("aria-expanded", "true");
+            }
+            if (startDateInput) {
+                startDateInput.focus();
+            }
+        }
+
+        function closeRangePopover(revertSelectIfUnapplied = false) {
+            if (!customRangePopover) return;
+            customRangePopover.hidden = true;
+            showRangeError("");
+            if (activeRangeBtn) {
+                activeRangeBtn.setAttribute("aria-expanded", "false");
+            }
+            // Keep dropdown truthful if user opened "Custom Range" then cancelled
+            if (revertSelectIfUnapplied && rangeFilter && filterState.mode === "preset") {
+                rangeFilter.value = filterState.period || "30";
+            }
         }
 
         // Guard against missing local Chart.js bundle
@@ -206,13 +408,16 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             return;
         }
 
+        syncCustomDateInputBounds();
+        syncActiveRangeChip();
+
         // =====================================================================
         // 1. PERIOD KPI SUMMARY CARDS
         // =====================================================================
-        async function updateSummaryKpis(period, signal) {
-            const periodLabel = getPeriodLabel(period);
+        async function updateSummaryKpis(state, signal) {
+            const windowLabel = getFilterDisplayLabel(state);
             const data = await fetchAnalyticsJson(
-                `/api/analytics/summary?days=${encodeURIComponent(period)}`,
+                `/api/analytics/summary?${buildFilterQuery(state)}`,
                 signal
             );
 
@@ -220,13 +425,17 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 kpiEls.revenue.textContent = formatPeso(data.period_revenue);
             }
             if (kpiEls.revenueSub) {
-                kpiEls.revenueSub.textContent = `Paid revenue (${periodLabel})`;
+                kpiEls.revenueSub.textContent = `Paid revenue (${windowLabel})`;
             }
             if (kpiEls.orders) {
                 kpiEls.orders.textContent = (Number(data.period_orders) || 0).toLocaleString("en-PH");
             }
             if (kpiEls.paidSub) {
-                kpiEls.paidSub.textContent = `${pluralize(data.paid_transactions, "paid transaction", "paid transactions")}`;
+                kpiEls.paidSub.textContent = pluralize(
+                    data.paid_transactions,
+                    "paid transaction",
+                    "paid transactions"
+                );
             }
             if (kpiEls.aov) {
                 kpiEls.aov.textContent = formatPeso(data.avg_order_value);
@@ -241,24 +450,14 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
         // =====================================================================
         function updateForecastToggleStyles() {
             const isRev = chartMeta.forecast.activeMetric === "revenue";
-            const activeStyle = (bg) => ({
-                background: bg,
-                color: "#ffffff",
-                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.12)",
-            });
-            const idleStyle = {
-                background: "transparent",
-                color: "#475569",
-                boxShadow: "none",
-            };
 
             if (fcToggleRevenue) {
                 fcToggleRevenue.setAttribute("aria-pressed", String(isRev));
-                Object.assign(fcToggleRevenue.style, isRev ? activeStyle("#2563eb") : idleStyle);
+                fcToggleRevenue.classList.toggle("is-active", isRev);
             }
             if (fcToggleOrders) {
                 fcToggleOrders.setAttribute("aria-pressed", String(!isRev));
-                Object.assign(fcToggleOrders.style, !isRev ? activeStyle("#2a9d8f") : idleStyle);
+                fcToggleOrders.classList.toggle("is-active", !isRev);
             }
         }
 
@@ -275,45 +474,44 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             const isRev = activeMetric === "revenue";
             stripEl.innerHTML = "";
 
-            const levelBadges = {
-                HIGH: { text: "Peak", bg: "#fef2f2", color: "#dc2626" },
-                LOW: { text: "Light", bg: "#f0fdfa", color: "#0f766e" },
-                NORMAL: { text: "Normal", bg: "#f1f5f9", color: "#64748b" },
+            const levelMeta = {
+                HIGH: { text: "Peak", cls: "is-high" },
+                LOW: { text: "Light", cls: "is-low" },
+                NORMAL: { text: "Normal", cls: "is-normal" },
             };
 
             forecasts.forEach((fc) => {
-                const badge = levelBadges[fc.demand_level] || levelBadges.NORMAL;
+                const badgeInfo = levelMeta[fc.demand_level] || levelMeta.NORMAL;
+
                 const card = document.createElement("div");
-                card.style.cssText =
-                    "background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:3px;";
+                card.className = "forecast-day-card";
                 if (fc.demand_level === "HIGH") {
-                    card.style.borderColor = "#fecaca";
-                    card.style.background = "#fffcfc";
+                    card.classList.add("is-high");
                 }
                 card.title = fc.advisory || "";
 
                 const topRow = document.createElement("div");
-                topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:4px;";
+                topRow.className = "forecast-day-top";
 
                 const dayLabel = document.createElement("span");
-                dayLabel.style.cssText = "font-size:11.5px;font-weight:700;color:#1e293b;";
+                dayLabel.className = "forecast-day-label";
                 dayLabel.textContent = `${fc.day_name} ${formatIsoDate(fc.date, false)}`;
 
                 const pill = document.createElement("span");
-                pill.style.cssText = `font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:${badge.bg};color:${badge.color};`;
-                pill.textContent = badge.text;
+                pill.className = `forecast-day-badge ${badgeInfo.cls}`;
+                pill.textContent = badgeInfo.text;
 
                 topRow.appendChild(dayLabel);
                 topRow.appendChild(pill);
 
                 const primaryVal = document.createElement("div");
-                primaryVal.style.cssText = `font-size:14.5px;font-weight:700;color:${isRev ? "#1d4ed8" : "#0f766e"};margin-top:2px;`;
+                primaryVal.className = `forecast-day-value ${isRev ? "is-revenue" : "is-orders"}`;
                 primaryVal.textContent = isRev
                     ? formatPesoAxis(fc.predicted_revenue)
                     : `${Math.round(Number(fc.predicted_orders) || 0)} orders`;
 
                 const subRow = document.createElement("div");
-                subRow.style.cssText = "font-size:11px;color:#64748b;";
+                subRow.className = "forecast-day-sub";
                 const secondaryTxt = isRev
                     ? `~${Math.round(Number(fc.predicted_orders) || 0)} orders`
                     : formatPesoAxis(fc.predicted_revenue);
@@ -328,18 +526,6 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             stripEl.hidden = false;
         }
 
-        function buildForecastGradient(ctx, isRev) {
-            const grad = ctx.createLinearGradient(0, 0, 0, 290);
-            if (isRev) {
-                grad.addColorStop(0, "rgba(37, 99, 235, 0.34)");
-                grad.addColorStop(1, "rgba(37, 99, 235, 0.0)");
-            } else {
-                grad.addColorStop(0, "rgba(42, 157, 143, 0.36)");
-                grad.addColorStop(1, "rgba(42, 157, 143, 0.0)");
-            }
-            return grad;
-        }
-
         function renderActiveForecastChart(replayAnimation = false) {
             const meta = chartMeta.forecast;
             if (!meta.shortLabels.length) return;
@@ -351,10 +537,9 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             const isRev = meta.activeMetric === "revenue";
             const lineColor = isRev ? "#2563eb" : "#2a9d8f";
             const gridColor = isRev ? "rgba(37, 99, 235, 0.08)" : "rgba(42, 157, 143, 0.09)";
-            const fillGradient = buildForecastGradient(ctx, isRev);
 
             const activeValues = isRev ? meta.revValues : meta.ordValues;
-            const datasetLabel = isRev ? "Projected Revenue" : "Projected Orders";
+            const datasetLabel = isRev ? "Projected Order Sales" : "Projected Orders";
 
             const pointBorders = meta.forecasts.map((fc) =>
                 fc.demand_level === "HIGH" ? "#ef4444" : lineColor
@@ -363,13 +548,30 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 fc.demand_level === "HIGH" ? 5.5 : 4.5
             );
 
+            const areaGradientFn = (context) => {
+                const metricIsRev = chartMeta.forecast.activeMetric === "revenue";
+                return metricIsRev
+                    ? makeVerticalGradient(
+                          context.chart,
+                          "rgba(37, 99, 235, 0.34)",
+                          "rgba(37, 99, 235, 0.02)",
+                          "rgba(37, 99, 235, 0.16)"
+                      )
+                    : makeVerticalGradient(
+                          context.chart,
+                          "rgba(42, 157, 143, 0.36)",
+                          "rgba(42, 157, 143, 0.02)",
+                          "rgba(42, 157, 143, 0.18)"
+                      );
+            };
+
             if (chartInstances.forecast) {
                 const existing = chartInstances.forecast;
                 existing.data.labels = meta.shortLabels;
                 existing.data.datasets[0].label = datasetLabel;
                 existing.data.datasets[0].data = activeValues;
                 existing.data.datasets[0].borderColor = lineColor;
-                existing.data.datasets[0].backgroundColor = fillGradient;
+                existing.data.datasets[0].backgroundColor = areaGradientFn;
                 existing.data.datasets[0].pointBorderColor = pointBorders;
                 existing.data.datasets[0].pointRadius = pointRadii;
 
@@ -391,7 +593,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                             label: datasetLabel,
                             data: activeValues,
                             borderColor: lineColor,
-                            backgroundColor: fillGradient,
+                            backgroundColor: areaGradientFn,
                             borderWidth: 3,
                             borderDash: [6, 5],
                             pointBackgroundColor: "#ffffff",
@@ -412,9 +614,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: "#0f172a",
-                            padding: 12,
-                            cornerRadius: 10,
+                            ...GLASS_TOOLTIP_BASE,
                             callbacks: {
                                 title: (items) => {
                                     const idx = items[0]?.dataIndex ?? 0;
@@ -432,7 +632,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                                     if (!fc) return "";
                                     const ordNum = Number(fc.predicted_orders) || 0;
                                     return [
-                                        ` Sales: ${formatPeso(fc.predicted_revenue)} (${formatPesoAxis(fc.revenue_lower)} – ${formatPesoAxis(fc.revenue_upper)})`,
+                                        ` Order Sales: ${formatPeso(fc.predicted_revenue)} (${formatPesoAxis(fc.revenue_lower)} – ${formatPesoAxis(fc.revenue_upper)})`,
                                         ` Orders: ${ordNum.toFixed(1)} (${fc.orders_lower}–${fc.orders_upper} orders) • ${fc.demand_level}`,
                                     ];
                                 },
@@ -518,7 +718,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                     ordMae: Number(data.orders_mae) || 0,
                 };
 
-                // Clean subtitle with model accuracy & weather source
+                // Display statistically accurate R² fit metrics (not classification accuracy)
                 const info = data.model_info || {};
                 const revR2 = info.revenue_metrics?.R2;
                 const ordR2 = info.orders_metrics?.R2;
@@ -529,13 +729,13 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 if (badgeEl) {
                     badgeEl.textContent =
                         revR2 != null && ordR2 != null
-                            ? `Random Forest • ${Math.round(Number(revR2) * 100)}% Rev / ${Math.round(
-                                  Number(ordR2) * 100
-                              )}% Orders Accuracy • ${weatherTag}`
+                            ? `Random Forest • Fit R²: ${Number(revR2).toFixed(2)} Rev / ${Number(
+                                  ordR2
+                              ).toFixed(2)} Orders • ${weatherTag}`
                             : `Random Forest • ${weatherTag}`;
                 }
 
-                // Update 3-column summary strip
+                // Update 3 separated forecast stat cards
                 const summary = data.summary || {};
                 if (totalRevEl) totalRevEl.textContent = formatPeso(summary.total_projected_revenue);
                 if (revMaeEl) revMaeEl.textContent = `Daily margin: ±${formatPesoAxis(chartMeta.forecast.revMae)}`;
@@ -554,15 +754,12 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                     )} orders`;
                 }
 
-                // Update minimalist footer advisory + top driver chips
+                // Update prescriptive footer advisory + top driver chips via CSS classes
                 if (footerMetaEl && advTextEl && summary.primary_advisory) {
-                    const dotColors = {
-                        high: "#ef4444",
-                        low: "#0d9488",
-                        normal: "#2563eb",
-                    };
                     if (advDotEl) {
-                        advDotEl.style.background = dotColors[summary.advisory_tone] || dotColors.normal;
+                        advDotEl.className = "forecast-advisory-dot";
+                        const tone = summary.advisory_tone || "normal";
+                        advDotEl.classList.add(`is-${tone}`);
                     }
                     advTextEl.textContent = summary.primary_advisory;
 
@@ -570,8 +767,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                         driversListEl.innerHTML = "";
                         info.top_drivers.slice(0, 3).forEach((driver) => {
                             const chip = document.createElement("span");
-                            chip.style.cssText =
-                                "background:#f8fafc;border:1px solid #e2e8f0;border-radius:999px;padding:2px 8px;font-weight:600;color:#475569;";
+                            chip.className = "forecast-driver-chip";
                             chip.textContent = `${driver.label} ${Number(driver.importance_pct).toFixed(0)}%`;
                             driversListEl.appendChild(chip);
                         });
@@ -613,20 +809,20 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
         }
 
         // =====================================================================
-        // 3. SALES REVENUE TREND (LINE CHART)
+        // 3. SALES REVENUE TREND (GLASS AREA LINE CHART + AVERAGE BENCHMARK)
         // =====================================================================
-        async function renderSalesTrend(period, signal, replayAnimation = false) {
+        async function renderSalesTrend(state, signal, replayAnimation = false) {
             const canvasEl = $(chartConfigs.sales.canvasId);
             if (!canvasEl) return;
 
-            const periodLabel = getPeriodLabel(period);
+            const windowLabel = getFilterDisplayLabel(state);
             if (salesRangeChip) {
-                salesRangeChip.textContent = periodLabel;
+                salesRangeChip.textContent = windowLabel;
             }
 
             try {
                 const data = await fetchAnalyticsJson(
-                    `/api/analytics/sales-trend?days=${encodeURIComponent(period)}`,
+                    `/api/analytics/sales-trend?${buildFilterQuery(state)}`,
                     signal
                 );
 
@@ -635,18 +831,31 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 const hasData = Boolean(data.has_data) && values.some((v) => v > 0);
 
                 if (!hasData || rawDates.length === 0) {
-                    const emptyText =
-                        period === "all"
-                            ? "No paid sales recorded yet."
-                            : `No paid sales recorded in the ${periodLabel.toLowerCase()}.`;
-                    showChartState("sales", emptyText);
+                    setStoryHeadline("sales", "No paid sales recorded for this period", false);
+                    showChartState("sales", `No paid sales recorded ${getEmptyWindowPhrase(state)}.`);
                     return;
+                }
+
+                const avgDaily = Number(data.avg_daily_revenue) || 0;
+                const avgSeries = values.map(() => avgDaily);
+
+                if (data.peak_day_date) {
+                    setStoryHeadline(
+                        "sales",
+                        `Peak day: ${formatIsoDate(data.peak_day_date, false)} (${formatPeso(
+                            data.peak_day_revenue
+                        )}) • Daily avg: ${formatPeso(avgDaily)}`,
+                        true
+                    );
+                } else {
+                    setStoryHeadline("sales", `Daily average: ${formatPeso(avgDaily)}`, true);
                 }
 
                 const canvas = showChartCanvas("sales");
                 if (!canvas) return;
 
                 chartMeta.sales.rawDates = rawDates;
+                chartMeta.sales.avgDaily = avgDaily;
                 const shortLabels = rawDates.map((iso) => formatIsoDate(iso, false));
                 const isCompactRange = rawDates.length <= 14;
                 const pointRadius = isCompactRange ? 4 : 2.5;
@@ -657,17 +866,13 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                     existing.data.labels = shortLabels;
                     existing.data.datasets[0].data = values;
                     existing.data.datasets[0].pointRadius = pointRadius;
+                    existing.data.datasets[1].data = avgSeries;
                     existing.options.scales.x.ticks.maxTicksLimit = maxTicksLimit;
                     applySmoothUpdate(existing, replayAnimation);
                     return;
                 }
 
-                const ctx = canvas.getContext("2d");
-                const gradient = ctx.createLinearGradient(0, 0, 0, 290);
-                gradient.addColorStop(0, "rgba(42, 157, 143, 0.42)");
-                gradient.addColorStop(1, "rgba(42, 157, 143, 0.0)");
-
-                chartInstances.sales = new Chart(ctx, {
+                chartInstances.sales = new Chart(canvas.getContext("2d"), {
                     type: "line",
                     data: {
                         labels: shortLabels,
@@ -676,7 +881,13 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                                 label: "Daily Revenue",
                                 data: values,
                                 borderColor: "#2a9d8f",
-                                backgroundColor: gradient,
+                                backgroundColor: (context) =>
+                                    makeVerticalGradient(
+                                        context.chart,
+                                        "rgba(42, 157, 143, 0.42)",
+                                        "rgba(42, 157, 143, 0.02)",
+                                        "rgba(42, 157, 143, 0.2)"
+                                    ),
                                 borderWidth: 3,
                                 pointBackgroundColor: "#ffffff",
                                 pointBorderColor: "#2a9d8f",
@@ -686,6 +897,17 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                                 fill: true,
                                 tension: 0.35,
                             },
+                            {
+                                label: "Period Daily Average",
+                                data: avgSeries,
+                                borderColor: "rgba(100, 116, 139, 0.65)",
+                                borderWidth: 1.75,
+                                borderDash: [6, 5],
+                                pointRadius: 0,
+                                pointHoverRadius: 0,
+                                fill: false,
+                                tension: 0,
+                            },
                         ],
                     },
                     options: {
@@ -694,17 +916,26 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                         interaction: { mode: "index", intersect: false },
                         animation: { duration: 700, easing: "easeOutQuart" },
                         plugins: {
-                            legend: { display: false },
+                            legend: {
+                                display: true,
+                                position: "top",
+                                align: "end",
+                                labels: {
+                                    color: "#4e6e6c",
+                                    usePointStyle: true,
+                                    boxWidth: 8,
+                                    font: { size: 11.5, weight: "600" },
+                                },
+                            },
                             tooltip: {
-                                backgroundColor: "#102a2a",
-                                padding: 11,
-                                cornerRadius: 10,
+                                ...GLASS_TOOLTIP_BASE,
                                 callbacks: {
                                     title: (items) => {
                                         const idx = items[0]?.dataIndex ?? 0;
                                         return formatIsoDate(chartMeta.sales.rawDates[idx], true);
                                     },
-                                    label: (ctxItem) => " Revenue: " + formatPeso(ctxItem.parsed.y),
+                                    label: (ctxItem) =>
+                                        ` ${ctxItem.dataset.label}: ${formatPeso(ctxItem.parsed.y)}`,
                                 },
                             },
                         },
@@ -732,22 +963,21 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             } catch (err) {
                 if (err.name === "AbortError") return;
                 console.error("[Analytics] Sales trend error:", err);
+                setStoryHeadline("sales", "Unable to compute sales trajectory", false);
                 showChartState("sales", "Unable to load sales revenue trend right now.", true);
             }
         }
 
         // =====================================================================
-        // 4. SERVICE BREAKDOWN (DOUGHNUT CHART)
+        // 4. SERVICE BREAKDOWN (DOUGHNUT CHART + REVENUE VS. VOLUME STORY)
         // =====================================================================
-        async function renderServiceBreakdown(period, signal, replayAnimation = false) {
+        async function renderServiceBreakdown(state, signal, replayAnimation = false) {
             const canvasEl = $(chartConfigs.services.canvasId);
             if (!canvasEl) return;
 
-            const periodLabel = getPeriodLabel(period);
-
             try {
                 const data = await fetchAnalyticsJson(
-                    `/api/analytics/service-breakdown?days=${encodeURIComponent(period)}`,
+                    `/api/analytics/service-breakdown?${buildFilterQuery(state)}`,
                     signal
                 );
                 const labels = Array.isArray(data.labels) ? data.labels : [];
@@ -756,12 +986,31 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 const totalRevenue = values.reduce((sum, val) => sum + val, 0);
 
                 if (!data.has_data || labels.length === 0 || totalRevenue <= 0) {
-                    const emptyText =
-                        period === "all"
-                            ? "No service orders recorded yet."
-                            : `No service orders recorded in the ${periodLabel.toLowerCase()}.`;
-                    showChartState("services", emptyText);
+                    setStoryHeadline("services", "No service orders recorded in this window", false);
+                    showChartState("services", `No service orders recorded ${getEmptyWindowPhrase(state)}.`);
                     return;
+                }
+
+                // Highlight both top revenue generator and most availed service when they differ
+                if (data.story) {
+                    const topRev = data.story.top_revenue_service;
+                    const topPct = data.story.top_revenue_share_pct;
+                    const mostAvailed = data.story.most_availed_service;
+                    const mostOrders = data.story.most_availed_orders;
+
+                    if (topRev && mostAvailed && topRev !== mostAvailed) {
+                        setStoryHeadline(
+                            "services",
+                            `${topRev} leads revenue (${topPct}%) • Most availed: ${mostAvailed} (${pluralize(
+                                mostOrders,
+                                "order",
+                                "orders"
+                            )})`,
+                            true
+                        );
+                    } else if (data.story.headline) {
+                        setStoryHeadline("services", data.story.headline, true);
+                    }
                 }
 
                 const canvas = showChartCanvas("services");
@@ -788,9 +1037,9 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                             {
                                 data: values,
                                 backgroundColor: colors,
-                                borderColor: "#ffffff",
-                                borderWidth: 2,
-                                hoverOffset: 6,
+                                borderColor: "rgba(255, 255, 255, 0.92)",
+                                borderWidth: 2.5,
+                                hoverOffset: 7,
                             },
                         ],
                     },
@@ -810,9 +1059,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                                 },
                             },
                             tooltip: {
-                                backgroundColor: "#102a2a",
-                                padding: 11,
-                                cornerRadius: 10,
+                                ...GLASS_TOOLTIP_BASE,
                                 callbacks: {
                                     label: (ctxItem) => {
                                         const idx = ctxItem.dataIndex;
@@ -830,22 +1077,323 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             } catch (err) {
                 if (err.name === "AbortError") return;
                 console.error("[Analytics] Service breakdown error:", err);
+                setStoryHeadline("services", "Unable to analyze service mix", false);
                 showChartState("services", "Unable to load service breakdown right now.", true);
             }
         }
 
         // =====================================================================
-        // 5. PAYMENT METHOD DISTRIBUTION (PIE CHART)
+        // 5. PEAK DAY OF THE WEEK (GLASS GRADIENT SPOTLIGHT BAR CHART)
         // =====================================================================
-        async function renderPaymentMethods(period, signal, replayAnimation = false) {
-            const canvasEl = $(chartConfigs.payments.canvasId);
+        async function renderPeakDays(state, signal, replayAnimation = false) {
+            const canvasEl = $(chartConfigs.peakDays.canvasId);
             if (!canvasEl) return;
-
-            const periodLabel = getPeriodLabel(period);
 
             try {
                 const data = await fetchAnalyticsJson(
-                    `/api/analytics/payment-methods?days=${encodeURIComponent(period)}`,
+                    `/api/analytics/peak-days?${buildFilterQuery(state)}`,
+                    signal
+                );
+                const labels = Array.isArray(data.labels) ? data.labels : [];
+                const fullLabels = Array.isArray(data.full_labels) ? data.full_labels : labels;
+                const values = Array.isArray(data.values) ? data.values.map((v) => Number(v) || 0) : [];
+                const counts = Array.isArray(data.counts) ? data.counts.map((v) => Number(v) || 0) : [];
+                const avgRevenues = Array.isArray(data.avg_revenues)
+                    ? data.avg_revenues.map((v) => Number(v) || 0)
+                    : [];
+
+                if (!data.has_data || labels.length === 0) {
+                    if (peakDaysChip) peakDaysChip.textContent = "Mon–Sun";
+                    setStoryHeadline("peakDays", "No order volume recorded to identify a peak day", false);
+                    showChartState("peakDays", `No orders recorded ${getEmptyWindowPhrase(state)}.`);
+                    return;
+                }
+
+                const peakIndex = Number.isInteger(data.peak_index) ? data.peak_index : -1;
+                if (data.story && data.story.headline) {
+                    setStoryHeadline("peakDays", data.story.headline, true);
+                    if (peakDaysChip && data.story.peak_day) {
+                        peakDaysChip.textContent = `Peak: ${data.story.peak_day}`;
+                    }
+                }
+
+                const canvas = showChartCanvas("peakDays");
+                if (!canvas) return;
+
+                chartMeta.peakDays = {
+                    fullLabels,
+                    counts,
+                    avgRevenues,
+                    totalRev: values.reduce((sum, v) => sum + v, 0),
+                    peakIndex,
+                };
+
+                // Scriptable translucent glass gradients spotlighting the peak day
+                const barFillFn = (context) => {
+                    const isPeak = context.dataIndex === chartMeta.peakDays.peakIndex;
+                    return isPeak
+                        ? makeVerticalGradient(
+                              context.chart,
+                              "rgba(27, 107, 97, 0.94)",
+                              "rgba(42, 157, 143, 0.56)",
+                              "#1b6b61"
+                          )
+                        : makeVerticalGradient(
+                              context.chart,
+                              "rgba(148, 163, 184, 0.52)",
+                              "rgba(148, 163, 184, 0.18)",
+                              "rgba(148, 163, 184, 0.42)"
+                          );
+                };
+
+                const borderColors = values.map((_, idx) =>
+                    idx === peakIndex ? "rgba(27, 107, 97, 0.95)" : "rgba(148, 163, 184, 0.48)"
+                );
+                const hoverColors = values.map((_, idx) =>
+                    idx === peakIndex ? "rgba(20, 83, 75, 0.96)" : "rgba(42, 157, 143, 0.65)"
+                );
+
+                if (chartInstances.peakDays) {
+                    const existing = chartInstances.peakDays;
+                    existing.data.labels = labels;
+                    existing.data.datasets[0].data = values;
+                    existing.data.datasets[0].borderColor = borderColors;
+                    existing.data.datasets[0].hoverBackgroundColor = hoverColors;
+                    applySmoothUpdate(existing, replayAnimation);
+                    return;
+                }
+
+                chartInstances.peakDays = new Chart(canvas.getContext("2d"), {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: "Order Sales",
+                                data: values,
+                                backgroundColor: barFillFn,
+                                hoverBackgroundColor: hoverColors,
+                                borderColor: borderColors,
+                                borderWidth: 1.25,
+                                borderRadius: 9,
+                                borderSkipped: false,
+                                maxBarThickness: 42,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 650, easing: "easeOutQuart" },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                ...GLASS_TOOLTIP_BASE,
+                                callbacks: {
+                                    title: (items) => {
+                                        const idx = items[0]?.dataIndex ?? 0;
+                                        return chartMeta.peakDays.fullLabels[idx] || "";
+                                    },
+                                    label: (ctxItem) => {
+                                        const idx = ctxItem.dataIndex;
+                                        const rev = Number(ctxItem.parsed.y) || 0;
+                                        const share =
+                                            chartMeta.peakDays.totalRev > 0
+                                                ? ((rev / chartMeta.peakDays.totalRev) * 100).toFixed(1)
+                                                : "0.0";
+                                        const orderStr = pluralize(chartMeta.peakDays.counts[idx], "order", "orders");
+                                        const avgRev = chartMeta.peakDays.avgRevenues[idx] || 0;
+                                        return [
+                                            ` Total Sales: ${formatPeso(rev)} (${share}%)`,
+                                            ` Volume: ${orderStr} • Avg/Day: ${formatPeso(avgRev)}`,
+                                        ];
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: "rgba(42, 157, 143, 0.1)" },
+                                ticks: {
+                                    color: "#4e6e6c",
+                                    callback: (val) => formatPesoAxis(val),
+                                },
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: {
+                                    color: "#102a2a",
+                                    font: { weight: "600" },
+                                },
+                            },
+                        },
+                    },
+                });
+            } catch (err) {
+                if (err.name === "AbortError") return;
+                console.error("[Analytics] Peak days error:", err);
+                setStoryHeadline("peakDays", "Unable to compute peak day of week", false);
+                showChartState("peakDays", "Unable to load peak day analysis right now.", true);
+            }
+        }
+
+        // =====================================================================
+        // 6. BUSIEST DROP-OFF HOURS (GLASS GRADIENT SPOTLIGHT BAR CHART)
+        // =====================================================================
+        async function renderPeakHours(state, signal, replayAnimation = false) {
+            const canvasEl = $(chartConfigs.peakHours.canvasId);
+            if (!canvasEl) return;
+
+            try {
+                const data = await fetchAnalyticsJson(
+                    `/api/analytics/peak-hours?${buildFilterQuery(state)}`,
+                    signal
+                );
+                const labels = Array.isArray(data.labels) ? data.labels : [];
+                const counts = Array.isArray(data.counts) ? data.counts.map((v) => Number(v) || 0) : [];
+                const revenues = Array.isArray(data.values) ? data.values.map((v) => Number(v) || 0) : [];
+
+                if (!data.has_data || labels.length === 0) {
+                    if (peakHoursChip) peakHoursChip.textContent = "PHT";
+                    setStoryHeadline("peakHours", "No drop-off timestamps recorded in this period", false);
+                    showChartState("peakHours", `No hourly drop-off data ${getEmptyWindowPhrase(state)}.`);
+                    return;
+                }
+
+                const peakIndex = Number.isInteger(data.peak_index) ? data.peak_index : -1;
+                if (data.story && data.story.headline) {
+                    setStoryHeadline("peakHours", data.story.headline, true);
+                    if (peakHoursChip && data.story.peak_window) {
+                        peakHoursChip.textContent = data.story.peak_window;
+                    }
+                }
+
+                const canvas = showChartCanvas("peakHours");
+                if (!canvas) return;
+
+                chartMeta.peakHours = {
+                    revenues,
+                    totalOrders: counts.reduce((sum, c) => sum + c, 0),
+                    peakIndex,
+                };
+
+                // Scriptable translucent blue gradient spotlighting busiest counter hour
+                const barFillFn = (context) => {
+                    const isPeak = context.dataIndex === chartMeta.peakHours.peakIndex;
+                    return isPeak
+                        ? makeVerticalGradient(
+                              context.chart,
+                              "rgba(37, 99, 235, 0.94)",
+                              "rgba(59, 130, 246, 0.48)",
+                              "#2563eb"
+                          )
+                        : makeVerticalGradient(
+                              context.chart,
+                              "rgba(148, 163, 184, 0.52)",
+                              "rgba(148, 163, 184, 0.18)",
+                              "rgba(148, 163, 184, 0.42)"
+                          );
+                };
+
+                const borderColors = counts.map((_, idx) =>
+                    idx === peakIndex ? "rgba(37, 99, 235, 0.95)" : "rgba(148, 163, 184, 0.48)"
+                );
+                const hoverColors = counts.map((_, idx) =>
+                    idx === peakIndex ? "rgba(29, 78, 216, 0.96)" : "rgba(59, 130, 246, 0.62)"
+                );
+
+                if (chartInstances.peakHours) {
+                    const existing = chartInstances.peakHours;
+                    existing.data.labels = labels;
+                    existing.data.datasets[0].data = counts;
+                    existing.data.datasets[0].borderColor = borderColors;
+                    existing.data.datasets[0].hoverBackgroundColor = hoverColors;
+                    applySmoothUpdate(existing, replayAnimation);
+                    return;
+                }
+
+                chartInstances.peakHours = new Chart(canvas.getContext("2d"), {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: "Orders Dropped Off",
+                                data: counts,
+                                backgroundColor: barFillFn,
+                                hoverBackgroundColor: hoverColors,
+                                borderColor: borderColors,
+                                borderWidth: 1.25,
+                                borderRadius: 8,
+                                borderSkipped: false,
+                                maxBarThickness: 32,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 650, easing: "easeOutQuart" },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                ...GLASS_TOOLTIP_BASE,
+                                callbacks: {
+                                    label: (ctxItem) => {
+                                        const idx = ctxItem.dataIndex;
+                                        const cnt = Number(ctxItem.parsed.y) || 0;
+                                        const share =
+                                            chartMeta.peakHours.totalOrders > 0
+                                                ? ((cnt / chartMeta.peakHours.totalOrders) * 100).toFixed(1)
+                                                : "0.0";
+                                        const rev = chartMeta.peakHours.revenues[idx] || 0;
+                                        return [
+                                            ` Drop-Offs: ${pluralize(cnt, "order", "orders")} (${share}%)`,
+                                            ` Order Value: ${formatPeso(rev)}`,
+                                        ];
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: "rgba(37, 99, 235, 0.08)" },
+                                ticks: {
+                                    color: "#4e6e6c",
+                                    precision: 0,
+                                },
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: {
+                                    color: "#4e6e6c",
+                                    autoSkip: true,
+                                    maxRotation: 0,
+                                },
+                            },
+                        },
+                    },
+                });
+            } catch (err) {
+                if (err.name === "AbortError") return;
+                console.error("[Analytics] Peak hours error:", err);
+                setStoryHeadline("peakHours", "Unable to analyze hourly counter traffic", false);
+                showChartState("peakHours", "Unable to load drop-off hours right now.", true);
+            }
+        }
+
+        // =====================================================================
+        // 7. PAYMENT METHOD DISTRIBUTION (COHESIVE DOUGHNUT CHART)
+        // =====================================================================
+        async function renderPaymentMethods(state, signal, replayAnimation = false) {
+            const canvasEl = $(chartConfigs.payments.canvasId);
+            if (!canvasEl) return;
+
+            try {
+                const data = await fetchAnalyticsJson(
+                    `/api/analytics/payment-methods?${buildFilterQuery(state)}`,
                     signal
                 );
                 const rawLabels = Array.isArray(data.labels) ? data.labels : [];
@@ -854,12 +1402,13 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 const totalRevenue = values.reduce((sum, val) => sum + val, 0);
 
                 if (!data.has_data || rawLabels.length === 0 || totalRevenue <= 0) {
-                    const emptyText =
-                        period === "all"
-                            ? "No paid transactions recorded yet."
-                            : `No paid transactions recorded in the ${periodLabel.toLowerCase()}.`;
-                    showChartState("payments", emptyText);
+                    setStoryHeadline("payments", "No paid transactions recorded in this window", false);
+                    showChartState("payments", `No paid transactions recorded ${getEmptyWindowPhrase(state)}.`);
                     return;
+                }
+
+                if (data.story && data.story.headline) {
+                    setStoryHeadline("payments", data.story.headline, true);
                 }
 
                 const labels = rawLabels.map((lbl) => String(lbl).replace(/_/g, " ").toUpperCase());
@@ -880,23 +1429,24 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 }
 
                 chartInstances.payments = new Chart(canvas.getContext("2d"), {
-                    type: "pie",
+                    type: "doughnut",
                     data: {
                         labels,
                         datasets: [
                             {
                                 data: values,
                                 backgroundColor: colors,
-                                borderColor: "#ffffff",
-                                borderWidth: 2,
-                                hoverOffset: 6,
+                                borderColor: "rgba(255, 255, 255, 0.92)",
+                                borderWidth: 2.5,
+                                hoverOffset: 7,
                             },
                         ],
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        animation: { animateRotate: true, duration: 700, easing: "easeOutQuart" },
+                        cutout: "62%",
+                        animation: { animateScale: true, duration: 700, easing: "easeOutQuart" },
                         plugins: {
                             legend: {
                                 position: "bottom",
@@ -908,9 +1458,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                                 },
                             },
                             tooltip: {
-                                backgroundColor: "#102a2a",
-                                padding: 11,
-                                cornerRadius: 10,
+                                ...GLASS_TOOLTIP_BASE,
                                 callbacks: {
                                     label: (ctxItem) => {
                                         const idx = ctxItem.dataIndex;
@@ -928,22 +1476,129 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             } catch (err) {
                 if (err.name === "AbortError") return;
                 console.error("[Analytics] Payment methods error:", err);
+                setStoryHeadline("payments", "Unable to analyze payment methods", false);
                 showChartState("payments", "Unable to load payment method distribution right now.", true);
             }
         }
 
         // =====================================================================
-        // 6. TOP 5 CUSTOMERS BY SPENDING (HORIZONTAL BAR CHART)
+        // 8. NEW VS. REPEAT CUSTOMERS (RETENTION DOUGHNUT CHART)
         // =====================================================================
-        async function renderTopCustomers(period, signal, replayAnimation = false) {
-            const canvasEl = $(chartConfigs.customers.canvasId);
+        async function renderCustomerRetention(state, signal, replayAnimation = false) {
+            const canvasEl = $(chartConfigs.retention.canvasId);
             if (!canvasEl) return;
-
-            const periodLabel = getPeriodLabel(period);
 
             try {
                 const data = await fetchAnalyticsJson(
-                    `/api/analytics/top-customers?days=${encodeURIComponent(period)}&limit=5`,
+                    `/api/analytics/customer-retention?${buildFilterQuery(state)}`,
+                    signal
+                );
+                const labels = Array.isArray(data.labels) ? data.labels : [];
+                const counts = Array.isArray(data.counts) ? data.counts.map((v) => Number(v) || 0) : [];
+                const revenues = Array.isArray(data.values) ? data.values.map((v) => Number(v) || 0) : [];
+                const customers = Array.isArray(data.customers)
+                    ? data.customers.map((v) => Number(v) || 0)
+                    : [];
+                const totalOrders = counts.reduce((sum, c) => sum + c, 0);
+
+                if (!data.has_data || labels.length === 0 || totalOrders <= 0) {
+                    if (customerRetentionChip) customerRetentionChip.textContent = "Loyalty";
+                    setStoryHeadline("retention", "No customer order history in this period", false);
+                    showChartState("retention", `No customer orders recorded ${getEmptyWindowPhrase(state)}.`);
+                    return;
+                }
+
+                if (data.story && data.story.headline) {
+                    setStoryHeadline("retention", data.story.headline, true);
+                    if (customerRetentionChip) {
+                        customerRetentionChip.textContent = `${data.story.repeat_order_share_pct}% Repeat`;
+                    }
+                }
+
+                const canvas = showChartCanvas("retention");
+                if (!canvas) return;
+
+                chartMeta.retention = { revenues, customers, totalOrders };
+
+                if (chartInstances.retention) {
+                    const existing = chartInstances.retention;
+                    existing.data.labels = labels;
+                    existing.data.datasets[0].data = counts;
+                    applySmoothUpdate(existing, replayAnimation);
+                    return;
+                }
+
+                chartInstances.retention = new Chart(canvas.getContext("2d"), {
+                    type: "doughnut",
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                data: counts,
+                                backgroundColor: RETENTION_PALETTE,
+                                borderColor: "rgba(255, 255, 255, 0.92)",
+                                borderWidth: 2.5,
+                                hoverOffset: 7,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: "62%",
+                        animation: { animateScale: true, duration: 700, easing: "easeOutQuart" },
+                        plugins: {
+                            legend: {
+                                position: "bottom",
+                                labels: {
+                                    color: "#102a2a",
+                                    padding: 14,
+                                    usePointStyle: true,
+                                    font: { weight: "600", size: 12 },
+                                },
+                            },
+                            tooltip: {
+                                ...GLASS_TOOLTIP_BASE,
+                                callbacks: {
+                                    label: (ctxItem) => {
+                                        const idx = ctxItem.dataIndex;
+                                        const cnt = Number(ctxItem.parsed) || 0;
+                                        const total = chartMeta.retention.totalOrders;
+                                        const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : "0.0";
+                                        const custStr = pluralize(
+                                            chartMeta.retention.customers[idx],
+                                            "customer",
+                                            "customers"
+                                        );
+                                        const rev = chartMeta.retention.revenues[idx] || 0;
+                                        return [
+                                            ` ${ctxItem.label}: ${pluralize(cnt, "order", "orders")} (${pct}%)`,
+                                            ` ${custStr} • Sales: ${formatPeso(rev)}`,
+                                        ];
+                                    },
+                                },
+                            },
+                        },
+                    },
+                });
+            } catch (err) {
+                if (err.name === "AbortError") return;
+                console.error("[Analytics] Customer retention error:", err);
+                setStoryHeadline("retention", "Unable to compute customer retention", false);
+                showChartState("retention", "Unable to load customer retention right now.", true);
+            }
+        }
+
+        // =====================================================================
+        // 9. TOP 5 CUSTOMERS BY SPENDING (GLASS GRADIENT HORIZONTAL BAR CHART)
+        // =====================================================================
+        async function renderTopCustomers(state, signal, replayAnimation = false) {
+            const canvasEl = $(chartConfigs.customers.canvasId);
+            if (!canvasEl) return;
+
+            try {
+                const data = await fetchAnalyticsJson(
+                    `/api/analytics/top-customers?${buildFilterQuery(state, { limit: 5 })}`,
                     signal
                 );
                 const labels = Array.isArray(data.labels) ? data.labels : [];
@@ -951,12 +1606,13 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                 const counts = Array.isArray(data.counts) ? data.counts : [];
 
                 if (!data.has_data || labels.length === 0) {
-                    const emptyText =
-                        period === "all"
-                            ? "No customer payment history recorded yet."
-                            : `No paid customer orders recorded in the ${periodLabel.toLowerCase()}.`;
-                    showChartState("customers", emptyText);
+                    setStoryHeadline("customers", "No paid customer history recorded in this window", false);
+                    showChartState("customers", `No paid customer orders recorded ${getEmptyWindowPhrase(state)}.`);
                     return;
+                }
+
+                if (data.story && data.story.headline) {
+                    setStoryHeadline("customers", data.story.headline, true);
                 }
 
                 const canvas = showChartCanvas("customers");
@@ -980,12 +1636,19 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                             {
                                 label: "Total Spent",
                                 data: values,
-                                backgroundColor: "rgba(42, 157, 143, 0.84)",
+                                backgroundColor: (context) =>
+                                    makeHorizontalGradient(
+                                        context.chart,
+                                        "rgba(42, 157, 143, 0.56)",
+                                        "rgba(27, 107, 97, 0.94)",
+                                        "rgba(42, 157, 143, 0.84)"
+                                    ),
                                 hoverBackgroundColor: "#1b6b61",
-                                borderColor: "#1b6b61",
-                                borderWidth: 1.5,
-                                borderRadius: 8,
-                                maxBarThickness: 34,
+                                borderColor: "rgba(27, 107, 97, 0.85)",
+                                borderWidth: 1.25,
+                                borderRadius: 9,
+                                borderSkipped: false,
+                                maxBarThickness: 32,
                             },
                         ],
                     },
@@ -997,9 +1660,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                         plugins: {
                             legend: { display: false },
                             tooltip: {
-                                backgroundColor: "#102a2a",
-                                padding: 11,
-                                cornerRadius: 10,
+                                ...GLASS_TOOLTIP_BASE,
                                 callbacks: {
                                     label: (ctxItem) => {
                                         const idx = ctxItem.dataIndex;
@@ -1032,12 +1693,13 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             } catch (err) {
                 if (err.name === "AbortError") return;
                 console.error("[Analytics] Top customers error:", err);
+                setStoryHeadline("customers", "Unable to load customer leaderboard", false);
                 showChartState("customers", "Unable to load top customers right now.", true);
             }
         }
 
         // =====================================================================
-        // 7. GLOBAL ORCHESTRATOR (FILTER + REFRESH BUTTON)
+        // 10. GLOBAL ORCHESTRATOR (PRESETS, FLOATING POPOVER & REFRESH)
         // =====================================================================
         function setRefreshingState(isRefreshing) {
             if (!refreshBtn) return;
@@ -1045,26 +1707,30 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             refreshBtn.classList.toggle("is-refreshing", isRefreshing);
         }
 
-        async function loadAllAnalytics(period, replayAnimation = false) {
+        async function loadAllAnalytics(state, replayAnimation = false) {
             if (activeController) {
                 activeController.abort();
             }
             const controller = new AbortController();
             activeController = controller;
 
+            const windowLabel = getFilterDisplayLabel(state);
             setRefreshingState(true);
             if (lastUpdatedEl) {
-                lastUpdatedEl.textContent = `Syncing ${getPeriodLabel(period)} analytics...`;
+                lastUpdatedEl.textContent = `Syncing ${windowLabel} analytics...`;
             }
 
             try {
                 await Promise.allSettled([
-                    updateSummaryKpis(period, controller.signal),
+                    updateSummaryKpis(state, controller.signal),
                     renderSalesForecast(controller.signal, replayAnimation),
-                    renderSalesTrend(period, controller.signal, replayAnimation),
-                    renderServiceBreakdown(period, controller.signal, replayAnimation),
-                    renderPaymentMethods(period, controller.signal, replayAnimation),
-                    renderTopCustomers(period, controller.signal, replayAnimation),
+                    renderSalesTrend(state, controller.signal, replayAnimation),
+                    renderServiceBreakdown(state, controller.signal, replayAnimation),
+                    renderPeakDays(state, controller.signal, replayAnimation),
+                    renderPeakHours(state, controller.signal, replayAnimation),
+                    renderPaymentMethods(state, controller.signal, replayAnimation),
+                    renderCustomerRetention(state, controller.signal, replayAnimation),
+                    renderTopCustomers(state, controller.signal, replayAnimation),
                 ]);
 
                 if (activeController === controller && lastUpdatedEl) {
@@ -1074,7 +1740,7 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
                         second: "2-digit",
                         hour12: true,
                     });
-                    lastUpdatedEl.textContent = `Showing ${getPeriodLabel(period)} • Last updated ${nowStr}`;
+                    lastUpdatedEl.textContent = `Showing ${windowLabel} • Last updated ${nowStr}`;
                 }
             } finally {
                 if (activeController === controller) {
@@ -1083,20 +1749,121 @@ DESCRIPTION: Handle client-side behavior for the analytics interface.
             }
         }
 
+        function applyCustomDateRange(replayAnimation = false) {
+            const startVal = startDateInput ? startDateInput.value.trim() : "";
+            const endVal = endDateInput ? endDateInput.value.trim() : "";
+
+            if (!startVal || !endVal) {
+                showRangeError("Please select both a start date and an end date.");
+                return false;
+            }
+            if (startVal > endVal) {
+                showRangeError("Start date cannot be later than end date.");
+                return false;
+            }
+
+            const startMs = Date.parse(`${startVal}T00:00:00`);
+            const endMs = Date.parse(`${endVal}T00:00:00`);
+            const spanDays = Math.round((endMs - startMs) / 86400000) + 1;
+            if (spanDays > 1096) {
+                showRangeError("Custom date range cannot exceed 3 years.");
+                return false;
+            }
+
+            filterState.mode = "custom";
+            filterState.period = "custom";
+            filterState.start = startVal;
+            filterState.end = endVal;
+
+            if (rangeFilter) {
+                rangeFilter.value = "custom";
+            }
+            syncActiveRangeChip();
+            closeRangePopover(false);
+            loadAllAnalytics({ ...filterState }, replayAnimation);
+            return true;
+        }
+
         if (rangeFilter) {
             rangeFilter.addEventListener("change", () => {
-                loadAllAnalytics(rangeFilter.value || "30", false);
+                const selected = rangeFilter.value || "30";
+
+                if (selected === "custom") {
+                    openRangePopover();
+                    return;
+                }
+
+                filterState.mode = "preset";
+                filterState.period = selected;
+                filterState.start = "";
+                filterState.end = "";
+                syncActiveRangeChip();
+                closeRangePopover(false);
+                loadAllAnalytics({ ...filterState }, false);
             });
         }
+
+        if (activeRangeBtn) {
+            activeRangeBtn.addEventListener("click", (event) => {
+                event.stopPropagation();
+                if (isPopoverOpen()) {
+                    closeRangePopover(false);
+                } else {
+                    openRangePopover();
+                }
+            });
+        }
+
+        if (applyRangeBtn) {
+            applyRangeBtn.addEventListener("click", () => {
+                applyCustomDateRange(false);
+            });
+        }
+
+        [closeRangeBtn, cancelRangeBtn].forEach((btn) => {
+            if (!btn) return;
+            btn.addEventListener("click", () => {
+                closeRangePopover(true);
+            });
+        });
+
+        // Allow pressing Enter inside either date input to trigger Apply smoothly
+        [startDateInput, endDateInput].forEach((inputEl) => {
+            if (!inputEl) return;
+            inputEl.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    applyCustomDateRange(false);
+                }
+            });
+        });
+
+        // Dismiss popover cleanly on outside click or Escape key
+        document.addEventListener("click", (event) => {
+            if (!isPopoverOpen()) return;
+            const target = event.target;
+            const clickedInsidePopover = customRangePopover.contains(target);
+            const clickedChip = activeRangeBtn && activeRangeBtn.contains(target);
+            const clickedSelect = rangeFilter && rangeFilter.contains(target);
+
+            if (!clickedInsidePopover && !clickedChip && !clickedSelect) {
+                closeRangePopover(true);
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && isPopoverOpen()) {
+                closeRangePopover(true);
+            }
+        });
 
         if (refreshBtn) {
             refreshBtn.addEventListener("click", () => {
-                const currentPeriod = rangeFilter ? rangeFilter.value || "30" : "30";
-                loadAllAnalytics(currentPeriod, true);
+                loadAllAnalytics({ ...filterState }, true);
             });
         }
 
-        const initialPeriod = rangeFilter ? rangeFilter.value || "30" : "30";
-        loadAllAnalytics(initialPeriod, false);
+        // Initial page load
+        loadAllAnalytics({ ...filterState }, false);
     });
 })();

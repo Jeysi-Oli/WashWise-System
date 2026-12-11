@@ -10,6 +10,7 @@ import logging
 import os
 import time
 import urllib.request
+import warnings
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
@@ -23,6 +24,32 @@ logger = logging.getLogger(__name__)
 
 # Philippine Standard Time (UTC+8)
 PHT = timezone(timedelta(hours=8))
+
+# Expected feature ordering matching the v2.0.0 Colab training pipeline
+_EXPECTED_REV_FEATURES = (
+    "day_of_week",
+    "month",
+    "is_weekend",
+    "is_payday",
+    "rain_prob",
+    "is_rainy_day",
+    "day_index",
+    "lag_1_revenue",
+    "lag_7_revenue",
+    "rolling_7d_revenue",
+)
+_EXPECTED_ORD_FEATURES = (
+    "day_of_week",
+    "month",
+    "is_weekend",
+    "is_payday",
+    "rain_prob",
+    "is_rainy_day",
+    "day_index",
+    "lag_1_orders",
+    "lag_7_orders",
+    "rolling_7d_orders",
+)
 
 # Open-Meteo 14-day rain probability outlook locked to San Jose, Batangas
 BATANGAS_FORECAST_URL = (
@@ -64,6 +91,38 @@ class ForecastRequestSchema(BaseModel):
         return cleaned
 
 
+def _verify_estimator_features(
+    estimator, expected_features: tuple[str, ...], target_label: str
+) -> None:
+    """Log a warning if a retrained estimator's feature order drifts from inference."""
+    trained_names = getattr(estimator, "feature_names_in_", None)
+    if trained_names is None:
+        return
+
+    actual_tuple = tuple(str(name) for name in trained_names)
+    if actual_tuple != expected_features:
+        logger.warning(
+            "[ML FORECAST] Feature order mismatch for %s model. Expected %s, got %s.",
+            target_label,
+            expected_features,
+            actual_tuple,
+        )
+
+
+def _predict_single(estimator, feature_row: np.ndarray) -> float:
+    """
+    Run pure-NumPy inference (zero pandas overhead) while suppressing sklearn's
+    benign feature-name warning for DataFrame-fitted tree estimators.
+    """
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message="X does not have valid feature names",
+            category=UserWarning,
+        )
+        return max(0.0, float(estimator.predict(feature_row)[0]))
+
+
 def load_forecast_bundle(root_path: str) -> dict:
     """Load and cache the v2.0.0 Dual-Model Random Forest bundle from app/models/."""
     global _BUNDLE_CACHE
@@ -84,6 +143,14 @@ def load_forecast_bundle(root_path: str) -> dict:
             "Legacy single-estimator .pkl detected. Please replace "
             "app/models/washwise_sales_model.pkl with the v2.0.0 bundle from Google Colab."
         )
+
+    # Verify trained feature order matches our 10-feature NumPy inference arrays
+    _verify_estimator_features(
+        loaded["models"]["revenue"]["estimator"], _EXPECTED_REV_FEATURES, "revenue"
+    )
+    _verify_estimator_features(
+        loaded["models"]["orders"]["estimator"], _EXPECTED_ORD_FEATURES, "orders"
+    )
 
     _BUNDLE_CACHE = loaded
     logger.info(
@@ -172,11 +239,24 @@ def fetch_trailing_7day_history(
 ) -> tuple[list[float], list[float], str]:
     """
     Fetch the last 7 PHT calendar days of valid revenue & order counts from MySQL/TiDB.
-    Excludes cancelled and voided orders; falls back to calibrated shop baselines when
+    Converts PHT day boundaries to UTC timestamps so `created_at` indexes remain usable,
+    excludes cancelled/voided orders, and falls back to calibrated shop baselines when
     recent live history is sparse (< 3 active days) so forecasts never collapse to zero.
     """
     today_pht = datetime.now(PHT).date()
     start_date = today_pht - timedelta(days=7)
+
+    # Convert PHT midnight bounds to naive UTC timestamps for index-friendly SQL range scan
+    start_utc = (
+        datetime(start_date.year, start_date.month, start_date.day, tzinfo=PHT)
+        .astimezone(timezone.utc)
+        .replace(tzinfo=None)
+    )
+    end_utc = (
+        datetime(today_pht.year, today_pht.month, today_pht.day, tzinfo=PHT)
+        .astimezone(timezone.utc)
+        .replace(tzinfo=None)
+    )
 
     history_map: dict[str, tuple[float, float]] = {}
 
@@ -190,12 +270,15 @@ def fetch_trailing_7day_history(
                     COUNT(order_id) AS daily_orders
                 FROM orders
                 WHERE status NOT IN ('cancelled', 'voided')
-                  AND DATE(DATE_ADD(created_at, INTERVAL 8 HOUR)) >= %s
-                  AND DATE(DATE_ADD(created_at, INTERVAL 8 HOUR)) < %s
+                  AND created_at >= %s
+                  AND created_at < %s
                 GROUP BY pht_date
                 ORDER BY pht_date ASC
                 """,
-                (start_date.isoformat(), today_pht.isoformat()),
+                (
+                    start_utc.strftime("%Y-%m-%d %H:%M:%S"),
+                    end_utc.strftime("%Y-%m-%d %H:%M:%S"),
+                ),
             )
             rows = cursor.fetchall()
 
@@ -342,8 +425,8 @@ def generate_washwise_forecast(
             dtype=float,
         )
 
-        pred_rev = max(0.0, float(rev_est.predict(x_rev)[0]))
-        pred_ord = max(0.0, float(ord_est.predict(x_ord)[0]))
+        pred_rev = _predict_single(rev_est, x_rev)
+        pred_ord = _predict_single(ord_est, x_ord)
 
         rev_low = round(max(0.0, pred_rev - rev_mae), 2)
         rev_high = round(pred_rev + rev_mae, 2)

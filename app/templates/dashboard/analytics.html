@@ -1,6 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/analytics.html
-DESCRIPTION: Render the analytics WashWise Jinja2 view.
+DESCRIPTION: Render the Owner-only Business Intelligence & Analytics view with
+             floating custom date filtering, glassmorphic AI forecasting, and
+             storytelling charts.
 #}
 
 {% extends 'base.html' %}
@@ -10,7 +12,7 @@ DESCRIPTION: Render the analytics WashWise Jinja2 view.
 
 {% block content %}
 
-<!-- Global Analytics Toolbar with Unified Filter + Refresh Control Pill -->
+<!-- Global Analytics Toolbar with Unified Filter, Refresh & Floating Custom Range Popover -->
 <section class="panel analytics-toolbar" aria-label="Analytics controls">
     <div class="analytics-toolbar-meta">
         <h2 class="panel-title">Business Intelligence</h2>
@@ -19,33 +21,112 @@ DESCRIPTION: Render the analytics WashWise Jinja2 view.
         </p>
     </div>
 
-    <div class="analytics-control-pill" role="group" aria-label="Date range and refresh controls">
-        <label for="analyticsRangeFilter" class="sr-only">Select analytics time period</label>
-        <select
-            id="analyticsRangeFilter"
-            class="analytics-range-select"
-            aria-label="Global analytics date range"
-        >
-            <option value="7">Last 7 Days</option>
-            <option value="30" selected>Last 30 Days</option>
-            <option value="90">Last 90 Days</option>
-            <option value="all">All Time</option>
-        </select>
+    <div class="analytics-toolbar-controls">
+        <div class="analytics-toolbar-row">
+            <!-- Clickable active custom date chip (shown only when a custom range is applied) -->
+            <button
+                type="button"
+                id="analyticsActiveRangeBtn"
+                class="analytics-active-range-chip"
+                title="Edit custom date range"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="analyticsCustomRangePopover"
+                hidden
+            >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                    <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z" />
+                </svg>
+                <span id="analyticsActiveRangeLabel">Custom Range</span>
+            </button>
 
-        <span class="analytics-control-divider" aria-hidden="true"></span>
+            <div class="analytics-control-pill" role="group" aria-label="Date range and refresh controls">
+                <label for="analyticsRangeFilter" class="sr-only">Select analytics time period</label>
+                <select
+                    id="analyticsRangeFilter"
+                    class="analytics-range-select"
+                    aria-label="Global analytics date range"
+                >
+                    <option value="7">Last 7 Days</option>
+                    <option value="30" selected>Last 30 Days</option>
+                    <option value="90">Last 90 Days</option>
+                    <option value="all">All Time</option>
+                    <option value="custom">Custom Range</option>
+                </select>
 
-        <button
-            type="button"
-            id="analyticsRefreshBtn"
-            class="analytics-refresh-btn"
-            title="Refresh analytics data"
-            aria-label="Refresh analytics data"
+                <span class="analytics-control-divider" aria-hidden="true"></span>
+
+                <button
+                    type="button"
+                    id="analyticsRefreshBtn"
+                    class="analytics-refresh-btn"
+                    title="Refresh analytics data"
+                    aria-label="Refresh analytics data"
+                >
+                    <svg class="refresh-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                        <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                    </svg>
+                    <span class="refresh-label">Refresh</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Floating Glass Popover for Custom Start/End Date Selection (Zero Layout Shift) -->
+        <div
+            id="analyticsCustomRangePopover"
+            class="analytics-range-popover"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby="analyticsPopoverTitle"
+            hidden
         >
-            <svg class="refresh-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-            </svg>
-            <span class="refresh-label">Refresh</span>
-        </button>
+            <div class="analytics-popover-head">
+                <h3 id="analyticsPopoverTitle">Custom Date Range</h3>
+                <button
+                    type="button"
+                    id="analyticsCloseRangeBtn"
+                    class="analytics-popover-close"
+                    aria-label="Close date range picker"
+                >
+                    &times;
+                </button>
+            </div>
+
+            <div class="analytics-popover-body">
+                <div class="analytics-popover-fields">
+                    <div class="analytics-date-field">
+                        <label for="analyticsStartDate">From</label>
+                        <input
+                            type="date"
+                            id="analyticsStartDate"
+                            class="analytics-date-input"
+                            aria-label="Start date"
+                        >
+                    </div>
+
+                    <div class="analytics-date-field">
+                        <label for="analyticsEndDate">To</label>
+                        <input
+                            type="date"
+                            id="analyticsEndDate"
+                            class="analytics-date-input"
+                            aria-label="End date"
+                        >
+                    </div>
+                </div>
+
+                <p id="analyticsRangeError" class="analytics-range-error" role="alert" hidden></p>
+            </div>
+
+            <div class="analytics-popover-footer">
+                <button type="button" id="analyticsCancelRangeBtn" class="btn-cancel btn-small">
+                    Cancel
+                </button>
+                <button type="button" id="analyticsApplyRangeBtn" class="btn-primary btn-small">
+                    Apply Range
+                </button>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -102,123 +183,92 @@ DESCRIPTION: Render the analytics WashWise Jinja2 view.
 
 </section>
 
-<!-- Minimalist AI Sales & Demand Forecast Card -->
-<section class="analytics-panel" style="margin-bottom: 24px;" aria-label="AI Sales and Demand Forecast">
-    <div class="panel-header" style="flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px;">
-        <div style="display: flex; flex-direction: column; gap: 3px;">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <h3 style="margin: 0;">AI Sales &amp; Demand Forecast</h3>
-                <span class="count-chip" style="background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe;">
-                    Next 7 Days
-                </span>
+<!-- AI Sales & Demand Forecast Card -->
+<section class="analytics-panel forecast-panel" aria-label="AI Sales and Demand Forecast">
+    <div class="panel-header forecast-header">
+        <div class="forecast-title-group">
+            <div class="forecast-title-row">
+                <h3>AI Sales &amp; Demand Forecast</h3>
+                <span class="count-chip forecast-chip">Next 7 Days</span>
             </div>
-            <span id="forecastModelBadge" style="font-size: 12px; color: #64748b;">
+            <span id="forecastModelBadge" class="forecast-model-badge">
                 Syncing forecast model...
             </span>
         </div>
 
-        <!-- Minimalist Segmented Toggle Pill -->
-        <div
-            role="group"
-            aria-label="Switch forecast metric"
-            style="display: inline-flex; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: 3px; gap: 2px;"
-        >
+        <!-- Equal-Width Segmented Metric Toggle Pill -->
+        <div class="forecast-toggle-pill" role="group" aria-label="Switch forecast metric">
             <button
                 type="button"
                 id="fcToggleRevenue"
+                class="forecast-toggle-btn is-revenue is-active"
                 aria-pressed="true"
-                style="border: none; border-radius: 999px; padding: 6px 15px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.18s ease; background: #2563eb; color: #ffffff;"
             >
                 Revenue (₱)
             </button>
             <button
                 type="button"
                 id="fcToggleOrders"
+                class="forecast-toggle-btn is-orders"
                 aria-pressed="false"
-                style="border: none; border-radius: 999px; padding: 6px 15px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.18s ease; background: transparent; color: #475569;"
             >
                 Orders
             </button>
         </div>
     </div>
 
-    <!-- Clean 3-Column Summary Strip -->
-    <div
-        id="forecastSummaryStrip"
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 12px 14px; margin-bottom: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;"
-    >
-        <div>
-            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b;">
-                7-Day Projected Sales
-            </div>
-            <div id="fcTotalRevenue" style="font-size: 20px; font-weight: 700; color: #0f172a; margin-top: 2px;">
-                &mdash;
-            </div>
-            <div id="fcRevMaeNote" style="font-size: 11.5px; color: #64748b; margin-top: 1px;">
-                Margin: &mdash;
-            </div>
-        </div>
+    <!-- 3 Separated Frosted-Glass Forecast Summary Cards -->
+    <div id="forecastSummaryStrip" class="forecast-summary-grid" aria-label="7-day forecast highlights">
+        <article class="forecast-stat-card is-sales">
+            <span class="forecast-stat-label">7-Day Projected Order Sales</span>
+            <strong id="fcTotalRevenue" class="forecast-stat-value">&mdash;</strong>
+            <span id="fcRevMaeNote" class="forecast-stat-note">Margin: &mdash;</span>
+        </article>
 
-        <div>
-            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b;">
-                7-Day Projected Orders
-            </div>
-            <div id="fcTotalOrders" style="font-size: 20px; font-weight: 700; color: #0f766e; margin-top: 2px;">
-                &mdash;
-            </div>
-            <div id="fcOrdMaeNote" style="font-size: 11.5px; color: #64748b; margin-top: 1px;">
-                Margin: &mdash;
-            </div>
-        </div>
+        <article class="forecast-stat-card is-orders">
+            <span class="forecast-stat-label">7-Day Projected Orders</span>
+            <strong id="fcTotalOrders" class="forecast-stat-value is-orders">&mdash;</strong>
+            <span id="fcOrdMaeNote" class="forecast-stat-note">Margin: &mdash;</span>
+        </article>
 
-        <div>
-            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b;">
-                Peak Day Ahead
-            </div>
-            <div id="fcPeakDay" style="font-size: 20px; font-weight: 700; color: #2563eb; margin-top: 2px;">
-                &mdash;
-            </div>
-            <div id="fcPeakSub" style="font-size: 11.5px; color: #64748b; margin-top: 1px;">
-                San Jose, Batangas
-            </div>
-        </div>
+        <article class="forecast-stat-card is-peak">
+            <span class="forecast-stat-label">Peak Day Ahead</span>
+            <strong id="fcPeakDay" class="forecast-stat-value is-peak">&mdash;</strong>
+            <span id="fcPeakSub" class="forecast-stat-note">San Jose, Batangas</span>
+        </article>
     </div>
 
-    <!-- Area-Filled Line Chart -->
-    <div class="chart-stage" style="height: 295px;">
+    <!-- Area-Filled Forecast Chart -->
+    <div class="chart-stage chart-stage-forecast">
         <canvas id="salesForecastChart" role="img" aria-label="7-Day AI Sales and Order Forecast area line chart"></canvas>
         <div class="chart-state-msg" id="salesForecastEmpty" hidden></div>
     </div>
 
-    <!-- Compact 7-Day At-a-Glance Strip -->
-    <div
-        id="forecastDailyStrip"
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-top: 14px;"
-        hidden
-    ></div>
+    <!-- Compact 7-Day At-a-Glance Frosted Strip -->
+    <div id="forecastDailyStrip" class="forecast-daily-strip" hidden></div>
 
-    <!-- Minimalist Actionable Tip & Key Drivers Footer -->
-    <div
-        id="forecastFooterMeta"
-        style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12.5px;"
-        hidden
-    >
-        <div id="forecastAdvisoryPill" style="display: flex; align-items: center; gap: 8px; color: #1e3a8a; font-weight: 500;">
-            <span id="forecastAdvisoryDot" style="width: 8px; height: 8px; border-radius: 50%; background: #2563eb; flex-shrink: 0;"></span>
+    <!-- Prescriptive Actionable Tip & Key Drivers Footer -->
+    <div id="forecastFooterMeta" class="forecast-footer-meta" hidden>
+        <div id="forecastAdvisoryPill" class="forecast-advisory-pill">
+            <span id="forecastAdvisoryDot" class="forecast-advisory-dot" aria-hidden="true"></span>
             <span id="forecastAdvisoryText"></span>
         </div>
 
-        <div id="forecastDriversList" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: #64748b;"></div>
+        <div id="forecastDriversList" class="forecast-drivers-list"></div>
     </div>
 </section>
 
-<!-- Synchronized 4-Chart Business Intelligence Grid -->
+<!-- Synchronized Storytelling Business Intelligence Grid -->
 <div id="analyticsSection">
 
+    <!-- Row 1: Revenue Trend & Most Availed Service -->
     <section class="analytics-row">
         <div class="analytics-panel">
             <div class="panel-header">
-                <h3>Sales Revenue Trend</h3>
+                <div class="panel-header-titles">
+                    <h3>Sales Revenue Trend</h3>
+                    <p class="chart-story-headline" id="salesTrendStory">Tracking daily paid sales trajectory</p>
+                </div>
                 <span class="count-chip" id="salesRangeChip">Last 30 Days</span>
             </div>
             <div class="chart-stage">
@@ -229,7 +279,10 @@ DESCRIPTION: Render the analytics WashWise Jinja2 view.
 
         <div class="analytics-panel">
             <div class="panel-header">
-                <h3>Service Breakdown</h3>
+                <div class="panel-header-titles">
+                    <h3>Service Breakdown</h3>
+                    <p class="chart-story-headline" id="serviceBreakdownStory">Which service drives the most revenue?</p>
+                </div>
             </div>
             <div class="chart-stage">
                 <canvas id="serviceBreakdownChart" role="img" aria-label="Service revenue breakdown doughnut chart"></canvas>
@@ -238,25 +291,78 @@ DESCRIPTION: Render the analytics WashWise Jinja2 view.
         </div>
     </section>
 
+    <!-- Row 2: Peak Day of Week & Busiest Drop-Off Hours -->
     <section class="analytics-grid-2">
         <div class="analytics-panel">
             <div class="panel-header">
-                <h3>Payment Method Distribution</h3>
+                <div class="panel-header-titles">
+                    <h3>Peak Day of the Week</h3>
+                    <p class="chart-story-headline" id="peakDaysStory">Which day brings the highest laundry volume?</p>
+                </div>
+                <span class="count-chip" id="peakDaysChip">Mon–Sun</span>
             </div>
             <div class="chart-stage">
-                <canvas id="paymentMethodsChart" role="img" aria-label="Payment method distribution pie chart"></canvas>
+                <canvas id="peakDaysChart" role="img" aria-label="Peak day of the week vertical bar chart"></canvas>
+                <div class="chart-state-msg" id="peakDaysEmpty" hidden></div>
+            </div>
+        </div>
+
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <div class="panel-header-titles">
+                    <h3>Busiest Drop-Off Hours</h3>
+                    <p class="chart-story-headline" id="peakHoursStory">When is counter traffic heaviest for staffing?</p>
+                </div>
+                <span class="count-chip" id="peakHoursChip">PHT</span>
+            </div>
+            <div class="chart-stage">
+                <canvas id="peakHoursChart" role="img" aria-label="Busiest drop-off hours vertical bar chart"></canvas>
+                <div class="chart-state-msg" id="peakHoursEmpty" hidden></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Row 3: Payment Preferences & Customer Retention -->
+    <section class="analytics-grid-2">
+        <div class="analytics-panel">
+            <div class="panel-header">
+                <div class="panel-header-titles">
+                    <h3>Payment Method Distribution</h3>
+                    <p class="chart-story-headline" id="paymentMethodsStory">Cash vs. digital GCash collection share</p>
+                </div>
+            </div>
+            <div class="chart-stage">
+                <canvas id="paymentMethodsChart" role="img" aria-label="Payment method distribution doughnut chart"></canvas>
                 <div class="chart-state-msg" id="paymentMethodsEmpty" hidden></div>
             </div>
         </div>
 
         <div class="analytics-panel">
             <div class="panel-header">
-                <h3>Top 5 Customers by Spending</h3>
+                <div class="panel-header-titles">
+                    <h3>New vs. Repeat Customers</h3>
+                    <p class="chart-story-headline" id="customerRetentionStory">Are laundry customers returning regularly?</p>
+                </div>
+                <span class="count-chip" id="customerRetentionChip">Loyalty</span>
             </div>
             <div class="chart-stage">
-                <canvas id="topCustomersChart" role="img" aria-label="Top 5 customers by spending horizontal bar chart"></canvas>
-                <div class="chart-state-msg" id="topCustomersEmpty" hidden></div>
+                <canvas id="customerRetentionChart" role="img" aria-label="New versus repeat customers doughnut chart"></canvas>
+                <div class="chart-state-msg" id="customerRetentionEmpty" hidden></div>
             </div>
+        </div>
+    </section>
+
+    <!-- Row 4: Top 5 Customers Leaderboard -->
+    <section class="analytics-panel">
+        <div class="panel-header">
+            <div class="panel-header-titles">
+                <h3>Top 5 Customers by Spending</h3>
+                <p class="chart-story-headline" id="topCustomersStory">Highest-value customers for loyalty outreach</p>
+            </div>
+        </div>
+        <div class="chart-stage chart-stage-compact">
+            <canvas id="topCustomersChart" role="img" aria-label="Top 5 customers by spending horizontal bar chart"></canvas>
+            <div class="chart-state-msg" id="topCustomersEmpty" hidden></div>
         </div>
     </section>
 
