@@ -1,8 +1,9 @@
 /*
 SCRIPT: app/static/js/orders.js
 DESCRIPTION: Handle client-side behavior for the orders interface, including
-             searchable dropdowns, locked-customer multi-service cart, custom
-             frosted status dropdown, and AJAX-powered Owner Override RBAC.
+             live dynamic pricing rules, searchable dropdowns, locked-customer
+             multi-service cart, custom frosted status dropdown, and
+             AJAX-powered Owner Override RBAC.
 */
 
 (() => {
@@ -95,6 +96,41 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
             return "fixed";
         }
         return `/ ${cleanUnit || "kg"}`;
+    }
+
+    /**
+     * Reads live dynamic pricing rules injected onto #newOrderForm by Flask,
+     * falling back safely to the standard ₱180.00 rule if attributes are absent.
+     */
+    function readDynamicPricingConfig(formEl) {
+        const hasAttr = Boolean(
+            formEl && formEl.dataset && formEl.dataset.minCharge !== undefined
+        );
+        if (!hasAttr) {
+            return {
+                amount: 180,
+                enabled: true,
+                eligibleTypes: new Set(["per_kg", "per_piece"]),
+            };
+        }
+
+        const parsedAmount = parseFloat(formEl.dataset.minCharge);
+        const amount =
+            Number.isFinite(parsedAmount) && parsedAmount >= 0
+                ? roundCentavos(parsedAmount)
+                : 0;
+        const eligibleTypes = new Set(
+            (formEl.dataset.minChargeTypes || "")
+                .split(",")
+                .map((s) => s.trim().toLowerCase())
+                .filter(Boolean)
+        );
+        const enabled =
+            formEl.dataset.minChargeEnabled === "1" &&
+            amount > 0 &&
+            eligibleTypes.size > 0;
+
+        return { amount, enabled, eligibleTypes };
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -258,6 +294,9 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
         // =====================================================================
         // 2. CUSTOMER LOCK, SERVICE, TYPE-AWARE QUANTITY & MULTI-SERVICE CART
         // =====================================================================
+        const newOrderForm = $("newOrderForm");
+        const pricingConfig = readDynamicPricingConfig(newOrderForm);
+
         const customerLockBadge = $("customerLockBadge");
         const customerDropdown = setupSearchableDropdown(
             "customer_search",
@@ -291,16 +330,22 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
         }
 
         function isMinChargeEligible(item) {
-            return item.type === "per_kg" || item.type === "per_piece";
+            return (
+                pricingConfig.enabled &&
+                pricingConfig.eligibleTypes.has((item.type || "").toLowerCase())
+            );
         }
 
         function itemSubtotal(item) {
             const rawSubtotal = roundCentavos(item.price * item.quantity);
-            return isMinChargeEligible(item) ? Math.max(180, rawSubtotal) : rawSubtotal;
+            return isMinChargeEligible(item)
+                ? Math.max(pricingConfig.amount, rawSubtotal)
+                : rawSubtotal;
         }
 
         function itemHasMinimumCharge(item) {
-            return isMinChargeEligible(item) && item.price * item.quantity < 180;
+            const rawSubtotal = roundCentavos(item.price * item.quantity);
+            return isMinChargeEligible(item) && rawSubtotal < pricingConfig.amount;
         }
 
         /**
@@ -401,7 +446,11 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
 
             if (totalInput) totalInput.value = formatPesoAmount(grandTotal);
             if (summaryMinChargeNote) {
-                summaryMinChargeNote.hidden = !effectiveItems.some(itemHasMinimumCharge);
+                const minApplied = effectiveItems.some(itemHasMinimumCharge);
+                summaryMinChargeNote.hidden = !minApplied;
+                if (minApplied) {
+                    summaryMinChargeNote.textContent = `(Min. charge ₱${formatPesoAmount(pricingConfig.amount)} applied)`;
+                }
             }
 
             if (effectiveItems.length > 1) {
@@ -480,7 +529,7 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
                     if (itemHasMinimumCharge(item)) {
                         const minimumNote = document.createElement("span");
                         minimumNote.className = "min-charge-note";
-                        minimumNote.textContent = "(Min. charge ₱180.00 applied)";
+                        minimumNote.textContent = `(Min. charge ₱${formatPesoAmount(pricingConfig.amount)} applied)`;
                         meta.appendChild(minimumNote);
                     }
 
@@ -700,7 +749,6 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
         // =====================================================================
         // 3. DUAL EXPRESS SUBMIT VALIDATION (Place Order vs. Place Order & Pay)
         // =====================================================================
-        const newOrderForm = $("newOrderForm");
         const submitActionInput = $("orderSubmitAction");
         const placeOrderBtn = $("placeOrderBtn");
         const placeAndPayBtn = $("placeAndPayBtn");

@@ -2,7 +2,7 @@
 SCRIPT: app/static/js/settings.js
 DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
              including SMS preview, KYC modals, Shop GCash QR upload/preview,
-             and Open-Meteo dynamic shop location autocomplete.
+             Open-Meteo shop location autocomplete, and dynamic pricing rules.
 */
 
 (() => {
@@ -11,6 +11,8 @@ DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
     const ALLOWED_QR_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
     const ALLOWED_QR_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp"];
     const LOCATION_DEBOUNCE_MS = 300;
+    const MIN_PRICING_CHARGE = 0;
+    const MAX_PRICING_CHARGE = 10000;
 
     /**
      * Formats raw byte size into a clean human-readable label (KB or MB).
@@ -21,6 +23,23 @@ DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
             return `${(size / (1024 * 1024)).toFixed(2)} MB`;
         }
         return `${Math.max(1, Math.round(size / 1024))} KB`;
+    }
+
+    /**
+     * Formats a Peso value with thousand separators and 2 decimal places.
+     */
+    function formatPeso(value) {
+        return Number(value || 0).toLocaleString("en-PH", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    }
+
+    /**
+     * Rounds a numeric amount to exact 2-decimal centavo precision.
+     */
+    function roundCentavos(value) {
+        return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
     }
 
     /**
@@ -637,7 +656,168 @@ DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
         }
 
         // =====================================================================
-        // 7. SHARED ESCAPE HANDLER & SAFE DOUBLE-SUBMIT PROTECTION
+        // 7. DYNAMIC PRICING RULES LIVE PREVIEW & VALIDATION
+        // =====================================================================
+        const pricingForm = $("pricingRulesForm");
+        const pricingAmountInput = $("minimumItemChargeInput");
+        const pricingTypesGroup = $("pricingServiceTypesGroup");
+        const pricingPreviewText = $("pricingLivePreviewText");
+        const pricingErrorEl = $("pricingRulesError");
+        const savePricingBtn = $("savePricingRulesBtn");
+
+        if (pricingForm && pricingAmountInput && pricingTypesGroup) {
+            const typeCheckboxes = Array.from(
+                pricingTypesGroup.querySelectorAll('input[name="eligible_service_types"]')
+            );
+
+            const showPricingError = (message) => {
+                if (!pricingErrorEl) return;
+                pricingErrorEl.textContent = message || "";
+                pricingErrorEl.hidden = !message;
+            };
+
+            const getSelectedServiceTypes = () =>
+                typeCheckboxes
+                    .filter((cb) => cb.checked)
+                    .map((cb) => (cb.value || "").toLowerCase());
+
+            const syncChipStyles = () => {
+                typeCheckboxes.forEach((cb) => {
+                    const chip = cb.closest(".pricing-type-chip");
+                    if (chip) chip.classList.toggle("is-checked", cb.checked);
+                });
+            };
+
+            const validatePricingInputs = () => {
+                const rawStr = pricingAmountInput.value.trim();
+                if (rawStr === "") {
+                    return {
+                        ok: false,
+                        amount: null,
+                        selectedTypes: getSelectedServiceTypes(),
+                        error: "Please enter a valid minimum charge amount (use 0.00 to disable).",
+                    };
+                }
+
+                const parsed = Number(rawStr);
+                if (!Number.isFinite(parsed)) {
+                    return {
+                        ok: false,
+                        amount: null,
+                        selectedTypes: getSelectedServiceTypes(),
+                        error: "Minimum charge must be a valid peso amount (e.g., 180.00).",
+                    };
+                }
+
+                const rounded = roundCentavos(parsed);
+                if (rounded < MIN_PRICING_CHARGE || rounded > MAX_PRICING_CHARGE) {
+                    return {
+                        ok: false,
+                        amount: rounded,
+                        selectedTypes: getSelectedServiceTypes(),
+                        error: `Minimum charge must be between ₱${formatPeso(MIN_PRICING_CHARGE)} and ₱${formatPeso(MAX_PRICING_CHARGE)}.`,
+                    };
+                }
+
+                const selectedTypes = getSelectedServiceTypes();
+                if (rounded > 0 && selectedTypes.length === 0) {
+                    return {
+                        ok: false,
+                        amount: rounded,
+                        selectedTypes,
+                        error: "Select at least one eligible service type, or set the minimum charge to ₱0.00 to disable it.",
+                    };
+                }
+
+                return { ok: true, amount: rounded, selectedTypes, error: "" };
+            };
+
+            const syncPricingPreview = (showErrors = false) => {
+                syncChipStyles();
+                const check = validatePricingInputs();
+
+                if (showErrors) {
+                    showPricingError(check.ok ? "" : check.error);
+                } else if (check.ok) {
+                    showPricingError("");
+                }
+
+                if (!pricingPreviewText) return;
+
+                if (!check.ok || check.amount === null) {
+                    pricingPreviewText.textContent =
+                        "Enter a valid peso amount and choose eligible service types to preview counter billing.";
+                    return;
+                }
+
+                if (check.amount === 0) {
+                    pricingPreviewText.textContent =
+                        "Minimum charge disabled (₱0.00). New orders will be billed strictly by exact rate (e.g., 2 kg × ₱45.00 = ₱90.00).";
+                    return;
+                }
+
+                // Adapt the sample order to match one of the Owner's currently checked service types
+                let sampleLabel = "2 kg Wash & Dry × ₱45.00";
+                let rawSample = 90;
+
+                if (!check.selectedTypes.includes("per_kg")) {
+                    if (check.selectedTypes.includes("per_piece")) {
+                        sampleLabel = "1 pc Comforter × ₱120.00";
+                        rawSample = 120;
+                    } else if (check.selectedTypes.includes("fixed")) {
+                        sampleLabel = "1 Fixed Service × ₱100.00";
+                        rawSample = 100;
+                    }
+                }
+
+                const billed = Math.max(rawSample, check.amount);
+                const appliedNote =
+                    billed > rawSample
+                        ? ` (Min. charge ₱${formatPeso(check.amount)} applied)`
+                        : " (Exceeds minimum — billed at exact rate)";
+
+                pricingPreviewText.textContent =
+                    `Sample: ${sampleLabel} = ₱${formatPeso(rawSample)} → Charged ₱${formatPeso(billed)}${appliedNote}`;
+            };
+
+            pricingAmountInput.addEventListener("input", () => syncPricingPreview(false));
+
+            pricingAmountInput.addEventListener("blur", () => {
+                const rawStr = pricingAmountInput.value.trim();
+                const parsed = Number(rawStr);
+                if (rawStr !== "" && Number.isFinite(parsed) && parsed >= 0) {
+                    pricingAmountInput.value = roundCentavos(parsed).toFixed(2);
+                }
+                syncPricingPreview(true);
+            });
+
+            typeCheckboxes.forEach((cb) => {
+                cb.addEventListener("change", () => syncPricingPreview(true));
+            });
+
+            pricingForm.addEventListener("submit", (e) => {
+                const check = validatePricingInputs();
+                if (!check.ok) {
+                    e.preventDefault();
+                    showPricingError(check.error);
+                    if (check.amount === null || check.amount < 0 || check.amount > MAX_PRICING_CHARGE) {
+                        pricingAmountInput.focus();
+                    }
+                    return;
+                }
+
+                pricingAmountInput.value = check.amount.toFixed(2);
+                showPricingError("");
+                if (savePricingBtn) {
+                    savePricingBtn.textContent = "Saving Pricing...";
+                }
+            });
+
+            syncPricingPreview(false);
+        }
+
+        // =====================================================================
+        // 8. SHARED ESCAPE HANDLER & SAFE DOUBLE-SUBMIT PROTECTION
         // =====================================================================
         document.addEventListener("keydown", (e) => {
             if (e.key !== "Escape") return;

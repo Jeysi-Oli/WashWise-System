@@ -5924,3 +5924,112 @@ body.dashboard-layout .status-option-item:disabled .status-option-text small {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ==========================================================================
+   DYNAMIC PRICING RULES CONTROLS (SETTINGS)
+   ========================================================================== */
+.pricing-active-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 8px;
+}
+
+.pricing-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(42, 157, 143, 0.28);
+    background: rgba(42, 157, 143, 0.1);
+    color: var(--ww-primary-dark);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.pricing-type-badge.is-muted {
+    border-color: rgba(100, 116, 139, 0.25);
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--ww-muted);
+}
+
+.pricing-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pricing-peso-prefix {
+    position: absolute;
+    left: 15px;
+    color: var(--ww-primary-dark);
+    font-size: 15px;
+    font-weight: 800;
+    pointer-events: none;
+    user-select: none;
+}
+
+.pricing-input-wrap input {
+    width: 100%;
+    padding-left: 34px !important;
+    font-weight: 700;
+}
+
+.pricing-group-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    color: var(--ww-ink);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pricing-type-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.pricing-type-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(42, 157, 143, 0.24);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--ww-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pricing-type-chip:hover {
+    border-color: rgba(42, 157, 143, 0.5);
+    background: rgba(42, 157, 143, 0.08);
+}
+
+.pricing-type-chip.is-checked {
+    border-color: var(--ww-primary);
+    background: rgba(42, 157, 143, 0.13);
+    color: var(--ww-primary-dark);
+    box-shadow: 0 3px 10px rgba(27, 107, 97, 0.09);
+}
+
+.pricing-type-chip input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--ww-primary-dark);
+    cursor: pointer;
+}
+
+.pricing-preview-box {
+    margin-top: 4px;
+}

@@ -1,7 +1,8 @@
 """
 MODULE: app/routes/orders.py
-DESCRIPTION: Manage laundry order creation, status transitions, on-the-spot
-             Owner Override cancellation RBAC, audit logging, and SMS E-Receipts.
+DESCRIPTION: Manage laundry order creation with live dynamic pricing rules,
+             status transitions, on-the-spot Owner Override cancellation RBAC,
+             audit logging, and SMS E-Receipts.
 """
 
 import json
@@ -28,9 +29,8 @@ from werkzeug.security import check_password_hash
 
 from app.db import get_db_cursor
 from app.pricing import (
-    MINIMUM_CHARGE_SERVICE_TYPES,
-    MINIMUM_ITEM_CHARGE,
-    calculate_item_subtotal,
+    calculate_line_subtotal,
+    get_pricing_settings,
 )
 from app.utils import login_required
 
@@ -389,11 +389,13 @@ def _log_audit(
 @login_required
 def orders():
     """
-    GET:  Lists active customers, active services, and recent orders enriched
-          with batch-fetched itemized line details and payment status flags.
+    GET:  Lists active customers, active services, live dynamic pricing rules,
+          and recent orders enriched with batch-fetched itemized line details
+          and payment status flags.
     POST: Validates customer, service cart items, and type-aware quantities,
-          persists master order + order_items rows using exact Decimal math,
-          records an audit entry, and optionally redirects to Payments.
+          persists master order + order_items rows using live dynamic pricing
+          and exact Decimal math, records an audit entry, and optionally
+          redirects to Payments.
     """
     if request.method == "POST":
         try:
@@ -481,7 +483,8 @@ def orders():
                             return redirect(url_for("orders.orders"))
                         merged_quantities[sid] = combined_qty
 
-                    # 4. Build exact Decimal line-item snapshots and grand totals
+                    # 4. Build exact Decimal line-item snapshots using live dynamic pricing rules
+                    pricing_rules = get_pricing_settings(cursor)
                     prepared_items = []
                     grand_total = Decimal("0.00")
                     total_qty_sum = Decimal("0.00")
@@ -493,12 +496,9 @@ def orders():
                         rate_dec = Decimal(str(svc["price"])).quantize(
                             CENT, rounding=ROUND_HALF_UP
                         )
-                        if svc_type in MINIMUM_CHARGE_SERVICE_TYPES:
-                            line_subtotal = calculate_item_subtotal(qty_dec, rate_dec)
-                        else:
-                            line_subtotal = (rate_dec * qty_dec).quantize(
-                                CENT, rounding=ROUND_HALF_UP
-                            )
+                        line_subtotal = calculate_line_subtotal(
+                            qty_dec, rate_dec, svc_type, pricing_rules
+                        )
 
                         # Keep order_items.unit_type strictly aligned with the MySQL ENUM
                         unit_type = (
@@ -599,7 +599,7 @@ def orders():
         flash(f"Order {order_number} created!", "success")
         return redirect(url_for("orders.orders"))
 
-    # --- GET: Fetch Active Customers, Active Services, and Enriched Order List ---
+    # --- GET: Fetch Active Customers, Active Services, Live Pricing & Enriched Order List ---
     with get_db_cursor() as cursor:
         cursor.execute(
             """
@@ -688,11 +688,15 @@ def orders():
                 order["unit_label"] = "kg"
                 order["qty_summary"] = f"{_format_qty(order.get('weight_kg'))} kg"
 
+        # Load live shop pricing rules to embed into the Orders POS form
+        pricing_rules = get_pricing_settings(cursor)
+
     return render_template(
         "dashboard/orders.html",
         customers=customers_list,
         services=services_list,
         orders=orders_list,
+        pricing_rules=pricing_rules,
     )
 
 

@@ -1,6 +1,8 @@
 /*
 SCRIPT: app/static/js/payments.js
-DESCRIPTION: Handle client-side behavior for the payments interface.
+DESCRIPTION: Handle client-side behavior for the payments interface, including
+             manual Cash/GCash, Xendit checkout, historical-safe E-Receipts,
+             and hybrid offline/online QR rendering.
 */
 
 (() => {
@@ -746,21 +748,24 @@ DESCRIPTION: Handle client-side behavior for the payments interface.
                 : `₱${it.rate || "0.00"}`;
             detailEl.textContent = `${qty} ${unit} × ${rateText}`;
 
+            // Format saved subtotal once so both the line total and historical minimum-charge note stay 100% synced
+            const subCents = toCents(it.subtotal);
+            const subText = Number.isFinite(subCents)
+                ? formatPesoFromCents(subCents)
+                : `₱${it.subtotal || "0.00"}`;
+
             meta.appendChild(nameEl);
             meta.appendChild(detailEl);
             if (it.min_charge_applied) {
                 const minimumNote = document.createElement("span");
                 minimumNote.className = "receipt-item-min-charge";
-                minimumNote.textContent = "(Min. charge ₱180.00 applied)";
+                minimumNote.textContent = `(Min. charge ${subText} applied)`;
                 meta.appendChild(minimumNote);
             }
 
             const subEl = document.createElement("strong");
             subEl.className = "receipt-item-sub";
-            const subCents = toCents(it.subtotal);
-            subEl.textContent = Number.isFinite(subCents)
-                ? formatPesoFromCents(subCents)
-                : `₱${it.subtotal || "0.00"}`;
+            subEl.textContent = subText;
 
             row.appendChild(meta);
             row.appendChild(subEl);

@@ -1,7 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/orders.html
-DESCRIPTION: Render the orders WashWise Jinja2 view with multi-service cart,
-             paginated order tracking, and on-the-spot Owner Override RBAC modal.
+DESCRIPTION: Render the orders WashWise Jinja2 view with live dynamic pricing
+             rules, multi-service cart, paginated order tracking, and
+             on-the-spot Owner Override RBAC modal.
 #}
 
 {% extends 'base.html' %}
@@ -12,7 +13,16 @@ DESCRIPTION: Render the orders WashWise Jinja2 view with multi-service cart,
 {% block content %}
 
     <!-- New Order Form Panel (2x2 Input Grid + Locked-Customer Multi-Service Cart + Summary Tile) -->
-    <form action="{{ url_for('orders.orders') }}" method="POST" id="newOrderForm" class="bento-grid">
+    {% set active_pricing = pricing_rules or {'minimum_item_charge_str': '180.00', 'minimum_item_charge_display': '180.00', 'eligible_service_types_list': ['per_kg', 'per_piece'], 'is_enabled': true} %}
+    <form
+        action="{{ url_for('orders.orders') }}"
+        method="POST"
+        id="newOrderForm"
+        class="bento-grid"
+        data-min-charge="{{ active_pricing.minimum_item_charge_str }}"
+        data-min-charge-enabled="{{ '1' if active_pricing.is_enabled else '0' }}"
+        data-min-charge-types="{{ active_pricing.eligible_service_types_list | join(',') }}"
+    >
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <!-- Synced by orders.js so submit intent and multi-service cart survive button locking -->
         <input type="hidden" name="submit_action" id="orderSubmitAction" value="place_order" />
@@ -201,7 +211,7 @@ DESCRIPTION: Render the orders WashWise Jinja2 view with multi-service cart,
                     </div>
                 </dl>
                 <p class="min-charge-note" id="summaryMinChargeNote" hidden>
-                    (Min. charge ₱180.00 applied)
+                    (Min. charge ₱{{ active_pricing.minimum_item_charge_display }} applied)
                 </p>
             </div>
 

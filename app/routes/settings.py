@@ -1,7 +1,8 @@
 """
 MODULE: app/routes/settings.py
-DESCRIPTION: Manage account approvals, SMS templates, Shop GCash QR, and
-             dynamic shop location settings for live weather & forecasting.
+DESCRIPTION: Manage account approvals, SMS templates, dynamic pricing rules,
+             Shop GCash QR, and dynamic shop location settings for live
+             weather & forecasting.
 """
 
 import json
@@ -31,6 +32,17 @@ from flask import (
 )
 
 from app.db import get_db_cursor
+from app.pricing import (
+    MAX_ALLOWED_CHARGE,
+    MIN_ALLOWED_CHARGE,
+    PRICING_SETTING_KEY,
+    SERVICE_TYPE_LABELS,
+    SERVICE_TYPE_ORDER,
+    get_default_pricing_settings,
+    get_pricing_settings,
+    serialize_pricing_rules,
+    validate_pricing_rules,
+)
 from app.routes.dashboard import (
     DEFAULT_SHOP_LOCATION,
     SHOP_LOCATION_SETTING_KEY,
@@ -123,6 +135,18 @@ def _upsert_setting(cursor, setting_key: str, setting_value: str) -> None:
         )
 
 
+def _format_eligible_types_summary(type_list: list[str]) -> str:
+    """Formats a list of service type keys into a readable label for logs and flash notes."""
+    if not type_list:
+        return "None (disabled)"
+    short_names = {
+        "per_kg": "Per Kilogram",
+        "per_piece": "Per Piece",
+        "fixed": "Fixed Rate",
+    }
+    return ", ".join(short_names.get(t, t) for t in type_list)
+
+
 def _clean_admin_label(raw_label: str) -> str:
     """Normalizes verbose geocoder labels like 'Province of Batangas' to 'Batangas'."""
     cleaned = (raw_label or "").strip()
@@ -187,7 +211,12 @@ def _format_geocode_item(item: dict) -> dict | None:
     elif country and country.lower() != name.lower():
         secondary = country
 
-    if country_code and country_code != "PH" and country and secondary.lower() != country.lower():
+    if (
+        country_code
+        and country_code != "PH"
+        and country
+        and secondary.lower() != country.lower()
+    ):
         display_name = f"{name}, {country}"
     elif secondary:
         display_name = f"{name}, {secondary}"
@@ -412,6 +441,7 @@ def settings():
     Renders the Owner Settings page:
     - User Sign-Up Access & Pending KYC Approvals
     - TextBee Pickup Greeting & E-Receipt Preview
+    - Dynamic Pricing Rules (Minimum Charge & Eligible Service Types)
     - Shop Location & Weather Configuration
     - Shop GCash QR Code Management
     - Active Team Directory
@@ -461,8 +491,10 @@ def settings():
         sms_template = raw_sms.replace("{name}", "").replace("{order_num}", "").strip()
 
         gcash_qr_url = _resolve_shop_gcash_qr_url(cursor)
+        pricing_rules = get_pricing_settings(cursor)
 
     shop_location = get_shop_location()
+    default_pricing_rules = get_default_pricing_settings()
 
     return render_template(
         "dashboard/settings.html",
@@ -475,7 +507,99 @@ def settings():
         max_qr_mb=MAX_QR_FILE_MB,
         shop_location=shop_location,
         default_shop_location=DEFAULT_SHOP_LOCATION,
+        pricing_rules=pricing_rules,
+        default_pricing_rules=default_pricing_rules,
+        pricing_service_type_order=SERVICE_TYPE_ORDER,
+        pricing_service_type_labels=SERVICE_TYPE_LABELS,
+        min_allowed_charge=float(MIN_ALLOWED_CHARGE),
+        max_allowed_charge=float(MAX_ALLOWED_CHARGE),
     )
+
+
+# ==============================================================================
+# DYNAMIC PRICING RULES CONFIGURATION (OWNER ONLY)
+# ==============================================================================
+
+@bp.route("/settings/pricing", methods=["POST"])
+@login_required
+@role_required("Owner")
+def update_pricing_rules():
+    """
+    Validates and saves the shop's live minimum-charge pricing rules into
+    system_settings. Changes apply immediately to newly created orders while
+    leaving historical orders and receipts untouched.
+    """
+    redirect_url = f"{url_for('settings.settings')}#pricingRulesSection"
+    is_reset = request.form.get("reset_default") == "1"
+
+    if is_reset:
+        new_pricing = get_default_pricing_settings()
+    else:
+        raw_min_charge = request.form.get("minimum_item_charge", "")
+        raw_service_types = request.form.getlist("eligible_service_types")
+
+        new_pricing, error_msg = validate_pricing_rules(
+            raw_min_charge, raw_service_types
+        )
+        if error_msg or new_pricing is None:
+            flash(error_msg or "Invalid pricing settings submitted.", "error")
+            return redirect(redirect_url)
+
+    with get_db_cursor(commit=True) as cursor:
+        old_pricing = get_pricing_settings(cursor)
+
+        # Skip redundant DB writes and audit spam when values have not changed
+        if (
+            old_pricing["minimum_item_charge"] == new_pricing["minimum_item_charge"]
+            and old_pricing["eligible_service_types"]
+            == new_pricing["eligible_service_types"]
+        ):
+            flash(
+                "Pricing rules are already set to these values.",
+                "info",
+            )
+            return redirect(redirect_url)
+
+        _upsert_setting(
+            cursor,
+            PRICING_SETTING_KEY,
+            serialize_pricing_rules(new_pricing),
+        )
+
+    old_types_label = _format_eligible_types_summary(
+        old_pricing["eligible_service_types_list"]
+    )
+    new_types_label = _format_eligible_types_summary(
+        new_pricing["eligible_service_types_list"]
+    )
+
+    _log_audit(
+        action="Pricing Rules Reset" if is_reset else "Pricing Rules Updated",
+        entity_type="settings",
+        status="success",
+        details=(
+            f"Minimum charge: ₱{old_pricing['minimum_item_charge_display']} -> "
+            f"₱{new_pricing['minimum_item_charge_display']} | "
+            f"Eligible types: {old_types_label} -> {new_types_label}."
+        ),
+    )
+
+    if is_reset:
+        flash(
+            f"Pricing rules reset to default (₱{new_pricing['minimum_item_charge_display']} for {new_types_label}).",
+            "success",
+        )
+    elif not new_pricing["is_enabled"]:
+        flash(
+            "Minimum item charge disabled (₱0.00). New orders will be billed strictly by exact service rate.",
+            "success",
+        )
+    else:
+        flash(
+            f"Dynamic pricing saved! New orders now use a ₱{new_pricing['minimum_item_charge_display']} minimum charge for {new_types_label}.",
+            "success",
+        )
+    return redirect(redirect_url)
 
 
 # ==============================================================================

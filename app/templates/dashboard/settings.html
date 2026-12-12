@@ -1,8 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/settings.html
 DESCRIPTION: Render the Owner Settings view including KYC approvals, SMS
-             pickup greeting, dynamic shop location & weather, Shop GCash QR,
-             and active team directory.
+             pickup greeting, dynamic pricing rules, dynamic shop location
+             & weather, Shop GCash QR, and active team directory.
 #}
 
 {% extends 'base.html' %}
@@ -167,6 +167,155 @@ DESCRIPTION: Render the Owner Settings view including KYC approvals, SMS
     </section>
 
 </div>
+
+<!-- Dynamic Pricing Rules Configuration (Synced Live with POS Orders) -->
+{% set active_pricing = pricing_rules or {'minimum_item_charge_str': '180.00', 'minimum_item_charge_display': '180.00', 'eligible_service_types': ['per_kg', 'per_piece'], 'eligible_service_types_list': ['per_kg', 'per_piece'], 'is_enabled': true, 'is_default': true} %}
+{% set default_pricing = default_pricing_rules or {'minimum_item_charge_display': '180.00'} %}
+
+<section class="panel" id="pricingRulesSection">
+    <header class="panel-head">
+        <h2 class="panel-title">
+            Dynamic Pricing Rules
+            {% if active_pricing.is_enabled %}
+                <span class="status status-completed">Active</span>
+            {% else %}
+                <span class="status status-pending">Disabled</span>
+            {% endif %}
+        </h2>
+        <span class="count-chip">POS Checkout</span>
+    </header>
+
+    <p class="settings-desc">
+        Configure BM's Laundry Shop's minimum charge per eligible service line. Updates apply immediately to <strong>newly created orders</strong>, while all past orders, payments, and receipts remain permanently locked to their original amounts.
+    </p>
+
+    <div class="form-grid">
+
+        <!-- Left Column: Currently Active Pricing Rule -->
+        <div class="col-6">
+            <h3 class="settings-subhead">Active Minimum Charge</h3>
+
+            <div class="shop-location-current-box pricing-current-box">
+                <span class="shop-location-name-display" id="activePricingAmountDisplay">
+                    {% if active_pricing.is_enabled %}
+                        &#8369;{{ active_pricing.minimum_item_charge_display }}
+                    {% else %}
+                        Disabled (&#8369;0.00)
+                    {% endif %}
+                </span>
+
+                <div class="pricing-active-types">
+                    {% if active_pricing.is_enabled %}
+                        {% for svc_type in active_pricing.eligible_service_types_list %}
+                        <span class="pricing-type-badge">
+                            {{ pricing_service_type_labels.get(svc_type, svc_type) }}
+                        </span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="pricing-type-badge is-muted">
+                            Exact service rate billing (no floor enforced)
+                        </span>
+                    {% endif %}
+                </div>
+
+                <p class="shop-location-hint">
+                    Applied automatically per eligible service line in the Orders cart and backend billing calculator.
+                </p>
+            </div>
+
+            {% if not active_pricing.is_default %}
+            <form
+                action="{{ url_for('settings.update_pricing_rules') }}"
+                method="POST"
+                class="form-actions js-once-form"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="reset_default" value="1" />
+                <button type="submit" class="btn-small">
+                    Reset to Default (&#8369;{{ default_pricing.minimum_item_charge_display }})
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Edit Minimum Charge & Eligible Service Types -->
+        <div class="col-6">
+            <h3 class="settings-subhead">Update Pricing Rules</h3>
+
+            <form
+                action="{{ url_for('settings.update_pricing_rules') }}"
+                method="POST"
+                id="pricingRulesForm"
+                class="js-once-form"
+                novalidate
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                <div class="field">
+                    <label for="minimumItemChargeInput">
+                        Minimum Charge per Eligible Line (PHP)
+                        <span class="label-optional">
+                            Set 0.00 to disable &bull; Max &#8369;{{ "{:,.2f}".format(max_allowed_charge|default(10000)) }}
+                        </span>
+                    </label>
+                    <div class="pricing-input-wrap">
+                        <span class="pricing-peso-prefix" aria-hidden="true">&#8369;</span>
+                        <input
+                            type="number"
+                            name="minimum_item_charge"
+                            id="minimumItemChargeInput"
+                            value="{{ active_pricing.minimum_item_charge_str }}"
+                            min="{{ min_allowed_charge|default(0) }}"
+                            max="{{ max_allowed_charge|default(10000) }}"
+                            step="0.01"
+                            inputmode="decimal"
+                            placeholder="180.00"
+                            required
+                        />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <span class="pricing-group-label">
+                        Eligible Service Types
+                        <span class="label-optional">Checked types enforce the minimum charge</span>
+                    </span>
+                    <div class="pricing-type-grid" id="pricingServiceTypesGroup">
+                        {% for svc_type in pricing_service_type_order %}
+                        {% set is_checked = svc_type in active_pricing.eligible_service_types %}
+                        <label class="pricing-type-chip {% if is_checked %}is-checked{% endif %}">
+                            <input
+                                type="checkbox"
+                                name="eligible_service_types"
+                                value="{{ svc_type }}"
+                                {% if is_checked %}checked{% endif %}
+                            />
+                            <span>{{ pricing_service_type_labels.get(svc_type, svc_type) }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Real-Time Calculation Preview -->
+                <div class="sms-preview-box pricing-preview-box">
+                    <strong>Live Order Billing Preview:</strong>
+                    <span class="sms-preview-text" id="pricingLivePreviewText">
+                        Sample: 2 kg &times; &#8369;45.00 = &#8369;90.00 &rarr; Charged &#8369;{{ active_pricing.minimum_item_charge_display }}
+                    </span>
+                </div>
+
+                <p class="modal-text-sm id-preview-error" id="pricingRulesError" role="alert" hidden></p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="savePricingRulesBtn">
+                        Save Pricing Rules
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</section>
 
 <!-- Dynamic Shop Location & Weather Configuration (Synced with Dashboard & AI Forecast) -->
 {% set active_loc = shop_location or {'name': 'San Jose, Batangas', 'latitude': 13.8778, 'longitude': 121.1047} %}

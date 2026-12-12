@@ -1,6 +1,7 @@
 {#
 TEMPLATE: app/templates/public_receipt.html
-DESCRIPTION: Render the public-facing WashWise payment receipt.
+DESCRIPTION: Render the public-facing WashWise payment receipt with
+             historical-safe dynamic minimum-charge labels.
 #}
 
 <!DOCTYPE html>
@@ -519,7 +520,7 @@ DESCRIPTION: Render the public-facing WashWise payment receipt.
                                         {{ item.quantity }} {{ item.unit_label }} &times; {{ item.rate_formatted }}
                                     </span>
                                     {% if item.min_charge_applied %}
-                                    <span class="item-min-charge">(Min. charge ₱180.00 applied)</span>
+                                    <span class="item-min-charge">(Min. charge {{ item.subtotal_formatted }} applied)</span>
                                     {% endif %}
                                 </div>
                                 <span class="item-subtotal">{{ item.subtotal_formatted }}</span>
