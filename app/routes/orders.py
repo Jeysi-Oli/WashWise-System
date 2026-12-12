@@ -45,6 +45,7 @@ MAX_ITEMS_PER_ORDER = 20
 MAX_NOTES_LENGTH = 500
 MAX_CANCEL_REASON_LENGTH = 250
 MIN_CANCEL_REASON_LENGTH = 3
+CANCELLATION_REASON_DB_LENGTH = 255
 CENT = Decimal("0.01")
 
 # On-the-spot Owner Override brute-force protection
@@ -930,6 +931,7 @@ def update_status(order_id):
             FROM orders
             WHERE order_id = %s
             LIMIT 1
+            FOR UPDATE
             """,
             (order_id,),
         )
@@ -1032,10 +1034,31 @@ def update_status(order_id):
                 )
                 order_item_rows = cursor.fetchall()
         else:
-            cursor.execute(
-                "UPDATE orders SET status = %s WHERE order_id = %s",
-                (new_status, order_id),
-            )
+            if is_cancel_action:
+                cancelling_user_id = (
+                    authorizing_owner["user_id"] if authorizing_owner else actor_id
+                )
+                cursor.execute(
+                    """
+                    UPDATE orders
+                    SET status = %s,
+                        cancelled_at = NOW(),
+                        cancelled_by = %s,
+                        cancellation_reason = %s
+                    WHERE order_id = %s
+                    """,
+                    (
+                        new_status,
+                        cancelling_user_id,
+                        cancel_reason[:CANCELLATION_REASON_DB_LENGTH],
+                        order_id,
+                    ),
+                )
+            else:
+                cursor.execute(
+                    "UPDATE orders SET status = %s WHERE order_id = %s",
+                    (new_status, order_id),
+                )
 
     # 4. Record Rich Audit Log (Including Dual-Actor Owner Override Trail)
     if is_cancel_action and authorizing_owner:

@@ -1210,9 +1210,19 @@ def reset_password(token):
         try:
             with get_db_cursor(commit=True) as cursor:
                 cursor.execute(
-                    "UPDATE users SET password = %s WHERE user_id = %s",
-                    (hashed, user["user_id"]),
+                    """
+                    UPDATE users
+                    SET password = %s
+                    WHERE user_id = %s AND password = %s
+                    """,
+                    (hashed, user["user_id"], user["password"]),
                 )
+                if cursor.rowcount != 1:
+                    flash(
+                        "This reset link has already been used or is no longer valid.",
+                        "error",
+                    )
+                    return redirect(url_for("auth.forgot_password"))
             _log_audit(
                 "Password Reset Completed",
                 entity_type="auth",

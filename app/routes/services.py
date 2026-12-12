@@ -6,9 +6,9 @@ DESCRIPTION: Manage laundry services, sanitized images, live shop pricing
 
 import json
 import logging
-import math
 import os
 import uuid
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import cv2
 import numpy as np
@@ -113,17 +113,18 @@ def _log_audit(
         logger.error("[AUDIT LOG] Failed to record service action '%s': %s", action, exc)
 
 
-def _parse_valid_price(raw_price: str) -> float | None:
-    """Parses a finite, non-negative service price rounded to two decimals."""
+def _parse_valid_price(raw_price: str) -> Decimal | None:
+    """Parses a finite, non-negative service price with ROUND_HALF_UP centavos."""
     try:
-        parsed = float((raw_price or "").strip())
-    except (TypeError, ValueError):
+        raw_dec = Decimal(str(raw_price or "").strip())
+    except (InvalidOperation, TypeError, ValueError):
         return None
 
-    if not math.isfinite(parsed) or parsed < 0 or parsed > MAX_PRICE_VALUE:
+    max_price = Decimal(str(MAX_PRICE_VALUE))
+    if not raw_dec.is_finite() or raw_dec < Decimal("0.00") or raw_dec > max_price:
         return None
 
-    return round(parsed, 2)
+    return raw_dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _save_sanitized_service_image(file) -> tuple[str | None, str | None]:

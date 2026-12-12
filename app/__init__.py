@@ -35,9 +35,9 @@ logger = logging.getLogger(__name__)
 # HTTP methods that mutate server/database state and require CSRF verification
 _STATE_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
-# Even while False, Same-Origin/Referer checks block cross-site requests immediately,
+# Same-Origin/Referer checks block cross-site requests immediately,
 # and any submitted token is strictly verified.
-_CSRF_STRICT_TOKEN = False
+_CSRF_STRICT_TOKEN = True
 
 
 def _configure_logging(app: Flask) -> None:
