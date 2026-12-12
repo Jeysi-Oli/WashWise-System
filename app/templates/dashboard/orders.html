@@ -1,8 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/orders.html
-DESCRIPTION: Render the orders WashWise Jinja2 view with live dynamic pricing
-             rules, multi-service cart, paginated order tracking, and
-             on-the-spot Owner Override RBAC modal.
+DESCRIPTION: Render the orders WashWise Jinja2 view with live shop-wide &
+             per-service dynamic pricing rules, multi-service cart, paginated
+             order tracking, and on-the-spot Owner Override RBAC modal.
 #}
 
 {% extends 'base.html' %}
@@ -75,7 +75,7 @@ DESCRIPTION: Render the orders WashWise Jinja2 view with live dynamic pricing
                     </div>
                 </div>
 
-                <!-- Service Searchable Dropdown (Max 3 Visible Lines) -->
+                <!-- Service Searchable Dropdown (Max 3 Visible Lines, Carries Per-Service Pricing Rules) -->
                 <div class="field col-6 relative-dropdown">
                     <label for="service_search">Service</label>
                     <div class="searchable-wrapper">
@@ -91,6 +91,9 @@ DESCRIPTION: Render the orders WashWise Jinja2 view with live dynamic pricing
                         <div class="searchable-list" id="service_list" hidden>
                             {% for s in services %}
                             {% set resolved_unit = s.unit_label or ('piece' if s.service_type == 'per_piece' else ('load' if s.service_type == 'fixed' else 'kg')) %}
+                            {% set svc_min_enabled = s.min_charge_enabled if s.min_charge_enabled is defined else (active_pricing.is_enabled and (s.service_type in active_pricing.eligible_service_types_list)) %}
+                            {% set svc_min_str = s.min_charge_str if s.min_charge_str is defined else (active_pricing.minimum_item_charge_str if svc_min_enabled else '0.00') %}
+                            {% set svc_min_mode = s.min_charge_mode if s.min_charge_mode is defined else 'default' %}
                             <div
                                 class="searchable-item"
                                 data-id="{{ s.service_id }}"
@@ -98,6 +101,9 @@ DESCRIPTION: Render the orders WashWise Jinja2 view with live dynamic pricing
                                 data-price="{{ '%.2f'|format((s.price or 0)|float) }}"
                                 data-unit="{{ resolved_unit }}"
                                 data-type="{{ s.service_type }}"
+                                data-min-enabled="{{ '1' if svc_min_enabled else '0' }}"
+                                data-min-charge="{{ svc_min_str }}"
+                                data-min-mode="{{ svc_min_mode }}"
                             >
                                 <strong>{{ s.service_name }}</strong>
                                 <span>

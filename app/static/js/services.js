@@ -1,6 +1,8 @@
 /*
 SCRIPT: app/static/js/services.js
-DESCRIPTION: Handle client-side behavior for the services interface.
+DESCRIPTION: Handle client-side behavior for the services interface, including
+             3D flip cards, image validation, and per-service minimum charge
+             rule controls in the Add and Edit Service modals.
 */
 
 (() => {
@@ -9,6 +11,8 @@ DESCRIPTION: Handle client-side behavior for the services interface.
     const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB (mirrors backend limit)
     const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
     const ALLOWED_IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+    const MIN_CUSTOM_CHARGE = 0.01;
+    const MAX_CUSTOM_CHARGE = 10000;
 
     const DEFAULT_UNIT_BY_TYPE = {
         per_kg: "kg",
@@ -18,6 +22,13 @@ DESCRIPTION: Handle client-side behavior for the services interface.
 
     document.addEventListener("DOMContentLoaded", () => {
         const $ = (id) => document.getElementById(id);
+
+        /**
+         * Rounds a numeric peso amount to exact 2-decimal centavo precision.
+         */
+        function roundCentavos(value) {
+            return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+        }
 
         /**
          * Validates an optional photo input for format and 5 MB max size.
@@ -55,7 +66,7 @@ DESCRIPTION: Handle client-side behavior for the services interface.
         }
 
         /**
-         * Blocks minus signs and scientific notation keys inside price inputs.
+         * Blocks minus signs, plus signs, and scientific notation keys inside price inputs.
          */
         function bindNonNegativePriceGuard(priceInput) {
             if (!priceInput) return;
@@ -64,6 +75,73 @@ DESCRIPTION: Handle client-side behavior for the services interface.
                     e.preventDefault();
                 }
             });
+        }
+
+        /**
+         * Shows or hides the custom minimum charge peso input based on the
+         * selected per-service pricing mode ('default' | 'custom' | 'none').
+         */
+        function syncCustomMinField(
+            modeSelect,
+            wrapEl,
+            amountInput,
+            { focusOnCustom = false } = {}
+        ) {
+            if (!modeSelect || !wrapEl || !amountInput) return;
+            const isCustom = (modeSelect.value || "default").toLowerCase() === "custom";
+
+            wrapEl.hidden = !isCustom;
+            amountInput.disabled = !isCustom;
+            amountInput.required = isCustom;
+            amountInput.setCustomValidity("");
+
+            if (isCustom && focusOnCustom) {
+                amountInput.focus();
+            }
+        }
+
+        /**
+         * Validates the per-service custom minimum charge input before form submit.
+         */
+        function validateCustomMinInput(modeSelect, amountInput) {
+            if (!modeSelect || !amountInput) return true;
+            amountInput.setCustomValidity("");
+
+            const mode = (modeSelect.value || "default").toLowerCase();
+            if (mode !== "custom") return true;
+
+            const rawVal = amountInput.value.trim();
+            if (!rawVal) {
+                amountInput.setCustomValidity(
+                    "Please enter a custom minimum charge amount (e.g., 250.00)."
+                );
+                amountInput.reportValidity();
+                amountInput.focus();
+                return false;
+            }
+
+            const parsed = Number(rawVal);
+            if (!Number.isFinite(parsed)) {
+                amountInput.setCustomValidity(
+                    "Custom minimum charge must be a valid peso amount."
+                );
+                amountInput.reportValidity();
+                amountInput.focus();
+                return false;
+            }
+
+            const rounded = roundCentavos(parsed);
+            if (rounded < MIN_CUSTOM_CHARGE || rounded > MAX_CUSTOM_CHARGE) {
+                amountInput.setCustomValidity(
+                    `Custom minimum charge must be between ₱${MIN_CUSTOM_CHARGE.toFixed(2)} and ₱${MAX_CUSTOM_CHARGE.toLocaleString("en-PH", { minimumFractionDigits: 2 })}.`
+                );
+                amountInput.reportValidity();
+                amountInput.focus();
+                return false;
+            }
+
+            amountInput.value = rounded.toFixed(2);
+            return true;
         }
 
         /**
@@ -107,6 +185,9 @@ DESCRIPTION: Handle client-side behavior for the services interface.
         const addServicePrice = $("addServicePrice");
         const addServiceUnit = $("addServiceUnit");
         const addServiceImage = $("addServiceImage");
+        const addServiceMinMode = $("addServiceMinMode");
+        const addCustomMinWrap = $("addCustomMinWrap");
+        const addServiceCustomMin = $("addServiceCustomMin");
         const saveAddServiceBtn = $("saveAddServiceBtn");
 
         const closeAddModal = () => {
@@ -116,6 +197,7 @@ DESCRIPTION: Handle client-side behavior for the services interface.
 
         if (openAddServiceBtn && addServiceModal) {
             bindNonNegativePriceGuard(addServicePrice);
+            bindNonNegativePriceGuard(addServiceCustomMin);
 
             // Auto-sync default unit label when pricing type changes unless customized
             if (addServiceType && addServiceUnit) {
@@ -130,6 +212,23 @@ DESCRIPTION: Handle client-side behavior for the services interface.
                 addServiceType.addEventListener("change", syncDefaultUnit);
             }
 
+            if (addServiceMinMode && addCustomMinWrap && addServiceCustomMin) {
+                addServiceMinMode.addEventListener("change", () => {
+                    syncCustomMinField(
+                        addServiceMinMode,
+                        addCustomMinWrap,
+                        addServiceCustomMin,
+                        { focusOnCustom: true }
+                    );
+                });
+
+                addServiceCustomMin.addEventListener("input", () => {
+                    addServiceCustomMin.setCustomValidity("");
+                });
+
+                syncCustomMinField(addServiceMinMode, addCustomMinWrap, addServiceCustomMin);
+            }
+
             if (addServiceImage) {
                 addServiceImage.addEventListener("change", () => {
                     validateImageInput(addServiceImage);
@@ -142,6 +241,10 @@ DESCRIPTION: Handle client-side behavior for the services interface.
                 if (addServiceType && addServiceUnit) {
                     addServiceUnit.value = DEFAULT_UNIT_BY_TYPE[addServiceType.value] || "kg";
                 }
+                if (addServiceMinMode) addServiceMinMode.value = "default";
+                if (addServiceCustomMin) addServiceCustomMin.value = "";
+                syncCustomMinField(addServiceMinMode, addCustomMinWrap, addServiceCustomMin);
+
                 addServiceModal.hidden = false;
                 if (addServiceName) addServiceName.focus();
             });
@@ -156,7 +259,10 @@ DESCRIPTION: Handle client-side behavior for the services interface.
 
             if (addServiceForm) {
                 addServiceForm.addEventListener("submit", (e) => {
-                    if (!validateImageInput(addServiceImage)) {
+                    if (
+                        !validateImageInput(addServiceImage) ||
+                        !validateCustomMinInput(addServiceMinMode, addServiceCustomMin)
+                    ) {
                         e.preventDefault();
                         return;
                     }
@@ -175,6 +281,9 @@ DESCRIPTION: Handle client-side behavior for the services interface.
         const editServiceUnit = $("editServiceUnit");
         const editServiceDesc = $("editServiceDesc");
         const editServiceImage = $("editServiceImage");
+        const editServiceMinMode = $("editServiceMinMode");
+        const editCustomMinWrap = $("editCustomMinWrap");
+        const editServiceCustomMin = $("editServiceCustomMin");
         const closeEditServiceModalBtn = $("closeEditServiceModal");
         const saveEditServiceBtn = $("saveEditServiceBtn");
 
@@ -185,6 +294,24 @@ DESCRIPTION: Handle client-side behavior for the services interface.
 
         if (editServiceModal && editServiceForm) {
             bindNonNegativePriceGuard(editServicePrice);
+            bindNonNegativePriceGuard(editServiceCustomMin);
+
+            if (editServiceMinMode && editCustomMinWrap && editServiceCustomMin) {
+                editServiceMinMode.addEventListener("change", () => {
+                    syncCustomMinField(
+                        editServiceMinMode,
+                        editCustomMinWrap,
+                        editServiceCustomMin,
+                        { focusOnCustom: true }
+                    );
+                });
+
+                editServiceCustomMin.addEventListener("input", () => {
+                    editServiceCustomMin.setCustomValidity("");
+                });
+
+                syncCustomMinField(editServiceMinMode, editCustomMinWrap, editServiceCustomMin);
+            }
 
             if (editServiceImage) {
                 editServiceImage.addEventListener("change", () => {
@@ -197,6 +324,9 @@ DESCRIPTION: Handle client-side behavior for the services interface.
                     e.stopPropagation();
 
                     const id = btn.dataset.id;
+                    const minMode = (btn.dataset.minMode || "default").toLowerCase();
+                    const customMinVal = btn.dataset.customMin || "";
+
                     if (editServiceName) editServiceName.textContent = btn.dataset.name || "";
                     if (editServicePrice) editServicePrice.value = btn.dataset.price || "0.00";
                     if (editServiceUnit) editServiceUnit.value = btn.dataset.unit || "";
@@ -205,6 +335,19 @@ DESCRIPTION: Handle client-side behavior for the services interface.
                         editServiceImage.value = "";
                         editServiceImage.setCustomValidity("");
                     }
+                    if (editServiceMinMode) {
+                        editServiceMinMode.value = ["default", "custom", "none"].includes(minMode)
+                            ? minMode
+                            : "default";
+                    }
+                    if (editServiceCustomMin) {
+                        editServiceCustomMin.value = customMinVal;
+                    }
+                    syncCustomMinField(
+                        editServiceMinMode,
+                        editCustomMinWrap,
+                        editServiceCustomMin
+                    );
 
                     editServiceForm.action = `/services/edit/${encodeURIComponent(id)}`;
                     editServiceModal.hidden = false;
@@ -221,7 +364,10 @@ DESCRIPTION: Handle client-side behavior for the services interface.
             });
 
             editServiceForm.addEventListener("submit", (e) => {
-                if (!validateImageInput(editServiceImage)) {
+                if (
+                    !validateImageInput(editServiceImage) ||
+                    !validateCustomMinInput(editServiceMinMode, editServiceCustomMin)
+                ) {
                     e.preventDefault();
                     return;
                 }

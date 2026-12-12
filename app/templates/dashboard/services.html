@@ -1,6 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/services.html
-DESCRIPTION: Render the services WashWise Jinja2 view.
+DESCRIPTION: Render the services WashWise Jinja2 view with a clean inline
+             shop-default pricing notice, per-service minimum charge rules,
+             and auto-centered service cards.
 #}
 
 {% extends 'base.html' %}
@@ -9,16 +11,53 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
 {% block breadcrumb %}Services{% endblock %}
 
 {% block content %}
-    {% if session.get('role') == 'Owner' %}
-    <div class="top-action-bar">
+    {% set active_pricing = pricing_rules or {'minimum_item_charge_display': '180.00', 'eligible_service_types': ['per_kg', 'per_piece'], 'eligible_service_types_list': ['per_kg', 'per_piece'], 'is_enabled': true} %}
+    {% set short_type_names = {'per_kg': 'Per Kilogram', 'per_piece': 'Per Piece', 'fixed': 'Fixed Rate'} %}
+
+    <div class="top-action-bar services-top-bar">
+        <div class="services-policy-inline">
+            {% if active_pricing.is_enabled %}
+                <span class="services-policy-main">
+                    Shop Default Min:
+                    <strong>&#8369;{{ active_pricing.minimum_item_charge_display }}</strong>
+                </span>
+                <span class="services-policy-sep" aria-hidden="true">&bull;</span>
+                <span class="services-policy-meta">
+                    {% for t in active_pricing.eligible_service_types_list %}
+                        {{ short_type_names.get(t, t) }}{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                    (overridable per service)
+                </span>
+            {% else %}
+                <span class="services-policy-main">
+                    Shop Default Min: <strong>Disabled</strong>
+                </span>
+                <span class="services-policy-sep" aria-hidden="true">&bull;</span>
+                <span class="services-policy-meta">
+                    Exact rate by default (custom rules still apply per service)
+                </span>
+            {% endif %}
+
+            {% if session.get('role') == 'Owner' %}
+            <a
+                href="{{ url_for('settings.settings') }}#pricingRulesSection"
+                class="services-policy-edit"
+                title="Adjust shop-wide default pricing rules in Settings"
+            >
+                Edit in Settings &rarr;
+            </a>
+            {% endif %}
+        </div>
+
+        {% if session.get('role') == 'Owner' %}
         <button type="button" class="btn-primary" id="openAddServiceModal">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
                 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
             </svg>
             Add Service
         </button>
+        {% endif %}
     </div>
-    {% endif %}
 
     <div class="service-grid">
         {% for service in services_data %}
@@ -49,7 +88,7 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
                         <div>
                             <h2>{{ service.service_name }}</h2>
                             <p class="price">
-                                ₱{{ "{:,.2f}".format((service.price or 0)|float) }}
+                                &#8369;{{ "{:,.2f}".format((service.price or 0)|float) }}
                                 <span class="price-unit">
                                     {% if service.service_type == 'fixed' and (service.unit_label or '')|lower in ('', 'fixed') %}
                                         fixed
@@ -81,6 +120,20 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
                     <div class="service-turnaround-box">
                         <span class="service-turnaround-label">Estimated Turnaround</span>
                         <p class="service-turnaround-val">24 &ndash; 48 Hours</p>
+
+                        {% if service.pricing_source == 'service_custom' %}
+                        <span class="service-min-charge-note is-custom">
+                            Custom Min: &#8369;{{ service.pricing_min_display }} / line
+                        </span>
+                        {% elif service.pricing_source == 'service_none' %}
+                        <span class="service-min-charge-note is-exempt">
+                            No Minimum Charge
+                        </span>
+                        {% elif service.pricing_min_enabled %}
+                        <span class="service-min-charge-note">
+                            Shop Min: &#8369;{{ service.pricing_min_display }} / line
+                        </span>
+                        {% endif %}
                     </div>
 
                     <div class="service-back-actions">
@@ -91,9 +144,12 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
                                 class="btn-small edit-service-btn"
                                 data-id="{{ service.service_id }}"
                                 data-name="{{ service.service_name }}"
+                                data-type="{{ service.service_type }}"
                                 data-price="{{ '%.2f'|format((service.price or 0)|float) }}"
                                 data-unit="{{ service.unit_label or '' }}"
                                 data-desc="{{ service.description or '' }}"
+                                data-min-mode="{{ service.pricing_mode or 'default' }}"
+                                data-custom-min="{{ service.custom_min_input_val or '' }}"
                             >
                                 Edit
                             </button>
@@ -181,7 +237,7 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
                     </div>
 
                     <div class="field field-spaced">
-                        <label for="addServicePrice">Price (₱)</label>
+                        <label for="addServicePrice">Price (&#8369;)</label>
                         <input
                             type="number"
                             name="price"
@@ -203,6 +259,33 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
                             maxlength="30"
                             required
                             placeholder="kg"
+                        />
+                    </div>
+
+                    <!-- Per-Service Minimum Charge Rule -->
+                    <div class="field field-spaced">
+                        <label for="addServiceMinMode">Minimum Charge Rule</label>
+                        <select name="min_charge_mode" id="addServiceMinMode">
+                            <option value="default">Use Shop Default (Follow Settings)</option>
+                            <option value="custom">Custom Minimum Charge</option>
+                            <option value="none">No Minimum Charge (Exact Rate)</option>
+                        </select>
+                    </div>
+
+                    <div class="field field-spaced" id="addCustomMinWrap" hidden>
+                        <label for="addServiceCustomMin">
+                            Custom Minimum Charge (&#8369;)
+                            <span class="label-optional">Max &#8369;{{ "{:,.2f}".format(max_allowed_charge|default(10000)) }}</span>
+                        </label>
+                        <input
+                            type="number"
+                            name="custom_min_charge"
+                            id="addServiceCustomMin"
+                            step="0.01"
+                            min="0.01"
+                            max="{{ max_allowed_charge|default(10000) }}"
+                            inputmode="decimal"
+                            placeholder="e.g., 250.00"
                         />
                     </div>
 
@@ -254,7 +337,7 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
                     </div>
 
                     <div class="field field-spaced">
-                        <label for="editServicePrice">Price (₱)</label>
+                        <label for="editServicePrice">Price (&#8369;)</label>
                         <input
                             type="number"
                             name="price"
@@ -274,6 +357,33 @@ DESCRIPTION: Render the services WashWise Jinja2 view.
                             id="editServiceUnit"
                             maxlength="30"
                             required
+                        />
+                    </div>
+
+                    <!-- Per-Service Minimum Charge Rule -->
+                    <div class="field field-spaced">
+                        <label for="editServiceMinMode">Minimum Charge Rule</label>
+                        <select name="min_charge_mode" id="editServiceMinMode">
+                            <option value="default">Use Shop Default (Follow Settings)</option>
+                            <option value="custom">Custom Minimum Charge</option>
+                            <option value="none">No Minimum Charge (Exact Rate)</option>
+                        </select>
+                    </div>
+
+                    <div class="field field-spaced" id="editCustomMinWrap" hidden>
+                        <label for="editServiceCustomMin">
+                            Custom Minimum Charge (&#8369;)
+                            <span class="label-optional">Max &#8369;{{ "{:,.2f}".format(max_allowed_charge|default(10000)) }}</span>
+                        </label>
+                        <input
+                            type="number"
+                            name="custom_min_charge"
+                            id="editServiceCustomMin"
+                            step="0.01"
+                            min="0.01"
+                            max="{{ max_allowed_charge|default(10000) }}"
+                            inputmode="decimal"
+                            placeholder="e.g., 250.00"
                         />
                     </div>
 

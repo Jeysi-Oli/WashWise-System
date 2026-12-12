@@ -5926,8 +5926,93 @@ body.dashboard-layout .status-option-item:disabled .status-option-text small {
 }
 
 /* ==========================================================================
-   DYNAMIC PRICING RULES CONTROLS (SETTINGS)
+   TASK 10: SETTINGS SEGMENTED TABS, DYNAMIC PRICING & SERVICES POLISH
    ========================================================================== */
+
+/* 1. Settings: Compact Frosted Segmented Control (Apple / Glassmorphism Style) */
+body.dashboard-layout .settings-tabs-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: 18px;
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid rgba(42, 157, 143, 0.2);
+    background: rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 2px rgba(16, 68, 62, 0.06);
+}
+
+body.dashboard-layout .settings-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ww-muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+body.dashboard-layout .settings-tab-btn svg {
+    opacity: 0.78;
+    flex-shrink: 0;
+}
+
+body.dashboard-layout .settings-tab-btn:hover:not(.is-active) {
+    background: rgba(255, 255, 255, 0.52);
+    color: var(--ww-ink);
+}
+
+body.dashboard-layout .settings-tab-btn.is-active {
+    background: #ffffff;
+    border-color: rgba(42, 157, 143, 0.22);
+    color: var(--ww-primary-dark);
+    box-shadow: 0 4px 12px rgba(16, 68, 62, 0.11);
+}
+
+body.dashboard-layout .settings-tab-btn.is-active svg {
+    opacity: 1;
+    color: var(--ww-primary);
+}
+
+body.dashboard-layout .settings-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+body.dashboard-layout .settings-tab-badge.is-alert {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+body.dashboard-layout .settings-tab-panel[hidden] {
+    display: none !important;
+}
+
+/* 2. Settings: Dynamic Pricing Controls & Slim Checkboxes */
 .pricing-active-types {
     display: flex;
     flex-wrap: wrap;
@@ -5988,48 +6073,200 @@ body.dashboard-layout .status-option-item:disabled .status-option-text small {
     font-weight: 700;
 }
 
-.pricing-type-grid {
+body.dashboard-layout #pricingServiceTypesGroup.pricing-type-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 9px;
+    gap: 6px;
 }
 
-.pricing-type-chip {
+body.dashboard-layout #pricingServiceTypesGroup .pricing-type-chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 9px 14px;
-    border-radius: 12px;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
     border: 1px solid rgba(42, 157, 143, 0.24);
-    background: rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.8);
     color: var(--ww-ink);
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: 700;
+    line-height: 1.2;
     cursor: pointer;
     user-select: none;
-    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
-.pricing-type-chip:hover {
+body.dashboard-layout #pricingServiceTypesGroup .pricing-type-chip:hover {
     border-color: rgba(42, 157, 143, 0.5);
     background: rgba(42, 157, 143, 0.08);
 }
 
-.pricing-type-chip.is-checked {
+body.dashboard-layout #pricingServiceTypesGroup .pricing-type-chip.is-checked {
     border-color: var(--ww-primary);
     background: rgba(42, 157, 143, 0.13);
     color: var(--ww-primary-dark);
-    box-shadow: 0 3px 10px rgba(27, 107, 97, 0.09);
 }
 
-.pricing-type-chip input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
+body.dashboard-layout #pricingServiceTypesGroup .pricing-type-chip input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+    min-width: 12px;
+    min-height: 12px;
     margin: 0;
     accent-color: var(--ww-primary-dark);
+    flex-shrink: 0;
     cursor: pointer;
 }
 
 .pricing-preview-box {
     margin-top: 4px;
+}
+
+/* 3. Services: Clean Inline Policy Strip (No Floating Card, No Dot) */
+body.dashboard-layout .top-action-bar.services-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto 20px;
+}
+
+body.dashboard-layout .services-policy-inline {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ww-muted);
+}
+
+body.dashboard-layout .services-policy-main {
+    color: var(--ww-ink);
+    font-weight: 600;
+}
+
+body.dashboard-layout .services-policy-main strong {
+    color: var(--ww-primary-dark);
+    font-weight: 800;
+}
+
+body.dashboard-layout .services-policy-sep {
+    opacity: 0.45;
+}
+
+body.dashboard-layout .services-policy-meta {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ww-muted);
+}
+
+body.dashboard-layout .services-policy-edit {
+    margin-left: 2px;
+    color: var(--ww-primary-dark);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.35);
+    transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+body.dashboard-layout .services-policy-edit:hover {
+    color: var(--ww-primary);
+    border-bottom-color: var(--ww-primary);
+}
+
+/* 4. Services: Strictly Max-3-Column Auto-Centered Cards & Per-Service Badges */
+body.dashboard-layout .service-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 24px;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto 24px;
+}
+
+body.dashboard-layout .service-grid .service-card {
+    /* 49px = 2x24px gap + 1px subpixel buffer for Windows 11 DPI scaling */
+    flex: 0 0 calc((100% - 49px) / 3);
+    width: calc((100% - 49px) / 3);
+    max-width: calc((100% - 49px) / 3);
+    min-width: 0;
+    margin: 0;
+    perspective: 1200px;
+}
+
+body.dashboard-layout .service-grid .service-empty {
+    flex: 1 1 100%;
+    text-align: center;
+}
+
+body.dashboard-layout .service-min-charge-note {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #92400e;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+body.dashboard-layout .service-min-charge-note.is-custom {
+    background: rgba(42, 157, 143, 0.16);
+    color: var(--ww-primary-dark);
+    border: 1px solid rgba(42, 157, 143, 0.28);
+}
+
+body.dashboard-layout .service-min-charge-note.is-exempt {
+    background: rgba(100, 116, 139, 0.14);
+    color: #475569;
+    border: 1px solid rgba(100, 116, 139, 0.22);
+}
+
+body.dashboard-layout #addServiceModal .modal-body,
+body.dashboard-layout #editServiceModal .modal-body {
+    max-height: 68vh;
+    overflow-y: auto;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+    body.dashboard-layout .service-grid .service-card {
+        flex: 0 0 calc((100% - 25px) / 2);
+        width: calc((100% - 25px) / 2);
+        max-width: calc((100% - 25px) / 2);
+    }
+}
+
+@media (max-width: 640px) {
+    body.dashboard-layout .settings-tabs-bar {
+        width: 100%;
+        border-radius: 16px;
+    }
+
+    body.dashboard-layout .settings-tab-btn {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        border-radius: 11px;
+    }
+
+    body.dashboard-layout .top-action-bar.services-top-bar {
+        align-items: stretch;
+    }
+
+    body.dashboard-layout .service-grid .service-card {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+    }
 }

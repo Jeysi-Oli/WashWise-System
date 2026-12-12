@@ -1,8 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/settings.html
-DESCRIPTION: Render the Owner Settings view including KYC approvals, SMS
-             pickup greeting, dynamic pricing rules, dynamic shop location
-             & weather, Shop GCash QR, and active team directory.
+DESCRIPTION: Render the organized 3-tab Owner Settings workspace covering
+             Team & Access (KYC), Pricing & Payments (Dynamic Pricing + GCash QR),
+             and SMS & Location (TextBee + Open-Meteo).
 #}
 
 {% extends 'base.html' %}
@@ -12,10 +12,76 @@ DESCRIPTION: Render the Owner Settings view including KYC approvals, SMS
 
 {% block content %}
 
-<div class="bento-grid">
+{% set active_pricing = pricing_rules or {'minimum_item_charge_str': '180.00', 'minimum_item_charge_display': '180.00', 'eligible_service_types': ['per_kg', 'per_piece'], 'eligible_service_types_list': ['per_kg', 'per_piece'], 'is_enabled': true, 'is_default': true} %}
+{% set default_pricing = default_pricing_rules or {'minimum_item_charge_display': '180.00'} %}
+{% set short_type_names = {'per_kg': 'Per Kilogram', 'per_piece': 'Per Piece', 'fixed': 'Fixed Rate'} %}
+{% set active_loc = shop_location or {'name': 'San Jose, Batangas', 'latitude': 13.8778, 'longitude': 121.1047} %}
+{% set default_loc = default_shop_location or {'name': 'San Jose, Batangas', 'latitude': 13.8778, 'longitude': 121.1047} %}
+{% set is_default_loc = (active_loc.name|lower == default_loc.name|lower) %}
 
-    <!-- Left Tile: User Sign-Up Access & Pending KYC Approvals -->
-    <section class="panel bento-6">
+<!-- Organized 3-Tab Settings Navigation Bar -->
+<nav class="settings-tabs-bar" id="settingsTabsBar" role="tablist" aria-label="Settings Categories">
+    <button
+        type="button"
+        class="settings-tab-btn is-active"
+        id="settingsTabBtn-team"
+        role="tab"
+        aria-selected="true"
+        aria-controls="settingsPanel-team"
+        data-settings-tab="team"
+    >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+        </svg>
+        <span>Team &amp; Access</span>
+        {% if pending_users|length > 0 %}
+            <span class="settings-tab-badge is-alert" title="{{ pending_users|length }} pending approval">{{ pending_users|length }}</span>
+        {% endif %}
+    </button>
+
+    <button
+        type="button"
+        class="settings-tab-btn"
+        id="settingsTabBtn-pricing"
+        role="tab"
+        aria-selected="false"
+        aria-controls="settingsPanel-pricing"
+        data-settings-tab="pricing"
+    >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z" />
+        </svg>
+        <span>Pricing &amp; Payments</span>
+    </button>
+
+    <button
+        type="button"
+        class="settings-tab-btn"
+        id="settingsTabBtn-comms"
+        role="tab"
+        aria-selected="false"
+        aria-controls="settingsPanel-comms"
+        data-settings-tab="comms"
+    >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+        </svg>
+        <span>SMS &amp; Location</span>
+    </button>
+</nav>
+
+<!-- ======================================================================
+     TAB 1: TEAM & ACCESS (SIGN-UP GATE, KYC APPROVALS & ACTIVE DIRECTORY)
+     ====================================================================== -->
+<div
+    class="settings-tab-panel"
+    id="settingsPanel-team"
+    role="tabpanel"
+    aria-labelledby="settingsTabBtn-team"
+    data-settings-panel="team"
+>
+    <!-- Panel 1A: User Sign-Up Access & Pending KYC Approvals -->
+    <section class="panel" id="teamAccessSection">
         <header class="panel-head">
             <h2 class="panel-title">
                 User Sign-Up Access
@@ -113,8 +179,352 @@ DESCRIPTION: Render the Owner Settings view including KYC approvals, SMS
         </div>
     </section>
 
-    <!-- Right Tile: Automatic Combined SMS Pickup Alert + E-Receipt -->
-    <section class="panel bento-6">
+    <!-- Panel 1B: Active Team Directory -->
+    <section class="panel" id="activeTeamSection">
+        <header class="panel-head">
+            <h2 class="panel-title">Active Team Members <span class="count-chip">{{ active_users|length }}</span></h2>
+        </header>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Username</th>
+                        <th>Email Address</th>
+                        <th>Role</th>
+                        <th>Last Sign In</th>
+                        <th class="th-actions">Valid ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in active_users %}
+                    <tr>
+                        <td class="cell-strong">{{ u.first_name }} {{ u.last_name }}</td>
+                        <td class="cell-id">@{{ u.username }}</td>
+                        <td class="cell-muted">{{ u.email }}</td>
+                        <td><span class="status {{ 'status-completed' if u.role == 'Owner' else '' }}">{{ u.role }}</span></td>
+                        <td class="cell-nowrap">{{ u.last_login_at.strftime('%Y-%m-%d %I:%M %p') if u.last_login_at else 'Never' }}</td>
+                        <td class="cell-actions">
+                            {% if u.has_id_image %}
+                            <button
+                                type="button"
+                                class="btn-small"
+                                data-view-id-url="{{ url_for('settings.view_user_id', user_id=u.user_id) }}"
+                                data-user-name="{{ u.first_name }} {{ u.last_name }}"
+                                data-user-role="{{ u.role }}"
+                            >
+                                View ID
+                            </button>
+                            {% else %}
+                            <span class="cell-muted">&mdash;</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="table-empty">No active team members found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- ======================================================================
+     TAB 2: PRICING & PAYMENTS (DYNAMIC PRICING RULES & SHOP GCASH QR)
+     ====================================================================== -->
+<div
+    class="settings-tab-panel"
+    id="settingsPanel-pricing"
+    role="tabpanel"
+    aria-labelledby="settingsTabBtn-pricing"
+    data-settings-panel="pricing"
+    hidden
+>
+    <!-- Panel 2A: Dynamic Pricing Rules Configuration -->
+    <section class="panel" id="pricingRulesSection">
+        <header class="panel-head">
+            <h2 class="panel-title">
+                Dynamic Pricing Rules
+                {% if active_pricing.is_enabled %}
+                    <span class="status status-completed">Active</span>
+                {% else %}
+                    <span class="status status-pending">Disabled</span>
+                {% endif %}
+            </h2>
+            <span class="count-chip">POS Checkout</span>
+        </header>
+
+        <p class="settings-desc">
+            Configure BM's Laundry Shop's default minimum charge per eligible service line. Updates apply immediately to <strong>newly created orders</strong>, while all past orders, payments, and receipts remain permanently locked to their original amounts.
+        </p>
+
+        <div class="form-grid">
+
+            <!-- Left Column: Currently Active Pricing Rule -->
+            <div class="col-6">
+                <h3 class="settings-subhead">Active Default Rule</h3>
+
+                <div class="shop-location-current-box pricing-current-box">
+                    <span class="shop-location-name-display" id="activePricingAmountDisplay">
+                        {% if active_pricing.is_enabled %}
+                            &#8369;{{ active_pricing.minimum_item_charge_display }}
+                        {% else %}
+                            Disabled (&#8369;0.00)
+                        {% endif %}
+                    </span>
+
+                    <div class="pricing-active-types">
+                        {% if active_pricing.is_enabled %}
+                            {% for svc_type in active_pricing.eligible_service_types_list %}
+                            <span class="pricing-type-badge">
+                                {{ short_type_names.get(svc_type, pricing_service_type_labels.get(svc_type, svc_type)) }}
+                            </span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="pricing-type-badge is-muted">
+                                Exact service rate billing (no floor enforced)
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <p class="shop-location-hint">
+                        Applied automatically per eligible service line in the Orders cart and backend billing calculator.
+                    </p>
+                </div>
+
+                {% if not active_pricing.is_default %}
+                <form
+                    action="{{ url_for('settings.update_pricing_rules') }}"
+                    method="POST"
+                    class="form-actions js-once-form"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="reset_default" value="1" />
+                    <button type="submit" class="btn-small">
+                        Reset to Default (&#8369;{{ default_pricing.minimum_item_charge_display }})
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- Right Column: Edit Minimum Charge & Compact Eligible Service Types -->
+            <div class="col-6">
+                <h3 class="settings-subhead">Update Default Pricing</h3>
+
+                <form
+                    action="{{ url_for('settings.update_pricing_rules') }}"
+                    method="POST"
+                    id="pricingRulesForm"
+                    class="js-once-form"
+                    novalidate
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                    <div class="field">
+                        <label for="minimumItemChargeInput">
+                            Minimum Charge per Eligible Line (PHP)
+                            <span class="label-optional">
+                                Set 0.00 to disable &bull; Max &#8369;{{ "{:,.2f}".format(max_allowed_charge|default(10000)) }}
+                            </span>
+                        </label>
+                        <div class="pricing-input-wrap">
+                            <span class="pricing-peso-prefix" aria-hidden="true">&#8369;</span>
+                            <input
+                                type="number"
+                                name="minimum_item_charge"
+                                id="minimumItemChargeInput"
+                                value="{{ active_pricing.minimum_item_charge_str }}"
+                                min="{{ min_allowed_charge|default(0) }}"
+                                max="{{ max_allowed_charge|default(10000) }}"
+                                step="0.01"
+                                inputmode="decimal"
+                                placeholder="180.00"
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <span class="pricing-group-label">
+                            Eligible Service Types
+                            <span class="label-optional">Checked types enforce the minimum charge</span>
+                        </span>
+                        <div class="pricing-type-grid" id="pricingServiceTypesGroup">
+                            {% for svc_type in pricing_service_type_order %}
+                            {% set is_checked = svc_type in active_pricing.eligible_service_types %}
+                            <label class="pricing-type-chip {% if is_checked %}is-checked{% endif %}">
+                                <input
+                                    type="checkbox"
+                                    name="eligible_service_types"
+                                    value="{{ svc_type }}"
+                                    {% if is_checked %}checked{% endif %}
+                                />
+                                <span>{{ short_type_names.get(svc_type, pricing_service_type_labels.get(svc_type, svc_type)) }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Real-Time Calculation Preview -->
+                    <div class="sms-preview-box pricing-preview-box">
+                        <strong>Live Order Billing Preview:</strong>
+                        <span class="sms-preview-text" id="pricingLivePreviewText">
+                            Sample: 2 kg &times; &#8369;45.00 = &#8369;90.00 &rarr; Charged &#8369;{{ active_pricing.minimum_item_charge_display }}
+                        </span>
+                    </div>
+
+                    <p class="modal-text-sm id-preview-error" id="pricingRulesError" role="alert" hidden></p>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary" id="savePricingRulesBtn">
+                            Save Pricing Rules
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Panel 2B: Shop GCash QR Code Management -->
+    <section class="panel" id="gcashQrSection">
+        <header class="panel-head">
+            <h2 class="panel-title">
+                Shop GCash QR Code
+                {% if gcash_qr_url %}
+                    <span class="status status-completed">Configured</span>
+                {% else %}
+                    <span class="status status-pending">Not Set</span>
+                {% endif %}
+            </h2>
+            <span class="count-chip">Counter Checkout</span>
+        </header>
+
+        <p class="settings-desc">
+            Upload BM's Laundry Shop's official <strong>GCash / QR Ph</strong> image below. Staff will see this QR code automatically on the <strong>Payments</strong> page whenever a customer chooses GCash. Uploaded images are automatically verified and stripped of EXIF metadata.
+        </p>
+
+        <div class="form-grid">
+
+            <!-- Left Column: Active Shop GCash QR Preview & Remove Control -->
+            <div class="col-6">
+                <h3 class="settings-subhead">Active Counter QR</h3>
+
+                <div class="gcash-qr-panel">
+                    <div class="gcash-qr-info">
+                        <strong>{{ 'Active Shop GCash QR' if gcash_qr_url else 'No GCash QR Uploaded Yet' }}</strong>
+                        {% if gcash_qr_url %}
+                        <span>Live on the Payments page. Click the preview thumbnail to inspect it at full scanning size.</span>
+                        {% else %}
+                        <span>Upload a clear PNG, JPG, or WEBP screenshot of your official shop GCash QR code on the right.</span>
+                        {% endif %}
+                    </div>
+
+                    {% if gcash_qr_url %}
+                    <button
+                        type="button"
+                        class="gcash-qr-trigger"
+                        id="settingsGcashQrBtn"
+                        data-qr-src="{{ gcash_qr_url }}"
+                        title="Click to enlarge active Shop GCash QR"
+                    >
+                        <img
+                            src="{{ gcash_qr_url }}"
+                            alt="BM's Laundry Shop Active GCash QR Code"
+                            class="gcash-qr-thumb"
+                        />
+                        <span>Click to Enlarge</span>
+                    </button>
+                    {% endif %}
+                </div>
+
+                {% if gcash_qr_url %}
+                <form
+                    action="{{ url_for('settings.remove_gcash_qr') }}"
+                    method="POST"
+                    id="removeGcashQrForm"
+                    class="form-actions"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="button" class="btn-danger-soft btn-small" id="openRemoveQrModalBtn">
+                        Remove QR Code
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- Right Column: Upload / Replace Form with Instant Local Preview -->
+            <div class="col-6">
+                <h3 class="settings-subhead">{{ 'Replace GCash QR' if gcash_qr_url else 'Upload GCash QR' }}</h3>
+
+                <form
+                    action="{{ url_for('settings.upload_gcash_qr') }}"
+                    method="POST"
+                    enctype="multipart/form-data"
+                    id="gcashQrUploadForm"
+                    class="js-once-form"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+                    <div class="field">
+                        <label for="gcash_qr_image">
+                            Select QR Image
+                            <span class="label-optional">PNG, JPG, WEBP &bull; Max {{ max_qr_mb|default(5) }} MB</span>
+                        </label>
+                        <input
+                            type="file"
+                            name="gcash_qr_image"
+                            id="gcash_qr_image"
+                            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                            data-max-mb="{{ max_qr_mb|default(5) }}"
+                            required
+                        />
+                    </div>
+
+                    <p class="modal-text-sm id-preview-error" id="qrUploadError" hidden></p>
+
+                    <!-- Instant Local File Preview Before Uploading -->
+                    <div class="gcash-qr-panel" id="qrUploadPreviewBox" hidden>
+                        <div class="gcash-qr-info">
+                            <strong>Ready to Upload</strong>
+                            <span id="qrUploadPreviewMeta">&mdash;</span>
+                        </div>
+                        <img
+                            id="qrUploadPreviewImg"
+                            src=""
+                            alt="Selected GCash QR preview"
+                            class="gcash-qr-thumb"
+                        />
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary" id="uploadGcashQrBtn">
+                            {{ 'Replace GCash QR' if gcash_qr_url else 'Upload GCash QR' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </section>
+</div>
+
+<!-- ======================================================================
+     TAB 3: SMS & LOCATION (TEXTBEE GREETING & OPEN-METEO SHOP WEATHER)
+     ====================================================================== -->
+<div
+    class="settings-tab-panel"
+    id="settingsPanel-comms"
+    role="tabpanel"
+    aria-labelledby="settingsTabBtn-comms"
+    data-settings-panel="comms"
+    hidden
+>
+    <!-- Panel 3A: Automatic Combined SMS Pickup Alert + E-Receipt -->
+    <section class="panel" id="smsTemplateSection">
         <header class="panel-head">
             <h2 class="panel-title">SMS Pickup &amp; E-Receipt</h2>
             <span class="count-chip">TextBee</span>
@@ -127,484 +537,162 @@ DESCRIPTION: Render the Owner Settings view including KYC approvals, SMS
         <form action="{{ url_for('settings.update_sms_template') }}" method="POST" class="js-once-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
-            <div class="field">
-                <div class="field-label-row">
-                    <label for="sms_template">Custom Pickup Greeting</label>
-                    <span
-                        class="sms-char-counter"
-                        id="smsCharCounter"
-                        data-max-length="{{ max_sms_length|default(300) }}"
-                        aria-live="polite"
-                    >
-                        {{ sms_template|length }} / {{ max_sms_length|default(300) }} chars
-                    </span>
+            <div class="form-grid">
+                <div class="col-6">
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="sms_template">Custom Pickup Greeting</label>
+                            <span
+                                class="sms-char-counter"
+                                id="smsCharCounter"
+                                data-max-length="{{ max_sms_length|default(300) }}"
+                                aria-live="polite"
+                            >
+                                {{ sms_template|length }} / {{ max_sms_length|default(300) }} chars
+                            </span>
+                        </div>
+                        <textarea
+                            name="sms_template"
+                            id="sms_template"
+                            rows="4"
+                            maxlength="{{ max_sms_length|default(300) }}"
+                            required
+                            placeholder="e.g. Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!"
+                        >{{ sms_template }}</textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Save Message</button>
+                    </div>
                 </div>
-                <textarea
-                    name="sms_template"
-                    id="sms_template"
-                    rows="3"
-                    maxlength="{{ max_sms_length|default(300) }}"
-                    required
-                    placeholder="e.g. Your laundry order at BM's Laundry Shop is now ready for pickup. Thank you!"
-                >{{ sms_template }}</textarea>
-            </div>
 
-            <div class="sms-preview-box">
-                <strong>Automatic SMS E-Receipt Sent to Customer:</strong>
-                <span class="sms-preview-text">
-                    BM's Laundry Shop E-Receipt<br>
-                    Hi Maria! <span id="smsPreviewGreeting">{{ sms_template }}</span><br>
-                    Order: ORD-20261114-101<br>
-                    Items: Wash and Dry (5 kg)<br>
-                    Total: PHP 300.00 (PAID via GCASH)
-                </span>
-            </div>
-
-            <div class="form-actions">
-                <button type="submit" class="btn-primary">Save Message</button>
+                <div class="col-6">
+                    <div class="sms-preview-box">
+                        <strong>Automatic SMS E-Receipt Sent to Customer:</strong>
+                        <span class="sms-preview-text">
+                            BM's Laundry Shop E-Receipt<br>
+                            Hi Maria! <span id="smsPreviewGreeting">{{ sms_template }}</span><br>
+                            Order: ORD-20261114-101<br>
+                            Items: Wash and Dry (5 kg)<br>
+                            Total: PHP 300.00 (PAID via GCASH)
+                        </span>
+                    </div>
+                </div>
             </div>
         </form>
     </section>
 
-</div>
+    <!-- Panel 3B: Dynamic Shop Location & Weather Configuration -->
+    <section class="panel" id="shopLocationSection">
+        <header class="panel-head">
+            <h2 class="panel-title">
+                Shop Location &amp; Weather
+                <span class="status status-completed">Live Sync</span>
+            </h2>
+            <span class="count-chip">Open-Meteo</span>
+        </header>
 
-<!-- Dynamic Pricing Rules Configuration (Synced Live with POS Orders) -->
-{% set active_pricing = pricing_rules or {'minimum_item_charge_str': '180.00', 'minimum_item_charge_display': '180.00', 'eligible_service_types': ['per_kg', 'per_piece'], 'eligible_service_types_list': ['per_kg', 'per_piece'], 'is_enabled': true, 'is_default': true} %}
-{% set default_pricing = default_pricing_rules or {'minimum_item_charge_display': '180.00'} %}
+        <p class="settings-desc">
+            Choose the city or municipality where your laundry shop operates. WashWise uses this location to fetch real-time drying weather on the <strong>Dashboard</strong> and the 7-day rain outlook for the <strong>AI Sales Forecast</strong>.
+        </p>
 
-<section class="panel" id="pricingRulesSection">
-    <header class="panel-head">
-        <h2 class="panel-title">
-            Dynamic Pricing Rules
-            {% if active_pricing.is_enabled %}
-                <span class="status status-completed">Active</span>
-            {% else %}
-                <span class="status status-pending">Disabled</span>
-            {% endif %}
-        </h2>
-        <span class="count-chip">POS Checkout</span>
-    </header>
+        <div class="form-grid">
 
-    <p class="settings-desc">
-        Configure BM's Laundry Shop's minimum charge per eligible service line. Updates apply immediately to <strong>newly created orders</strong>, while all past orders, payments, and receipts remain permanently locked to their original amounts.
-    </p>
+            <!-- Left Column: Currently Active Shop Location -->
+            <div class="col-6">
+                <h3 class="settings-subhead">Active Shop Location</h3>
 
-    <div class="form-grid">
-
-        <!-- Left Column: Currently Active Pricing Rule -->
-        <div class="col-6">
-            <h3 class="settings-subhead">Active Minimum Charge</h3>
-
-            <div class="shop-location-current-box pricing-current-box">
-                <span class="shop-location-name-display" id="activePricingAmountDisplay">
-                    {% if active_pricing.is_enabled %}
-                        &#8369;{{ active_pricing.minimum_item_charge_display }}
-                    {% else %}
-                        Disabled (&#8369;0.00)
-                    {% endif %}
-                </span>
-
-                <div class="pricing-active-types">
-                    {% if active_pricing.is_enabled %}
-                        {% for svc_type in active_pricing.eligible_service_types_list %}
-                        <span class="pricing-type-badge">
-                            {{ pricing_service_type_labels.get(svc_type, svc_type) }}
-                        </span>
-                        {% endfor %}
-                    {% else %}
-                        <span class="pricing-type-badge is-muted">
-                            Exact service rate billing (no floor enforced)
-                        </span>
-                    {% endif %}
-                </div>
-
-                <p class="shop-location-hint">
-                    Applied automatically per eligible service line in the Orders cart and backend billing calculator.
-                </p>
-            </div>
-
-            {% if not active_pricing.is_default %}
-            <form
-                action="{{ url_for('settings.update_pricing_rules') }}"
-                method="POST"
-                class="form-actions js-once-form"
-            >
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <input type="hidden" name="reset_default" value="1" />
-                <button type="submit" class="btn-small">
-                    Reset to Default (&#8369;{{ default_pricing.minimum_item_charge_display }})
-                </button>
-            </form>
-            {% endif %}
-        </div>
-
-        <!-- Right Column: Edit Minimum Charge & Eligible Service Types -->
-        <div class="col-6">
-            <h3 class="settings-subhead">Update Pricing Rules</h3>
-
-            <form
-                action="{{ url_for('settings.update_pricing_rules') }}"
-                method="POST"
-                id="pricingRulesForm"
-                class="js-once-form"
-                novalidate
-            >
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-
-                <div class="field">
-                    <label for="minimumItemChargeInput">
-                        Minimum Charge per Eligible Line (PHP)
-                        <span class="label-optional">
-                            Set 0.00 to disable &bull; Max &#8369;{{ "{:,.2f}".format(max_allowed_charge|default(10000)) }}
-                        </span>
-                    </label>
-                    <div class="pricing-input-wrap">
-                        <span class="pricing-peso-prefix" aria-hidden="true">&#8369;</span>
-                        <input
-                            type="number"
-                            name="minimum_item_charge"
-                            id="minimumItemChargeInput"
-                            value="{{ active_pricing.minimum_item_charge_str }}"
-                            min="{{ min_allowed_charge|default(0) }}"
-                            max="{{ max_allowed_charge|default(10000) }}"
-                            step="0.01"
-                            inputmode="decimal"
-                            placeholder="180.00"
-                            required
-                        />
-                    </div>
-                </div>
-
-                <div class="field">
-                    <span class="pricing-group-label">
-                        Eligible Service Types
-                        <span class="label-optional">Checked types enforce the minimum charge</span>
+                <div class="shop-location-current-box">
+                    <span class="shop-location-name-display" id="activeShopLocationName">
+                        {{ active_loc.name }}
                     </span>
-                    <div class="pricing-type-grid" id="pricingServiceTypesGroup">
-                        {% for svc_type in pricing_service_type_order %}
-                        {% set is_checked = svc_type in active_pricing.eligible_service_types %}
-                        <label class="pricing-type-chip {% if is_checked %}is-checked{% endif %}">
-                            <input
-                                type="checkbox"
-                                name="eligible_service_types"
-                                value="{{ svc_type }}"
-                                {% if is_checked %}checked{% endif %}
-                            />
-                            <span>{{ pricing_service_type_labels.get(svc_type, svc_type) }}</span>
-                        </label>
-                        {% endfor %}
+                    <div class="shop-location-coords">
+                        <span>Lat: {{ "%.4f"|format(active_loc.latitude|float) }}</span>
+                        <span aria-hidden="true">&bull;</span>
+                        <span>Lon: {{ "%.4f"|format(active_loc.longitude|float) }}</span>
                     </div>
+                    <p class="shop-location-hint">
+                        Weather updates automatically every 15 minutes and caches the latest reading for offline use.
+                    </p>
                 </div>
 
-                <!-- Real-Time Calculation Preview -->
-                <div class="sms-preview-box pricing-preview-box">
-                    <strong>Live Order Billing Preview:</strong>
-                    <span class="sms-preview-text" id="pricingLivePreviewText">
-                        Sample: 2 kg &times; &#8369;45.00 = &#8369;90.00 &rarr; Charged &#8369;{{ active_pricing.minimum_item_charge_display }}
-                    </span>
-                </div>
-
-                <p class="modal-text-sm id-preview-error" id="pricingRulesError" role="alert" hidden></p>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn-primary" id="savePricingRulesBtn">
-                        Save Pricing Rules
-                    </button>
-                </div>
-            </form>
-        </div>
-
-    </div>
-</section>
-
-<!-- Dynamic Shop Location & Weather Configuration (Synced with Dashboard & AI Forecast) -->
-{% set active_loc = shop_location or {'name': 'San Jose, Batangas', 'latitude': 13.8778, 'longitude': 121.1047} %}
-{% set default_loc = default_shop_location or {'name': 'San Jose, Batangas', 'latitude': 13.8778, 'longitude': 121.1047} %}
-{% set is_default_loc = (active_loc.name|lower == default_loc.name|lower) %}
-
-<section class="panel" id="shopLocationSection">
-    <header class="panel-head">
-        <h2 class="panel-title">
-            Shop Location &amp; Weather
-            <span class="status status-completed">Live Sync</span>
-        </h2>
-        <span class="count-chip">Open-Meteo</span>
-    </header>
-
-    <p class="settings-desc">
-        Choose the city or municipality where your laundry shop operates. WashWise uses this location to fetch real-time drying weather on the <strong>Dashboard</strong> and the 7-day rain outlook for the <strong>AI Sales Forecast</strong>.
-    </p>
-
-    <div class="form-grid">
-
-        <!-- Left Column: Currently Active Shop Location -->
-        <div class="col-6">
-            <h3 class="settings-subhead">Active Shop Location</h3>
-
-            <div class="shop-location-current-box">
-                <span class="shop-location-name-display" id="activeShopLocationName">
-                    {{ active_loc.name }}
-                </span>
-                <div class="shop-location-coords">
-                    <span>Lat: {{ "%.4f"|format(active_loc.latitude|float) }}</span>
-                    <span aria-hidden="true">&bull;</span>
-                    <span>Lon: {{ "%.4f"|format(active_loc.longitude|float) }}</span>
-                </div>
-                <p class="shop-location-hint">
-                    Weather updates automatically every 15 minutes and caches the latest reading for offline use.
-                </p>
-            </div>
-
-            {% if not is_default_loc %}
-            <form
-                action="{{ url_for('settings.update_shop_location') }}"
-                method="POST"
-                class="form-actions js-once-form"
-            >
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <input type="hidden" name="reset_default" value="1" />
-                <button type="submit" class="btn-small">
-                    Reset to {{ default_loc.name }}
-                </button>
-            </form>
-            {% endif %}
-        </div>
-
-        <!-- Right Column: Live Geocoding Search & Save Form -->
-        <div class="col-6">
-            <h3 class="settings-subhead">Change Shop Location</h3>
-
-            <form
-                action="{{ url_for('settings.update_shop_location') }}"
-                method="POST"
-                id="shopLocationForm"
-                class="js-once-form"
-            >
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <input type="hidden" name="location_name" id="shopLocationNameInput" value="" />
-                <input type="hidden" name="latitude" id="shopLocationLatInput" value="" />
-                <input type="hidden" name="longitude" id="shopLocationLonInput" value="" />
-
-                <div class="field">
-                    <label for="shopLocationSearch">
-                        Search City or Municipality
-                        <span class="label-optional">PH prioritized &bull; Powered by Open-Meteo</span>
-                    </label>
-                    <div class="location-search-wrap">
-                        <input
-                            type="search"
-                            id="shopLocationSearch"
-                            placeholder="e.g. Lipa City, Batangas City, Tanauan, Quezon City..."
-                            autocomplete="off"
-                            spellcheck="false"
-                            role="combobox"
-                            aria-autocomplete="list"
-                            aria-expanded="false"
-                            aria-controls="shopLocationResults"
-                            data-geocode-url="{{ url_for('settings.geocode_shop_location') }}"
-                        />
-                        <div
-                            class="location-results-dropdown"
-                            id="shopLocationResults"
-                            role="listbox"
-                            aria-label="Matching shop locations"
-                            hidden
-                        ></div>
-                    </div>
-                </div>
-
-                <!-- Selected Match Preview Before Saving -->
-                <div class="location-selected-preview" id="shopLocationSelectedPreview" hidden>
-                    <span id="shopLocationSelectedLabel">Selected location</span>
-                    <span id="shopLocationSelectedCoords">&mdash;</span>
-                </div>
-
-                <p class="modal-text-sm id-preview-error" id="shopLocationError" role="alert" hidden></p>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn-primary" id="saveShopLocationBtn" disabled>
-                        Save Location
-                    </button>
-                </div>
-            </form>
-        </div>
-
-    </div>
-</section>
-
-<!-- Middle Panel: Shop GCash QR Code Management (Synced Directly with /payments) -->
-<section class="panel">
-    <header class="panel-head">
-        <h2 class="panel-title">
-            Shop GCash QR Code
-            {% if gcash_qr_url %}
-                <span class="status status-completed">Configured</span>
-            {% else %}
-                <span class="status status-pending">Not Set</span>
-            {% endif %}
-        </h2>
-        <span class="count-chip">Counter Checkout</span>
-    </header>
-
-    <p class="settings-desc">
-        Upload BM's Laundry Shop's official <strong>GCash / QR Ph</strong> image below. Staff will see this QR code automatically on the <strong>Payments</strong> page whenever a customer chooses GCash. Uploaded images are automatically verified and stripped of EXIF metadata.
-    </p>
-
-    <div class="form-grid">
-
-        <!-- Left Column: Active Shop GCash QR Preview & Remove Control -->
-        <div class="col-6">
-            <h3 class="settings-subhead">Active Counter QR</h3>
-
-            <div class="gcash-qr-panel">
-                <div class="gcash-qr-info">
-                    <strong>{{ 'Active Shop GCash QR' if gcash_qr_url else 'No GCash QR Uploaded Yet' }}</strong>
-                    {% if gcash_qr_url %}
-                    <span>Live on the Payments page. Click the preview thumbnail to inspect it at full scanning size.</span>
-                    {% else %}
-                    <span>Upload a clear PNG, JPG, or WEBP screenshot of your official shop GCash QR code on the right.</span>
-                    {% endif %}
-                </div>
-
-                {% if gcash_qr_url %}
-                <button
-                    type="button"
-                    class="gcash-qr-trigger"
-                    id="settingsGcashQrBtn"
-                    data-qr-src="{{ gcash_qr_url }}"
-                    title="Click to enlarge active Shop GCash QR"
+                {% if not is_default_loc %}
+                <form
+                    action="{{ url_for('settings.update_shop_location') }}"
+                    method="POST"
+                    class="form-actions js-once-form"
                 >
-                    <img
-                        src="{{ gcash_qr_url }}"
-                        alt="BM's Laundry Shop Active GCash QR Code"
-                        class="gcash-qr-thumb"
-                    />
-                    <span>Click to Enlarge</span>
-                </button>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="reset_default" value="1" />
+                    <button type="submit" class="btn-small">
+                        Reset to {{ default_loc.name }}
+                    </button>
+                </form>
                 {% endif %}
             </div>
 
-            {% if gcash_qr_url %}
-            <form
-                action="{{ url_for('settings.remove_gcash_qr') }}"
-                method="POST"
-                id="removeGcashQrForm"
-                class="form-actions"
-            >
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <button type="button" class="btn-danger-soft btn-small" id="openRemoveQrModalBtn">
-                    Remove QR Code
-                </button>
-            </form>
-            {% endif %}
-        </div>
+            <!-- Right Column: Live Geocoding Search & Save Form -->
+            <div class="col-6">
+                <h3 class="settings-subhead">Change Shop Location</h3>
 
-        <!-- Right Column: Upload / Replace Form with Instant Local Preview -->
-        <div class="col-6">
-            <h3 class="settings-subhead">{{ 'Replace GCash QR' if gcash_qr_url else 'Upload GCash QR' }}</h3>
+                <form
+                    action="{{ url_for('settings.update_shop_location') }}"
+                    method="POST"
+                    id="shopLocationForm"
+                    class="js-once-form"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="location_name" id="shopLocationNameInput" value="" />
+                    <input type="hidden" name="latitude" id="shopLocationLatInput" value="" />
+                    <input type="hidden" name="longitude" id="shopLocationLonInput" value="" />
 
-            <form
-                action="{{ url_for('settings.upload_gcash_qr') }}"
-                method="POST"
-                enctype="multipart/form-data"
-                id="gcashQrUploadForm"
-                class="js-once-form"
-            >
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-
-                <div class="field">
-                    <label for="gcash_qr_image">
-                        Select QR Image
-                        <span class="label-optional">PNG, JPG, WEBP &bull; Max {{ max_qr_mb|default(5) }} MB</span>
-                    </label>
-                    <input
-                        type="file"
-                        name="gcash_qr_image"
-                        id="gcash_qr_image"
-                        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-                        data-max-mb="{{ max_qr_mb|default(5) }}"
-                        required
-                    />
-                </div>
-
-                <p class="modal-text-sm id-preview-error" id="qrUploadError" hidden></p>
-
-                <!-- Instant Local File Preview Before Uploading -->
-                <div class="gcash-qr-panel" id="qrUploadPreviewBox" hidden>
-                    <div class="gcash-qr-info">
-                        <strong>Ready to Upload</strong>
-                        <span id="qrUploadPreviewMeta">&mdash;</span>
+                    <div class="field">
+                        <label for="shopLocationSearch">
+                            Search City or Municipality
+                            <span class="label-optional">PH prioritized &bull; Powered by Open-Meteo</span>
+                        </label>
+                        <div class="location-search-wrap">
+                            <input
+                                type="search"
+                                id="shopLocationSearch"
+                                placeholder="e.g. Lipa City, Batangas City, Tanauan, Quezon City..."
+                                autocomplete="off"
+                                spellcheck="false"
+                                role="combobox"
+                                aria-autocomplete="list"
+                                aria-expanded="false"
+                                aria-controls="shopLocationResults"
+                                data-geocode-url="{{ url_for('settings.geocode_shop_location') }}"
+                            />
+                            <div
+                                class="location-results-dropdown"
+                                id="shopLocationResults"
+                                role="listbox"
+                                aria-label="Matching shop locations"
+                                hidden
+                            ></div>
+                        </div>
                     </div>
-                    <img
-                        id="qrUploadPreviewImg"
-                        src=""
-                        alt="Selected GCash QR preview"
-                        class="gcash-qr-thumb"
-                    />
-                </div>
 
-                <div class="form-actions">
-                    <button type="submit" class="btn-primary" id="uploadGcashQrBtn">
-                        {{ 'Replace GCash QR' if gcash_qr_url else 'Upload GCash QR' }}
-                    </button>
-                </div>
-            </form>
-        </div>
+                    <!-- Selected Match Preview Before Saving -->
+                    <div class="location-selected-preview" id="shopLocationSelectedPreview" hidden>
+                        <span id="shopLocationSelectedLabel">Selected location</span>
+                        <span id="shopLocationSelectedCoords">&mdash;</span>
+                    </div>
 
-    </div>
-</section>
+                    <p class="modal-text-sm id-preview-error" id="shopLocationError" role="alert" hidden></p>
 
-<!-- Bottom Panel: Active Team Directory -->
-<section class="panel">
-    <header class="panel-head">
-        <h2 class="panel-title">Active Team Members <span class="count-chip">{{ active_users|length }}</span></h2>
-    </header>
-
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Full Name</th>
-                    <th>Username</th>
-                    <th>Email Address</th>
-                    <th>Role</th>
-                    <th>Last Sign In</th>
-                    <th class="th-actions">Valid ID</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for u in active_users %}
-                <tr>
-                    <td class="cell-strong">{{ u.first_name }} {{ u.last_name }}</td>
-                    <td class="cell-id">@{{ u.username }}</td>
-                    <td class="cell-muted">{{ u.email }}</td>
-                    <td><span class="status {{ 'status-completed' if u.role == 'Owner' else '' }}">{{ u.role }}</span></td>
-                    <td class="cell-nowrap">{{ u.last_login_at.strftime('%Y-%m-%d %I:%M %p') if u.last_login_at else 'Never' }}</td>
-                    <td class="cell-actions">
-                        {% if u.has_id_image %}
-                        <button
-                            type="button"
-                            class="btn-small"
-                            data-view-id-url="{{ url_for('settings.view_user_id', user_id=u.user_id) }}"
-                            data-user-name="{{ u.first_name }} {{ u.last_name }}"
-                            data-user-role="{{ u.role }}"
-                        >
-                            View ID
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary" id="saveShopLocationBtn" disabled>
+                            Save Location
                         </button>
-                        {% else %}
-                        <span class="cell-muted">&mdash;</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="6" class="table-empty">No active team members found.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </section>
+</div>
 
 {% endblock %}
 

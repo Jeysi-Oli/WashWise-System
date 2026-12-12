@@ -1,8 +1,9 @@
 /*
 SCRIPT: app/static/js/settings.js
-DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
-             including SMS preview, KYC modals, Shop GCash QR upload/preview,
-             Open-Meteo shop location autocomplete, and dynamic pricing rules.
+DESCRIPTION: Handle client-side behavior for the organized 3-tab Owner Settings
+             interface, including tab persistence/deep-links, SMS preview, KYC
+             modals, Shop GCash QR upload/preview, Open-Meteo shop location
+             autocomplete, and dynamic pricing rules.
 */
 
 (() => {
@@ -13,6 +14,42 @@ DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
     const LOCATION_DEBOUNCE_MS = 300;
     const MIN_PRICING_CHARGE = 0;
     const MAX_PRICING_CHARGE = 10000;
+    const SETTINGS_TAB_STORAGE_KEY = "washwise_settings_active_tab";
+
+    // Maps section anchor hashes to their parent Settings tab
+    const HASH_TO_TAB_MAP = {
+        team: "team",
+        teamaccesssection: "team",
+        activeteamsection: "team",
+        pricing: "pricing",
+        pricingrulessection: "pricing",
+        gcashqrsection: "pricing",
+        comms: "comms",
+        smstemplatesection: "comms",
+        shoplocationsection: "comms",
+    };
+
+    /**
+     * Safely reads the last opened Settings tab from sessionStorage.
+     */
+    function readSavedTab() {
+        try {
+            return window.sessionStorage.getItem(SETTINGS_TAB_STORAGE_KEY) || "";
+        } catch (_err) {
+            return "";
+        }
+    }
+
+    /**
+     * Safely persists the active Settings tab across form POST redirects.
+     */
+    function persistActiveTab(tabKey) {
+        try {
+            window.sessionStorage.setItem(SETTINGS_TAB_STORAGE_KEY, tabKey);
+        } catch (_err) {
+            // Ignore storage errors in restricted browsing modes
+        }
+    }
 
     /**
      * Formats raw byte size into a clean human-readable label (KB or MB).
@@ -56,6 +93,111 @@ DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
 
     document.addEventListener("DOMContentLoaded", () => {
         const $ = (id) => document.getElementById(id);
+
+        // =====================================================================
+        // 0. ORGANIZED 3-TAB NAVIGATION, DEEP-LINKING & REDIRECT PERSISTENCE
+        // =====================================================================
+        const tabsBar = $("settingsTabsBar");
+        const tabButtons = tabsBar
+            ? Array.from(tabsBar.querySelectorAll("[data-settings-tab]"))
+            : [];
+        const tabPanels = Array.from(document.querySelectorAll("[data-settings-panel]"));
+
+        if (tabButtons.length > 0 && tabPanels.length > 0) {
+            const validTabKeys = new Set(
+                tabButtons.map((btn) => (btn.dataset.settingsTab || "").trim())
+            );
+
+            const resolveTabFromHash = (rawHash) => {
+                const clean = String(rawHash || "")
+                    .replace(/^#/, "")
+                    .trim()
+                    .toLowerCase();
+                if (!clean) return "";
+                const mapped = HASH_TO_TAB_MAP[clean] || clean;
+                return validTabKeys.has(mapped) ? mapped : "";
+            };
+
+            const activateTab = (tabKey, { updateHash = false, focusBtn = false } = {}) => {
+                const targetKey = validTabKeys.has(tabKey) ? tabKey : "team";
+
+                tabButtons.forEach((btn) => {
+                    const isActive = btn.dataset.settingsTab === targetKey;
+                    btn.classList.toggle("is-active", isActive);
+                    btn.setAttribute("aria-selected", isActive ? "true" : "false");
+                    btn.setAttribute("tabindex", isActive ? "0" : "-1");
+                    if (isActive && focusBtn) btn.focus();
+                });
+
+                tabPanels.forEach((panel) => {
+                    panel.hidden = panel.dataset.settingsPanel !== targetKey;
+                });
+
+                persistActiveTab(targetKey);
+
+                if (updateHash && window.history && typeof window.history.replaceState === "function") {
+                    const nextHash = `#${targetKey}`;
+                    if (window.location.hash !== nextHash) {
+                        window.history.replaceState(null, "", nextHash);
+                    }
+                }
+            };
+
+            tabButtons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    activateTab(btn.dataset.settingsTab, { updateHash: true });
+                });
+            });
+
+            // Accessible Left/Right/Home/End keyboard navigation across Settings tabs
+            tabsBar.addEventListener("keydown", (e) => {
+                const currentIdx = tabButtons.indexOf(document.activeElement);
+                if (currentIdx === -1) return;
+
+                let nextIdx = -1;
+                if (e.key === "ArrowRight") {
+                    nextIdx = (currentIdx + 1) % tabButtons.length;
+                } else if (e.key === "ArrowLeft") {
+                    nextIdx = (currentIdx - 1 + tabButtons.length) % tabButtons.length;
+                } else if (e.key === "Home") {
+                    nextIdx = 0;
+                } else if (e.key === "End") {
+                    nextIdx = tabButtons.length - 1;
+                }
+
+                if (nextIdx !== -1) {
+                    e.preventDefault();
+                    activateTab(tabButtons[nextIdx].dataset.settingsTab, {
+                        updateHash: true,
+                        focusBtn: true,
+                    });
+                }
+            });
+
+            window.addEventListener("hashchange", () => {
+                const hashTab = resolveTabFromHash(window.location.hash);
+                if (hashTab) activateTab(hashTab);
+            });
+
+            // Priority: URL hash (#pricingRulesSection) > last opened tab > default 'team'
+            const initialHash = window.location.hash || "";
+            const hashTab = resolveTabFromHash(initialHash);
+            const savedTab = readSavedTab();
+            const initialTab =
+                hashTab || (validTabKeys.has(savedTab) ? savedTab : "team");
+
+            activateTab(initialTab);
+
+            // Smoothly scroll to a specific section when arriving via a section anchor link
+            if (initialHash.length > 1) {
+                const anchorTarget = $(initialHash.slice(1));
+                if (anchorTarget && typeof anchorTarget.scrollIntoView === "function") {
+                    window.requestAnimationFrame(() => {
+                        anchorTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+                    });
+                }
+            }
+        }
 
         // =====================================================================
         // 1. LIVE SMS GREETING PREVIEW & CHARACTER COUNTER

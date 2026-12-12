@@ -438,13 +438,10 @@ def _process_and_save_gcash_qr(file_storage) -> tuple[str | None, bool, str | No
 @role_required("Owner")
 def settings():
     """
-    Renders the Owner Settings page:
-    - User Sign-Up Access & Pending KYC Approvals
-    - TextBee Pickup Greeting & E-Receipt Preview
-    - Dynamic Pricing Rules (Minimum Charge & Eligible Service Types)
-    - Shop Location & Weather Configuration
-    - Shop GCash QR Code Management
-    - Active Team Directory
+    Renders the organized 3-tab Owner Settings page:
+    - Team & Access: User Sign-Up Access, Pending KYC Approvals & Active Directory
+    - Pricing & Payments: Dynamic Pricing Rules & Shop GCash QR Code
+    - SMS & Location: TextBee Pickup Greeting & Open-Meteo Shop Weather
     """
     with get_db_cursor() as cursor:
         cursor.execute(
@@ -525,9 +522,9 @@ def settings():
 @role_required("Owner")
 def update_pricing_rules():
     """
-    Validates and saves the shop's live minimum-charge pricing rules into
-    system_settings. Changes apply immediately to newly created orders while
-    leaving historical orders and receipts untouched.
+    Validates and saves the shop's live default minimum-charge pricing rules
+    into system_settings. Changes apply immediately to newly created orders
+    while leaving historical orders, receipts, and per-service overrides intact.
     """
     redirect_url = f"{url_for('settings.settings')}#pricingRulesSection"
     is_reset = request.form.get("reset_default") == "1"
@@ -750,12 +747,13 @@ def upload_gcash_qr():
     Validates, sanitizes (OpenCV re-encode + EXIF strip), and stores the shop's
     official GCash QR code, replacing any previous QR file on disk.
     """
+    redirect_url = f"{url_for('settings.settings')}#gcashQrSection"
     qr_file = request.files.get("gcash_qr_image")
     new_filename, qr_detected, error_msg = _process_and_save_gcash_qr(qr_file)
 
     if error_msg or not new_filename:
         flash(error_msg or "Unable to process the GCash QR image.", "error")
-        return redirect(url_for("settings.settings"))
+        return redirect(redirect_url)
 
     old_filename = ""
     with get_db_cursor(commit=True) as cursor:
@@ -792,7 +790,7 @@ def upload_gcash_qr():
             "Shop GCash QR code saved! Please test-scan it once with your GCash app to confirm readability.",
             "success",
         )
-    return redirect(url_for("settings.settings"))
+    return redirect(redirect_url)
 
 
 @bp.route("/settings/gcash-qr/remove", methods=["POST"])
@@ -800,6 +798,7 @@ def upload_gcash_qr():
 @role_required("Owner")
 def remove_gcash_qr():
     """Clears the active Shop GCash QR setting and removes the stored QR image from disk."""
+    redirect_url = f"{url_for('settings.settings')}#gcashQrSection"
     old_filename = ""
     with get_db_cursor(commit=True) as cursor:
         cursor.execute(
@@ -812,7 +811,7 @@ def remove_gcash_qr():
 
         if not old_filename:
             flash("No Shop GCash QR code is currently configured.", "info")
-            return redirect(url_for("settings.settings"))
+            return redirect(redirect_url)
 
         _upsert_setting(cursor, GCASH_QR_SETTING_KEY, "")
 
@@ -825,7 +824,7 @@ def remove_gcash_qr():
         details=f"Removed Shop GCash QR file '{old_filename}'.",
     )
     flash("Shop GCash QR code removed.", "success")
-    return redirect(url_for("settings.settings"))
+    return redirect(redirect_url)
 
 
 @bp.route("/settings/user-id/<int:user_id>")
@@ -870,17 +869,18 @@ def view_user_id(user_id):
 @role_required("Owner")
 def update_sms_template():
     """Validates and saves the shop's custom SMS pickup greeting."""
+    redirect_url = f"{url_for('settings.settings')}#smsTemplateSection"
     new_template = request.form.get("sms_template", "").strip()
     if not new_template:
         flash("Please enter a text message before saving.", "error")
-        return redirect(url_for("settings.settings"))
+        return redirect(redirect_url)
 
     if len(new_template) > MAX_SMS_TEMPLATE_LENGTH:
         flash(
             f"SMS greeting must not exceed {MAX_SMS_TEMPLATE_LENGTH} characters.",
             "error",
         )
-        return redirect(url_for("settings.settings"))
+        return redirect(redirect_url)
 
     with get_db_cursor(commit=True) as cursor:
         _upsert_setting(cursor, "sms_template", new_template)
@@ -892,7 +892,7 @@ def update_sms_template():
         details=f"Updated pickup SMS greeting ({len(new_template)} chars).",
     )
     flash("Text message notification saved.", "success")
-    return redirect(url_for("settings.settings"))
+    return redirect(redirect_url)
 
 
 @bp.route("/approve_user/<int:user_id>", methods=["POST"])
@@ -900,6 +900,7 @@ def update_sms_template():
 @role_required("Owner")
 def approve_user(user_id):
     """Approves a pending team member account so they can sign in."""
+    redirect_url = f"{url_for('settings.settings')}#teamAccessSection"
     with get_db_cursor(commit=True) as cursor:
         cursor.execute(
             "SELECT user_id, username, role FROM users WHERE user_id = %s AND is_active = FALSE LIMIT 1",
@@ -908,7 +909,7 @@ def approve_user(user_id):
         pending_user = cursor.fetchone()
         if not pending_user:
             flash("Account request not found or already processed.", "error")
-            return redirect(url_for("settings.settings"))
+            return redirect(redirect_url)
 
         cursor.execute(
             "UPDATE users SET is_active = TRUE WHERE user_id = %s AND is_active = FALSE",
@@ -923,7 +924,7 @@ def approve_user(user_id):
         entity_id=user_id,
     )
     flash("Team member approved! They can now sign in.", "success")
-    return redirect(url_for("settings.settings"))
+    return redirect(redirect_url)
 
 
 @bp.route("/reject_user/<int:user_id>", methods=["POST"])
@@ -931,6 +932,7 @@ def approve_user(user_id):
 @role_required("Owner")
 def reject_user(user_id):
     """Declines a pending account request and deletes its stored Valid ID image from disk."""
+    redirect_url = f"{url_for('settings.settings')}#teamAccessSection"
     with get_db_cursor(commit=True) as cursor:
         cursor.execute(
             """
@@ -944,7 +946,7 @@ def reject_user(user_id):
         pending_user = cursor.fetchone()
         if not pending_user:
             flash("Account request not found or already processed.", "error")
-            return redirect(url_for("settings.settings"))
+            return redirect(redirect_url)
 
         cursor.execute(
             "DELETE FROM users WHERE user_id = %s AND is_active = FALSE",
@@ -973,7 +975,7 @@ def reject_user(user_id):
         entity_id=user_id,
     )
     flash("Account request declined and associated ID photo removed.", "success")
-    return redirect(url_for("settings.settings"))
+    return redirect(redirect_url)
 
 
 @bp.route("/toggle_registration", methods=["POST"])
@@ -981,6 +983,7 @@ def reject_user(user_id):
 @role_required("Owner")
 def toggle_registration():
     """Toggles the global user registration gate between open and closed."""
+    redirect_url = f"{url_for('settings.settings')}#teamAccessSection"
     with get_db_cursor(commit=True) as cursor:
         cursor.execute(
             "SELECT setting_value FROM system_settings WHERE setting_key = 'registration_open'"
@@ -1000,4 +1003,4 @@ def toggle_registration():
         f"Staff Sign Up is now {'OPEN' if new_status == 'true' else 'CLOSED'}.",
         "success",
     )
-    return redirect(url_for("settings.settings"))
+    return redirect(redirect_url)

@@ -1,6 +1,7 @@
 """
 MODULE: app/routes/services.py
-DESCRIPTION: Manage laundry services, sanitized images, and pricing configuration.
+DESCRIPTION: Manage laundry services, sanitized images, live shop pricing
+             visibility, and per-service minimum charge overrides.
 """
 
 import json
@@ -24,6 +25,16 @@ from flask import (
 from werkzeug.utils import secure_filename
 
 from app.db import get_db_cursor
+from app.pricing import (
+    MAX_ALLOWED_CHARGE,
+    MIN_ALLOWED_CHARGE,
+    SERVICE_TYPE_LABELS,
+    get_pricing_settings,
+    get_service_pricing_overrides,
+    resolve_service_pricing,
+    save_service_pricing_override,
+    validate_service_pricing_override,
+)
 from app.utils import login_required, role_required
 
 logger = logging.getLogger(__name__)
@@ -50,6 +61,20 @@ def _get_service_upload_dir() -> str:
     return os.path.realpath(
         os.path.join(current_app.root_path, "static", "images", "services")
     )
+
+
+def _format_pricing_rule_summary(override_config: dict | None) -> str:
+    """Formats a per-service minimum-charge override for readable audit logs."""
+    cfg = override_config or {}
+    mode = str(cfg.get("mode") or "default").strip().lower()
+    if mode == "none":
+        return "No Minimum Charge"
+    if mode == "custom":
+        display_val = cfg.get("minimum_charge_display")
+        if not display_val and cfg.get("minimum_charge") is not None:
+            display_val = f"{float(cfg['minimum_charge']):,.2f}"
+        return f"Custom Min PHP {display_val or '0.00'}"
+    return "Shop Default"
 
 
 def _log_audit(
@@ -200,7 +225,10 @@ def _remove_service_image(stored_filename: str | None) -> None:
 @bp.route("/services")
 @login_required
 def services():
-    """Renders the active laundry service catalog (full CRUD for Owner, read-only for Staff)."""
+    """
+    Renders the active laundry service catalog (full CRUD for Owner, read-only
+    for Staff), enriched with each service's effective minimum-charge rule.
+    """
     with get_db_cursor() as cursor:
         cursor.execute(
             """
@@ -213,20 +241,51 @@ def services():
             """
         )
         laundry_services = cursor.fetchall()
+        pricing_rules = get_pricing_settings(cursor)
+        service_overrides = get_service_pricing_overrides(cursor)
 
-    return render_template("dashboard/services.html", services_data=laundry_services)
+    # Resolve each service's live minimum-charge policy for flip cards and Edit modals
+    for svc in laundry_services:
+        effective = resolve_service_pricing(
+            service_id=svc["service_id"],
+            service_type=svc.get("service_type") or "per_kg",
+            pricing_config=pricing_rules,
+            service_overrides=service_overrides,
+        )
+        svc["pricing_mode"] = effective["mode"]
+        svc["pricing_min_enabled"] = effective["is_enabled"]
+        svc["pricing_min_str"] = effective["minimum_item_charge_str"]
+        svc["pricing_min_display"] = effective["minimum_item_charge_display"]
+        svc["pricing_source"] = effective["source"]
+        svc["custom_min_input_val"] = (
+            effective["minimum_item_charge_str"] if effective["mode"] == "custom" else ""
+        )
+
+    return render_template(
+        "dashboard/services.html",
+        services_data=laundry_services,
+        pricing_rules=pricing_rules,
+        pricing_service_type_labels=SERVICE_TYPE_LABELS,
+        min_allowed_charge=float(MIN_ALLOWED_CHARGE),
+        max_allowed_charge=float(MAX_ALLOWED_CHARGE),
+    )
 
 
 @bp.route("/services/add", methods=["POST"])
 @login_required
 @role_required("Owner")
 def add_service():
-    """Creates a new active laundry service with validated pricing and optional sanitized photo."""
+    """
+    Creates a new active laundry service with validated pricing, optional
+    per-service minimum charge override, and optional sanitized photo.
+    """
     service_name = request.form.get("service_name", "").strip()
     service_type = request.form.get("service_type", "").strip()
     unit_label = request.form.get("unit_label", "").strip()
     description = request.form.get("description", "").strip() or None
     price = _parse_valid_price(request.form.get("price", ""))
+    raw_min_mode = request.form.get("min_charge_mode", "default")
+    raw_custom_min = request.form.get("custom_min_charge", "")
 
     if not service_name or len(service_name) > MAX_NAME_LENGTH:
         flash(f"Service name is required (max {MAX_NAME_LENGTH} characters).", "error")
@@ -246,6 +305,13 @@ def add_service():
 
     if description and len(description) > MAX_DESC_LENGTH:
         flash(f"Description must not exceed {MAX_DESC_LENGTH} characters.", "error")
+        return redirect(url_for("services.services"))
+
+    override_config, override_err = validate_service_pricing_override(
+        raw_min_mode, raw_custom_min
+    )
+    if override_err or override_config is None:
+        flash(override_err or "Invalid minimum charge rule selected.", "error")
         return redirect(url_for("services.services"))
 
     image_file = request.files.get("service_image")
@@ -278,15 +344,23 @@ def add_service():
                 (service_name, service_type, price, unit_label, description, image_path),
             )
             new_service_id = cursor.lastrowid
+
+            # Persist per-service pricing rule atomically when customized
+            if override_config["mode"] != "default":
+                save_service_pricing_override(cursor, new_service_id, override_config)
     except Exception as exc:
         _remove_service_image(image_path)
         logger.error("[SERVICES] Failed adding service '%s': %s", service_name, exc)
         flash("Unable to save the new service right now.", "error")
         return redirect(url_for("services.services"))
 
+    rule_summary = _format_pricing_rule_summary(override_config)
     _log_audit(
         action="Service Added",
-        details=f"Created '{service_name}' at PHP {price:.2f} / {unit_label} ({service_type}).",
+        details=(
+            f"Created '{service_name}' at PHP {price:.2f} / {unit_label} "
+            f"({service_type}) | Min Rule: {rule_summary}."
+        ),
         entity_id=new_service_id,
     )
     flash(f"Service '{service_name}' added successfully.", "success")
@@ -297,10 +371,15 @@ def add_service():
 @login_required
 @role_required("Owner")
 def edit_service(service_id):
-    """Updates an existing active service's pricing, unit, description, and optional photo."""
+    """
+    Updates an existing active service's pricing, unit, description,
+    per-service minimum charge override, and optional photo.
+    """
     unit_label = request.form.get("unit_label", "").strip()
     description = request.form.get("description", "").strip() or None
     price = _parse_valid_price(request.form.get("price", ""))
+    raw_min_mode = request.form.get("min_charge_mode", "default")
+    raw_custom_min = request.form.get("custom_min_charge", "")
 
     if not unit_label or len(unit_label) > MAX_UNIT_LENGTH:
         flash(f"Unit label is required (max {MAX_UNIT_LENGTH} characters).", "error")
@@ -314,6 +393,13 @@ def edit_service(service_id):
         flash(f"Description must not exceed {MAX_DESC_LENGTH} characters.", "error")
         return redirect(url_for("services.services"))
 
+    override_config, override_err = validate_service_pricing_override(
+        raw_min_mode, raw_custom_min
+    )
+    if override_err or override_config is None:
+        flash(override_err or "Invalid minimum charge rule selected.", "error")
+        return redirect(url_for("services.services"))
+
     image_file = request.files.get("service_image")
     new_image_path, img_error = _save_sanitized_service_image(image_file)
     if img_error:
@@ -322,6 +408,7 @@ def edit_service(service_id):
 
     old_image = None
     existing_service = None
+    old_rule_summary = "Shop Default"
 
     try:
         with get_db_cursor(commit=True) as cursor:
@@ -340,6 +427,9 @@ def edit_service(service_id):
                 flash("Service not found or already deleted.", "error")
                 return redirect(url_for("services.services"))
 
+            old_overrides = get_service_pricing_overrides(cursor)
+            old_rule_summary = _format_pricing_rule_summary(old_overrides.get(service_id))
+
             old_image = existing_service.get("image_path")
             final_image_path = new_image_path if new_image_path else old_image
 
@@ -351,6 +441,9 @@ def edit_service(service_id):
                 """,
                 (price, unit_label, description, final_image_path, service_id),
             )
+
+            # Save or clear per-service override atomically in the same transaction
+            save_service_pricing_override(cursor, service_id, override_config)
     except Exception as exc:
         _remove_service_image(new_image_path)
         logger.error("[SERVICES] Failed updating service_id=%s: %s", service_id, exc)
@@ -362,11 +455,13 @@ def edit_service(service_id):
         _remove_service_image(old_image)
 
     old_price = float(existing_service.get("price") or 0)
+    new_rule_summary = _format_pricing_rule_summary(override_config)
     _log_audit(
         action="Service Updated",
         details=(
             f"Updated '{existing_service['service_name']}': "
-            f"PHP {old_price:.2f} -> PHP {price:.2f} / {unit_label}."
+            f"PHP {old_price:.2f} -> PHP {price:.2f} / {unit_label} | "
+            f"Min Rule: {old_rule_summary} -> {new_rule_summary}."
         ),
         entity_id=service_id,
     )

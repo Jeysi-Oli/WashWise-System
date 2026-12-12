@@ -1,8 +1,8 @@
 """
 MODULE: app/routes/orders.py
-DESCRIPTION: Manage laundry order creation with live dynamic pricing rules,
-             status transitions, on-the-spot Owner Override cancellation RBAC,
-             audit logging, and SMS E-Receipts.
+DESCRIPTION: Manage laundry order creation with live shop-wide & per-service
+             dynamic pricing rules, status transitions, on-the-spot Owner
+             Override cancellation RBAC, audit logging, and SMS E-Receipts.
 """
 
 import json
@@ -31,6 +31,8 @@ from app.db import get_db_cursor
 from app.pricing import (
     calculate_line_subtotal,
     get_pricing_settings,
+    get_service_pricing_overrides,
+    resolve_service_pricing,
 )
 from app.utils import login_required
 
@@ -389,13 +391,13 @@ def _log_audit(
 @login_required
 def orders():
     """
-    GET:  Lists active customers, active services, live dynamic pricing rules,
-          and recent orders enriched with batch-fetched itemized line details
-          and payment status flags.
+    GET:  Lists active customers, active services enriched with resolved
+          per-service minimum-charge rules, live shop pricing rules, and recent
+          orders with batch-fetched itemized line details and payment flags.
     POST: Validates customer, service cart items, and type-aware quantities,
-          persists master order + order_items rows using live dynamic pricing
-          and exact Decimal math, records an audit entry, and optionally
-          redirects to Payments.
+          persists master order + order_items rows using live shop-wide &
+          per-service pricing overrides with exact Decimal math, records an
+          audit entry, and optionally redirects to Payments.
     """
     if request.method == "POST":
         try:
@@ -483,8 +485,9 @@ def orders():
                             return redirect(url_for("orders.orders"))
                         merged_quantities[sid] = combined_qty
 
-                    # 4. Build exact Decimal line-item snapshots using live dynamic pricing rules
+                    # 4. Build exact Decimal line-item snapshots using live shop & per-service rules
                     pricing_rules = get_pricing_settings(cursor)
+                    service_overrides = get_service_pricing_overrides(cursor)
                     prepared_items = []
                     grand_total = Decimal("0.00")
                     total_qty_sum = Decimal("0.00")
@@ -496,8 +499,14 @@ def orders():
                         rate_dec = Decimal(str(svc["price"])).quantize(
                             CENT, rounding=ROUND_HALF_UP
                         )
+                        # Checks per-service override first ('custom' / 'none'), else shop default
                         line_subtotal = calculate_line_subtotal(
-                            qty_dec, rate_dec, svc_type, pricing_rules
+                            qty_dec,
+                            rate_dec,
+                            svc_type,
+                            pricing_rules,
+                            service_id=sid,
+                            service_overrides=service_overrides,
                         )
 
                         # Keep order_items.unit_type strictly aligned with the MySQL ENUM
@@ -688,8 +697,22 @@ def orders():
                 order["unit_label"] = "kg"
                 order["qty_summary"] = f"{_format_qty(order.get('weight_kg'))} kg"
 
-        # Load live shop pricing rules to embed into the Orders POS form
+        # Load live shop-wide & per-service pricing rules so POS matches backend 100%
         pricing_rules = get_pricing_settings(cursor)
+        service_overrides = get_service_pricing_overrides(cursor)
+
+    # Enrich each service with its resolved minimum-charge rule for orders.html data-* attributes
+    for svc in services_list:
+        effective = resolve_service_pricing(
+            service_id=svc["service_id"],
+            service_type=svc.get("service_type") or "per_kg",
+            pricing_config=pricing_rules,
+            service_overrides=service_overrides,
+        )
+        svc["min_charge_enabled"] = effective["is_enabled"]
+        svc["min_charge_str"] = effective["minimum_item_charge_str"]
+        svc["min_charge_display"] = effective["minimum_item_charge_display"]
+        svc["min_charge_mode"] = effective["mode"]
 
     return render_template(
         "dashboard/orders.html",

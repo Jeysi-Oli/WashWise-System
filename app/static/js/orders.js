@@ -1,9 +1,9 @@
 /*
 SCRIPT: app/static/js/orders.js
 DESCRIPTION: Handle client-side behavior for the orders interface, including
-             live dynamic pricing rules, searchable dropdowns, locked-customer
-             multi-service cart, custom frosted status dropdown, and
-             AJAX-powered Owner Override RBAC.
+             live shop-wide & per-service dynamic pricing rules, searchable
+             dropdowns, locked-customer multi-service cart, custom frosted
+             status dropdown, and AJAX-powered Owner Override RBAC.
 */
 
 (() => {
@@ -99,8 +99,8 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
     }
 
     /**
-     * Reads live dynamic pricing rules injected onto #newOrderForm by Flask,
-     * falling back safely to the standard ₱180.00 rule if attributes are absent.
+     * Reads live shop-wide dynamic pricing rules injected onto #newOrderForm by
+     * Flask, falling back safely to the standard ₱180.00 rule if absent.
      */
     function readDynamicPricingConfig(formEl) {
         const hasAttr = Boolean(
@@ -131,6 +131,45 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
             eligibleTypes.size > 0;
 
         return { amount, enabled, eligibleTypes };
+    }
+
+    /**
+     * Resolves a single service's effective minimum-charge rule from its
+     * dropdown item data-* attributes, falling back to shopPricingConfig.
+     */
+    function resolveItemMinRule(selectedItem, shopPricingConfig) {
+        const hasPerServiceAttr = Boolean(
+            selectedItem &&
+            selectedItem.dataset &&
+            selectedItem.dataset.minEnabled !== undefined
+        );
+
+        if (hasPerServiceAttr) {
+            const parsedMin = parseFloat(selectedItem.dataset.minCharge);
+            const minCharge =
+                Number.isFinite(parsedMin) && parsedMin > 0
+                    ? roundCentavos(parsedMin)
+                    : 0;
+            const minEnabled =
+                selectedItem.dataset.minEnabled === "1" && minCharge > 0;
+            const minMode = (selectedItem.dataset.minMode || "default").toLowerCase();
+
+            return { minEnabled, minCharge, minMode };
+        }
+
+        // Safe fallback to shop-wide Settings rule if per-service attributes are absent
+        const svcType = (
+            (selectedItem && selectedItem.dataset && selectedItem.dataset.type) ||
+            "per_kg"
+        ).toLowerCase();
+        const fallbackEnabled =
+            shopPricingConfig.enabled && shopPricingConfig.eligibleTypes.has(svcType);
+
+        return {
+            minEnabled: fallbackEnabled,
+            minCharge: fallbackEnabled ? shopPricingConfig.amount : 0,
+            minMode: "default",
+        };
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -329,23 +368,34 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
             return WHOLE_UNIT_TYPES.has((serviceType || "per_kg").toLowerCase());
         }
 
-        function isMinChargeEligible(item) {
-            return (
+        /**
+         * Returns the active minimum charge floor for a specific cart/draft item
+         * (0 if the service is exempt or shop minimum charge is disabled).
+         */
+        function getItemMinCharge(item) {
+            if (!item) return 0;
+            if (typeof item.minEnabled === "boolean") {
+                return item.minEnabled && item.minCharge > 0 ? item.minCharge : 0;
+            }
+
+            // Fallback to shop-wide Settings rule
+            const eligible =
                 pricingConfig.enabled &&
-                pricingConfig.eligibleTypes.has((item.type || "").toLowerCase())
-            );
+                pricingConfig.eligibleTypes.has((item.type || "").toLowerCase());
+            return eligible ? pricingConfig.amount : 0;
         }
 
         function itemSubtotal(item) {
             const rawSubtotal = roundCentavos(item.price * item.quantity);
-            return isMinChargeEligible(item)
-                ? Math.max(pricingConfig.amount, rawSubtotal)
-                : rawSubtotal;
+            const minCharge = getItemMinCharge(item);
+            return minCharge > 0 ? Math.max(minCharge, rawSubtotal) : rawSubtotal;
         }
 
         function itemHasMinimumCharge(item) {
+            const minCharge = getItemMinCharge(item);
+            if (minCharge <= 0) return false;
             const rawSubtotal = roundCentavos(item.price * item.quantity);
-            return isMinChargeEligible(item) && rawSubtotal < pricingConfig.amount;
+            return rawSubtotal < minCharge;
         }
 
         /**
@@ -446,10 +496,17 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
 
             if (totalInput) totalInput.value = formatPesoAmount(grandTotal);
             if (summaryMinChargeNote) {
-                const minApplied = effectiveItems.some(itemHasMinimumCharge);
+                const triggeredItems = effectiveItems.filter(itemHasMinimumCharge);
+                const minApplied = triggeredItems.length > 0;
                 summaryMinChargeNote.hidden = !minApplied;
                 if (minApplied) {
-                    summaryMinChargeNote.textContent = `(Min. charge ₱${formatPesoAmount(pricingConfig.amount)} applied)`;
+                    const uniqueMins = Array.from(
+                        new Set(triggeredItems.map((it) => getItemMinCharge(it)))
+                    );
+                    summaryMinChargeNote.textContent =
+                        uniqueMins.length === 1
+                            ? `(Min. charge ₱${formatPesoAmount(uniqueMins[0])} applied)`
+                            : "(Per-service min. charges applied)";
                 }
             }
 
@@ -527,9 +584,10 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
                     meta.appendChild(titleEl);
                     meta.appendChild(subEl);
                     if (itemHasMinimumCharge(item)) {
+                        const itemMin = getItemMinCharge(item);
                         const minimumNote = document.createElement("span");
                         minimumNote.className = "min-charge-note";
-                        minimumNote.textContent = `(Min. charge ₱${formatPesoAmount(pricingConfig.amount)} applied)`;
+                        minimumNote.textContent = `(Min. charge ₱${formatPesoAmount(itemMin)} applied)`;
                         meta.appendChild(minimumNote);
                     }
 
@@ -583,6 +641,7 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
                 onSelect: (selectedItem) => {
                     const svcType = (selectedItem.dataset.type || "per_kg").toLowerCase();
                     const wholeOnly = isWholeUnitType(svcType);
+                    const minRule = resolveItemMinRule(selectedItem, pricingConfig);
 
                     draftService = {
                         service_id: parseInt(selectedItem.dataset.id, 10),
@@ -590,6 +649,9 @@ DESCRIPTION: Handle client-side behavior for the orders interface, including
                         price: roundCentavos(parseFloat(selectedItem.dataset.price) || 0),
                         unit: selectedItem.dataset.unit || (wholeOnly ? "piece" : "kg"),
                         type: svcType,
+                        minEnabled: minRule.minEnabled,
+                        minCharge: minRule.minCharge,
+                        minMode: minRule.minMode,
                     };
 
                     if (weightUnitAffix) weightUnitAffix.textContent = draftService.unit;
