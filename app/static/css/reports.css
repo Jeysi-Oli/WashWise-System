@@ -1,7 +1,14 @@
 /*
 STYLESHEET: app/static/css/reports.css
-DESCRIPTION: Style the reports WashWise interface.
+DESCRIPTION: Style the role-scoped WashWise Reports interface on screen and
+             format clean, landscape executive reports for Print / Save PDF.
 */
+
+/* Print-only official letterhead & signatory footer remain hidden on screen */
+.print-only-header,
+.print-only-footer {
+    display: none;
+}
 
 body.dashboard-layout .reports-filter-panel {
     gap: 0;
@@ -10,7 +17,31 @@ body.dashboard-layout .reports-filter-panel {
 
 body.dashboard-layout .reports-filter-panel .panel-head {
     align-items: center;
+    gap: 14px 18px;
     margin-bottom: 20px;
+}
+
+body.dashboard-layout .reports-head-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+body.dashboard-layout .reports-scope-note {
+    margin: 0;
+    color: var(--ww-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+body.dashboard-layout .reports-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex-shrink: 0;
 }
 
 body.dashboard-layout .reports-filter-panel .panel-title {
@@ -18,7 +49,9 @@ body.dashboard-layout .reports-filter-panel .panel-title {
     row-gap: 7px;
 }
 
+body.dashboard-layout .reports-filter-panel #printReportBtn,
 body.dashboard-layout .reports-filter-panel #exportCsvBtn,
+body.dashboard-layout .reports-filter-panel #exportExcelBtn,
 body.dashboard-layout .reports-filter-panel .report-tab-btn,
 body.dashboard-layout .reports-filter-panel .reports-form-actions button,
 body.dashboard-layout .reports-filter-panel .reports-form-actions a {
@@ -39,9 +72,59 @@ body.dashboard-layout .reports-filter-panel .reports-form-actions a {
     box-sizing: border-box;
 }
 
-body.dashboard-layout .reports-filter-panel #exportCsvBtn {
-    min-width: 126px;
+body.dashboard-layout .reports-filter-panel #printReportBtn,
+body.dashboard-layout .reports-filter-panel #exportExcelBtn {
+    min-width: 136px;
     gap: 8px;
+}
+
+body.dashboard-layout .reports-filter-panel #exportCsvBtn {
+    min-width: 88px;
+    padding: 0 15px !important;
+    gap: 6px;
+}
+
+body.dashboard-layout .reports-filter-panel #printReportBtn,
+body.dashboard-layout .reports-filter-panel #exportCsvBtn {
+    border: 1px solid rgba(42, 157, 143, 0.3);
+    background: rgba(255, 255, 255, 0.84);
+    color: var(--ww-primary-dark);
+    box-shadow: 0 3px 10px rgba(16, 68, 62, 0.06);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+body.dashboard-layout .reports-filter-panel #printReportBtn:hover:not(:disabled),
+body.dashboard-layout .reports-filter-panel #exportCsvBtn:hover:not(.is-busy) {
+    border-color: var(--ww-primary);
+    background: rgba(42, 157, 143, 0.1);
+    color: var(--ww-primary-dark);
+    transform: translateY(-1px);
+}
+
+body.dashboard-layout .reports-filter-panel #exportExcelBtn {
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    border: 1px solid var(--ww-primary-dark);
+    color: #fff;
+    box-shadow: 0 7px 16px rgba(27, 107, 97, 0.2);
+    transition: filter 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
+}
+
+body.dashboard-layout .reports-filter-panel #exportExcelBtn:hover:not(.is-busy) {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+}
+
+body.dashboard-layout .reports-header-actions .is-busy {
+    opacity: 0.7;
+    pointer-events: none;
+    cursor: wait;
+    transform: none !important;
+}
+
+body.dashboard-layout .reports-filter-panel #exportCsvBtn:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
 }
 
 body.dashboard-layout .reports-tabs {
@@ -248,6 +331,35 @@ body.dashboard-layout .reports-table-panel .data-table tbody td {
     padding: 13px 16px;
 }
 
+/* Sales Grand Total Footer Row (Screen & Print Remittance Summary) */
+body.dashboard-layout .reports-table-panel .data-table tfoot .report-grand-total-row td {
+    padding: 14px 16px;
+    border-top: 2px solid rgba(42, 157, 143, 0.32);
+    background: rgba(236, 248, 245, 0.88);
+    color: var(--ww-ink);
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+body.dashboard-layout .report-total-label {
+    font-weight: 800;
+    color: var(--ww-primary-dark);
+}
+
+body.dashboard-layout .report-total-amount {
+    font-size: 14.5px !important;
+    font-weight: 800 !important;
+    color: var(--ww-primary-dark) !important;
+    white-space: nowrap;
+}
+
+body.dashboard-layout .report-total-breakdown {
+    font-size: 12px !important;
+    font-weight: 700;
+    color: var(--ww-muted);
+    white-space: nowrap;
+}
+
 @media (max-width: 900px) {
     body.dashboard-layout .reports-form-actions {
         align-items: flex-start;
@@ -272,6 +384,21 @@ body.dashboard-layout .reports-table-panel .data-table tbody td {
 
     body.dashboard-layout .reports-filter-panel .panel-head {
         align-items: flex-start;
+    }
+
+    body.dashboard-layout .reports-header-actions {
+        width: 100%;
+    }
+
+    body.dashboard-layout .reports-header-actions #printReportBtn,
+    body.dashboard-layout .reports-header-actions #exportExcelBtn {
+        flex: 1 1 140px;
+        min-width: 0 !important;
+    }
+
+    body.dashboard-layout .reports-header-actions #exportCsvBtn {
+        flex: 0 1 auto;
+        min-width: 92px !important;
     }
 
     body.dashboard-layout .reports-tabs {
@@ -325,5 +452,362 @@ body.dashboard-layout .reports-table-panel .data-table tbody td {
         scroll-behavior: auto;
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
+    }
+}
+
+/* ==========================================================================
+   EXECUTIVE PRINT / SAVE PDF STYLESHEET (@media print)
+   ========================================================================== */
+@page {
+    size: landscape;
+    margin: 12mm 13mm;
+}
+
+@media print {
+    /* Preserve clean subtle tints on KPI borders, header band, and status badges */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    html,
+    body.dashboard-layout {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        font-size: 11px !important;
+        overflow: visible !important;
+    }
+
+    /* Hide all interactive navigation chrome, filters, search bars, and pagination */
+    .sidebar,
+    .sidebar-backdrop,
+    .topbar,
+    .app-footer,
+    .skip-link,
+    .global-search-dropdown,
+    .confirm-overlay,
+    .flash-stack,
+    .flash-container,
+    .toast-container,
+    .reports-filter-panel,
+    .reports-table-panel .table-search,
+    .table-pagination,
+    .pagination-bar,
+    .pagination-controls,
+    .pagination,
+    [data-pagination-controls] {
+        display: none !important;
+    }
+
+    /* Reset workspace shell to full printable paper width */
+    body.dashboard-layout .main-content,
+    body.dashboard-layout .page {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    /* 1. Official Business Letterhead */
+    .print-only-header {
+        display: block !important;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #1b6b61;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .print-brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 10px;
+    }
+
+    .print-brand-identity {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+    }
+
+    .print-brand-logo {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+
+    .print-shop-name {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: #0f3d38;
+        line-height: 1.15;
+    }
+
+    .print-system-sub {
+        margin: 2px 0 0;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #4b5563;
+    }
+
+    .print-doc-badge {
+        text-align: right;
+    }
+
+    .print-doc-badge strong {
+        display: block;
+        font-size: 15px;
+        font-weight: 800;
+        color: #111827;
+        line-height: 1.2;
+    }
+
+    .print-doc-badge span {
+        display: block;
+        margin-top: 2px;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        color: #1b6b61;
+    }
+
+    .print-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px 16px;
+        margin: 0;
+        padding: 9px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #f8fafc;
+    }
+
+    .print-meta-grid > div {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+    }
+
+    .print-meta-grid dt {
+        font-size: 8.5px;
+        font-weight: 800;
+        letter-spacing: 0.45px;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .print-meta-grid dd {
+        margin: 0;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    /* 2. Compact 4-Column Summary KPI Strip */
+    body.dashboard-layout .reports-summary {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        margin: 0 0 14px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    body.dashboard-layout .reports-summary .dashboard-card {
+        min-height: 0 !important;
+        padding: 10px 12px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-left: 3.5px solid #1b6b61 !important;
+        border-radius: 8px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+    }
+
+    body.dashboard-layout .reports-summary .dashboard-card .kpi-icon {
+        display: none !important;
+    }
+
+    body.dashboard-layout .reports-summary .dashboard-card h3 {
+        margin: 0 0 3px !important;
+        font-size: 9.5px !important;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #475569 !important;
+    }
+
+    body.dashboard-layout .reports-summary .dashboard-card p {
+        margin: 0 0 2px !important;
+        font-size: 15px !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+    }
+
+    body.dashboard-layout .reports-summary .dashboard-card .card-trend {
+        font-size: 9px !important;
+        color: #64748b !important;
+    }
+
+    /* 3. Clean Unclipped Ledger Table */
+    body.dashboard-layout .reports-table-panel {
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .panel-header {
+        margin: 0 0 8px !important;
+        padding: 0 !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .panel-header h3 {
+        font-size: 13px !important;
+        color: #0f172a !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .count-chip {
+        border: 1px solid #cbd5e1 !important;
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-size: 10px !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .table-wrap {
+        overflow: visible !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: collapse !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table thead {
+        display: table-header-group;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table tfoot {
+        display: table-row-group;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* Guarantee paginated rows flagged by reports.js are printed in full */
+    body.is-printing-report #reportTable tbody tr.print-unpaginated-row {
+        display: table-row !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table thead th {
+        padding: 7px 8px !important;
+        border-bottom: 1.5px solid #1b6b61 !important;
+        background: #f0fdfa !important;
+        color: #0f3d38 !important;
+        font-size: 9.5px !important;
+        text-align: left;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table tbody td {
+        padding: 6px 8px !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        font-size: 10px !important;
+        color: #1e293b !important;
+        white-space: normal !important;
+        word-break: break-word;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table .cell-nowrap {
+        white-space: nowrap !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table .status,
+    body.dashboard-layout .reports-table-panel .data-table .pay-mini-badge {
+        padding: 2px 6px !important;
+        font-size: 8.5px !important;
+        box-shadow: none !important;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table tfoot .report-grand-total-row td {
+        padding: 8px !important;
+        border-top: 2px solid #1b6b61 !important;
+        background: #f0fdfa !important;
+        font-size: 10.5px !important;
+    }
+
+    /* 4. Official Signatory Footer */
+    .print-only-footer {
+        display: block !important;
+        margin-top: 22px;
+        padding-top: 12px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .print-signatory-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 48px;
+        margin-bottom: 14px;
+    }
+
+    .print-sig-block {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .print-sig-role {
+        font-size: 9.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.45px;
+        color: #475569;
+        margin-bottom: 28px;
+    }
+
+    .print-sig-line {
+        width: 100%;
+        border-bottom: 1px solid #334155;
+        margin-bottom: 5px;
+    }
+
+    .print-sig-name {
+        font-size: 11px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .print-sig-sub {
+        font-size: 9.5px;
+        color: #64748b;
+    }
+
+    .print-footnote {
+        margin: 0;
+        padding-top: 8px;
+        border-top: 1px dashed #cbd5e1;
+        font-size: 9px;
+        color: #64748b;
+        text-align: center;
     }
 }

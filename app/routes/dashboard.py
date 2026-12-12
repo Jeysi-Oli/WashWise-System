@@ -64,24 +64,18 @@ def _get_time_greeting() -> str:
         return "Good afternoon"
     return "Good evening"
 
-
-def _get_pht_today_utc_bounds() -> tuple[str, str]:
+def _get_pht_today_bounds() -> tuple[str, str]:
     """
-    Converts today's PHT midnight boundaries into naive UTC SQL timestamp strings
-    so datetime range filters keep MySQL/TiDB indexes active.
+    Returns today's inclusive-start and exclusive-end PHT (+08:00) midnight
+    boundaries matching app/db.py's session timezone lock so index-friendly
+    SQL range queries align 100% across Local MySQL, TiDB Cloud, and Reports.
     """
     today_pht = datetime.now(PHT).date()
-    start_utc = (
-        datetime(today_pht.year, today_pht.month, today_pht.day, tzinfo=PHT)
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
-    end_utc = start_utc + timedelta(days=1)
+    tomorrow_pht = today_pht + timedelta(days=1)
     return (
-        start_utc.strftime("%Y-%m-%d %H:%M:%S"),
-        end_utc.strftime("%Y-%m-%d %H:%M:%S"),
+        today_pht.strftime("%Y-%m-%d 00:00:00"),
+        tomorrow_pht.strftime("%Y-%m-%d 00:00:00"),
     )
-
 
 def _upsert_setting(cursor, setting_key: str, setting_value: str) -> None:
     """Inserts or updates a key-value record inside system_settings safely."""
@@ -468,7 +462,7 @@ def _fetch_dashboard_snapshot(user_id: int, role: str) -> dict:
     live /api/dashboard/live polling endpoint. Uses PHT daily bounds and
     excludes cancelled/voided orders from KPI totals.
     """
-    today_start_utc, tomorrow_start_utc = _get_pht_today_utc_bounds()
+    today_start_pht, tomorrow_start_pht = _get_pht_today_bounds()
 
     # Initialize all local variables upfront to prevent UnboundLocalError
     today_sales = 0.0
@@ -491,7 +485,7 @@ def _fetch_dashboard_snapshot(user_id: int, role: str) -> dict:
                   AND p.payment_status = 'paid'
                   AND o.status NOT IN ('cancelled', 'voided')
                 """,
-                (today_start_utc, tomorrow_start_utc),
+                (today_start_pht, tomorrow_start_pht),
             )
             today_sales = float(cursor.fetchone()["total"])
 
@@ -510,7 +504,7 @@ def _fetch_dashboard_snapshot(user_id: int, role: str) -> dict:
                   AND COALESCE(claimed_at, updated_at, created_at) >= %s
                   AND COALESCE(claimed_at, updated_at, created_at) < %s
                 """,
-                (today_start_utc, tomorrow_start_utc),
+                (today_start_pht, tomorrow_start_pht),
             )
             completed_count = int(cursor.fetchone()["cnt"])
 
@@ -583,7 +577,7 @@ def _fetch_dashboard_snapshot(user_id: int, role: str) -> dict:
                   AND created_at < %s
                   AND status NOT IN ('cancelled', 'voided')
                 """,
-                (user_id, today_start_utc, tomorrow_start_utc),
+                (user_id, today_start_pht, tomorrow_start_pht),
             )
             assigned_count = int(cursor.fetchone()["cnt"])
 
@@ -607,7 +601,7 @@ def _fetch_dashboard_snapshot(user_id: int, role: str) -> dict:
                   AND COALESCE(claimed_at, updated_at, created_at) >= %s
                   AND COALESCE(claimed_at, updated_at, created_at) < %s
                 """,
-                (user_id, today_start_utc, tomorrow_start_utc),
+                (user_id, today_start_pht, tomorrow_start_pht),
             )
             completed_count = int(cursor.fetchone()["cnt"])
 

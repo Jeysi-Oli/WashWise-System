@@ -1,6 +1,8 @@
 /*
 SCRIPT: app/static/js/reports.js
-DESCRIPTION: Handle client-side behavior for the reports interface.
+DESCRIPTION: Handle date normalization, quick range presets, dual Excel/CSV
+             export cooldowns, and 100% reconciled, pagination-safe
+             Print / Save PDF preparation for WashWise Reports.
 */
 
 (() => {
@@ -16,6 +18,27 @@ DESCRIPTION: Handle client-side behavior for the reports interface.
         return `${year}-${month}-${day}`;
     }
 
+    /**
+     * Formats the current clock in Philippine Standard Time (Asia/Manila)
+     * so the printed letterhead reflects the exact moment the document was printed.
+     */
+    function formatCurrentPhtTimestamp() {
+        try {
+            const formatted = new Intl.DateTimeFormat("en-US", {
+                timeZone: "Asia/Manila",
+                month: "long",
+                day: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+            }).format(new Date());
+            return `${formatted} PHT`;
+        } catch (_err) {
+            return new Date().toLocaleString("en-PH");
+        }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
         const $ = (id) => document.getElementById(id);
 
@@ -23,7 +46,9 @@ DESCRIPTION: Handle client-side behavior for the reports interface.
         const startInput = $("start_date");
         const endInput = $("end_date");
         const applyBtn = $("applyFiltersBtn");
-        const exportBtn = $("exportCsvBtn");
+        const printBtn = $("printReportBtn");
+        const printGeneratedAtEl = $("printGeneratedAt");
+        const reportTable = $("reportTable");
 
         // =====================================================================
         // 1. DATE ORDER NORMALIZATION & SUBMIT LOCK
@@ -55,7 +80,11 @@ DESCRIPTION: Handle client-side behavior for the reports interface.
 
                 const preset = btn.dataset.quickRange;
                 const today = new Date();
-                const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                const start = new Date(
+                    today.getFullYear(),
+                    today.getMonth(),
+                    today.getDate()
+                );
 
                 if (preset === "7d") {
                     start.setDate(start.getDate() - 6);
@@ -75,25 +104,107 @@ DESCRIPTION: Handle client-side behavior for the reports interface.
         });
 
         // =====================================================================
-        // 3. CSV EXPORT COOLDOWN FEEDBACK (PREVENTS ACCIDENTAL DOUBLE DOWNLOADS)
+        // 3. DUAL EXPORT COOLDOWN FEEDBACK (EXCEL .XLSX & RAW CSV)
         // =====================================================================
-        if (exportBtn) {
-            const originalHtml = exportBtn.innerHTML;
+        document.querySelectorAll("[data-export-btn]").forEach((btn) => {
+            const originalHtml = btn.innerHTML;
+            const busyText = btn.dataset.busyText || "Exporting...";
 
-            exportBtn.addEventListener("click", (e) => {
-                if (exportBtn.classList.contains("is-busy")) {
+            btn.addEventListener("click", (e) => {
+                if (btn.classList.contains("is-busy")) {
                     e.preventDefault();
                     return;
                 }
 
-                exportBtn.classList.add("is-busy");
-                exportBtn.textContent = "Exporting CSV...";
+                btn.classList.add("is-busy");
+                btn.setAttribute("aria-busy", "true");
+                btn.textContent = busyText;
 
-                // Restore button after browser initiates the file download
-                setTimeout(() => {
-                    exportBtn.classList.remove("is-busy");
-                    exportBtn.innerHTML = originalHtml;
-                }, 1500);
+                // Restore original icon + label once browser starts the file download
+                window.setTimeout(() => {
+                    btn.classList.remove("is-busy");
+                    btn.removeAttribute("aria-busy");
+                    btn.innerHTML = originalHtml;
+                }, 1800);
+            });
+        });
+
+        // =====================================================================
+        // 4. RECONCILED & PAGINATION-SAFE PRINT / SAVE PDF ENGINE
+        // =====================================================================
+        let isPrintModeActive = false;
+        let rowSnapshots = [];
+
+        /**
+         * Temporarily un-paginates #reportTable and reveals every authoritative
+         * row from the active server filters (bypassing ephemeral screen-only
+         * search text) so the printed table always reconciles 100% with the
+         * 4 KPI cards, Total Records header, and Grand Total footer row.
+         */
+        function prepareTableForPrint() {
+            if (printGeneratedAtEl) {
+                printGeneratedAtEl.textContent = formatCurrentPhtTimestamp();
+            }
+
+            // Guard prevents beforeprint from overwriting snapshots captured on click
+            if (isPrintModeActive) return;
+            isPrintModeActive = true;
+            document.body.classList.add("is-printing-report");
+
+            if (!reportTable) return;
+            const tbody = reportTable.querySelector("tbody");
+            if (!tbody) return;
+
+            const allRows = Array.from(tbody.querySelectorAll("tr"));
+            rowSnapshots = [];
+
+            allRows.forEach((row) => {
+                // Capture exact screen state (pagination + active search) for clean restore
+                rowSnapshots.push({
+                    row,
+                    prevDisplay: row.style.display,
+                    prevHidden: row.hidden,
+                });
+
+                if (row.classList.contains("table-no-match")) {
+                    row.hidden = true;
+                    row.style.display = "none";
+                    row.classList.remove("print-unpaginated-row");
+                    return;
+                }
+
+                row.hidden = false;
+                row.style.display = "";
+                row.classList.add("print-unpaginated-row");
+            });
+        }
+
+        /**
+         * Restores the exact 10-row screen pagination and live search state
+         * immediately after the Print dialog closes.
+         */
+        function restoreTableAfterPrint() {
+            if (!isPrintModeActive) return;
+
+            rowSnapshots.forEach(({ row, prevDisplay, prevHidden }) => {
+                row.classList.remove("print-unpaginated-row");
+                row.hidden = prevHidden;
+                row.style.display = prevDisplay;
+            });
+
+            rowSnapshots = [];
+            document.body.classList.remove("is-printing-report");
+            isPrintModeActive = false;
+        }
+
+        // Works for both the Print / Save PDF button and native Ctrl + P shortcut
+        window.addEventListener("beforeprint", prepareTableForPrint);
+        window.addEventListener("afterprint", restoreTableAfterPrint);
+
+        if (printBtn) {
+            printBtn.addEventListener("click", () => {
+                prepareTableForPrint();
+                window.print();
             });
         }
     });

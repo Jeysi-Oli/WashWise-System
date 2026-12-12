@@ -156,10 +156,9 @@ DESCRIPTION: Provide the shared authenticated application layout and navigation 
                                 <span class="sidebar-text">Services</span>
                             </a>
 
-                            {% if session.get('role') == 'Owner' %}
                             <a
                                 href="{{ url_for('reports.reports') }}"
-                                title="Reports &amp; Logs"
+                                title="Reports"
                                 class="{% if request.endpoint == 'reports.reports' %}active{% endif %}"
                                 {% if request.endpoint == 'reports.reports' %}aria-current="page"{% endif %}
                             >
@@ -169,6 +168,7 @@ DESCRIPTION: Provide the shared authenticated application layout and navigation 
                                 <span class="sidebar-text">Reports</span>
                             </a>
 
+                            {% if session.get('role') == 'Owner' %}
                             <a
                                 href="{{ url_for('settings.settings') }}"
                                 title="Settings"
