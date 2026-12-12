@@ -1,6 +1,8 @@
 /*
 SCRIPT: app/static/js/orders.js
-DESCRIPTION: Handle client-side behavior for the orders interface.
+DESCRIPTION: Handle client-side behavior for the orders interface, including
+             searchable dropdowns, locked-customer multi-service cart, custom
+             frosted status dropdown, and AJAX-powered Owner Override RBAC.
 */
 
 (() => {
@@ -9,7 +11,10 @@ DESCRIPTION: Handle client-side behavior for the orders interface.
     // Configuration constants
     const MAX_ORDER_QTY = 500;
     const MAX_ITEMS_PER_ORDER = 20;
+    const MIN_CANCEL_REASON_LEN = 3;
+    const MAX_CANCEL_REASON_LEN = 250;
     const WHOLE_UNIT_TYPES = new Set(["per_piece", "fixed"]);
+    const CANCEL_STATUSES = new Set(["cancelled", "voided"]);
 
     /**
      * Formats a Peso value with thousand separators and 2 decimal places.
@@ -46,6 +51,16 @@ DESCRIPTION: Handle client-side behavior for the orders interface.
         btn.disabled = true;
         btn.classList.add("is-busy");
         if (busyText) btn.textContent = busyText;
+    }
+
+    /**
+     * Restores a locked submit button after an inline AJAX validation error.
+     */
+    function unlockSubmitButton(btn, labelText) {
+        if (!btn) return;
+        btn.disabled = false;
+        btn.classList.remove("is-busy");
+        if (labelText) btn.textContent = labelText;
     }
 
     /**
@@ -848,33 +863,306 @@ DESCRIPTION: Handle client-side behavior for the orders interface.
         }
 
         // =====================================================================
-        // 5. PAGINATION-SAFE UPDATE STATUS MODAL
+        // 5. CUSTOM FROSTED STATUS DROPDOWN & ON-THE-SPOT OWNER OVERRIDE MODAL
         // =====================================================================
         const orderTable = $("orderTable");
         const statusModal = $("updateStatusModal");
         const updateForm = $("updateStatusForm");
         const modalOrderNum = $("modalOrderNum");
         const closeModalBtn = $("closeStatusModal");
-        const completedOption = $("completedStatusOption");
+        const statusInput = $("newStatusSelect");
         const unpaidOrderHint = $("unpaidOrderHint");
-        const statusSelect = $("newStatusSelect");
         const saveStatusBtn = $("saveStatusBtn");
 
+        // Custom WashWise frosted dropdown elements
+        const statusDropdownWrap = $("statusDropdownWrap");
+        const statusDropdownTrigger = $("statusDropdownTrigger");
+        const statusTriggerDot = $("statusTriggerDot");
+        const statusTriggerLabel = $("statusTriggerLabel");
+        const statusTriggerSub = $("statusTriggerSub");
+        const statusDropdownMenu = $("statusDropdownMenu");
+        const statusOptionItems = statusDropdownMenu
+            ? Array.from(statusDropdownMenu.querySelectorAll(".status-option-item"))
+            : [];
+        const completedOption = $("completedStatusOption");
+        const completedOptionSub = $("completedOptionSub");
+
+        // Cancellation & Owner Override elements
+        const cancelSection = $("cancelSection");
+        const paidCancelWarning = $("paidCancelWarning");
+        const cancelReasonInput = $("cancelReasonInput");
+        const cancelReasonCounter = $("cancelReasonCounter");
+        const ownerOverrideSection = $("ownerOverrideSection");
+        const ownerIdentifierInput = $("ownerOverrideIdentifier");
+        const ownerPasswordInput = $("ownerOverridePassword");
+        const toggleOverridePwdBtn = $("toggleOverridePwdBtn");
+        const statusModalError = $("statusModalError");
+
+        const isOwnerUser = Boolean(
+            updateForm && (updateForm.dataset.userRole || "").trim() === "Owner"
+        );
+
         let activeCurrentStatus = "";
+        let activeOrderIsPaid = false;
+        let isSubmittingStatus = false;
+
+        const getStatusOptionByValue = (rawVal) => {
+            const target = String(rawVal || "").trim().toLowerCase();
+            return (
+                statusOptionItems.find(
+                    (btn) => (btn.dataset.value || "").toLowerCase() === target
+                ) || null
+            );
+        };
+
+        const getEnabledStatusOptions = () =>
+            statusOptionItems.filter((btn) => !btn.disabled);
+
+        const isStatusDropdownOpen = () =>
+            Boolean(statusDropdownMenu && !statusDropdownMenu.hidden);
+
+        const closeStatusDropdown = () => {
+            if (!statusDropdownMenu) return;
+            statusDropdownMenu.hidden = true;
+            if (statusDropdownTrigger) {
+                statusDropdownTrigger.setAttribute("aria-expanded", "false");
+            }
+        };
+
+        const openStatusDropdown = () => {
+            if (!statusDropdownMenu || isSubmittingStatus) return;
+            statusDropdownMenu.hidden = false;
+            if (statusDropdownTrigger) {
+                statusDropdownTrigger.setAttribute("aria-expanded", "true");
+            }
+        };
+
+        const isCancelStatusSelected = () =>
+            Boolean(
+                statusInput && CANCEL_STATUSES.has((statusInput.value || "").toLowerCase())
+            );
+
+        const getActionButtonLabel = () => {
+            if (!isCancelStatusSelected()) return "Save Status";
+            return isOwnerUser ? "Confirm Cancellation" : "Authorize & Cancel";
+        };
+
+        const showStatusModalError = (message) => {
+            if (!statusModalError) return;
+            statusModalError.textContent = message || "";
+            statusModalError.hidden = !message;
+        };
+
+        const syncReasonCounter = () => {
+            if (!cancelReasonInput || !cancelReasonCounter) return;
+            const len = cancelReasonInput.value.length;
+            cancelReasonCounter.textContent = `${len} / ${MAX_CANCEL_REASON_LEN}`;
+            cancelReasonCounter.classList.toggle(
+                "is-near-limit",
+                len >= Math.floor(MAX_CANCEL_REASON_LEN * 0.85)
+            );
+        };
+
+        const resetPasswordVisibility = () => {
+            if (!ownerPasswordInput || !toggleOverridePwdBtn) return;
+            ownerPasswordInput.type = "password";
+            toggleOverridePwdBtn.textContent = "Show";
+            toggleOverridePwdBtn.setAttribute("aria-pressed", "false");
+            toggleOverridePwdBtn.setAttribute("aria-label", "Show Owner password");
+            toggleOverridePwdBtn.title = "Show password";
+        };
+
+        const clearOverrideInputs = () => {
+            if (cancelReasonInput) cancelReasonInput.value = "";
+            if (ownerIdentifierInput) ownerIdentifierInput.value = "";
+            if (ownerPasswordInput) ownerPasswordInput.value = "";
+            resetPasswordVisibility();
+            syncReasonCounter();
+            showStatusModalError("");
+        };
 
         const syncSaveStatusState = () => {
-            if (!saveStatusBtn || !statusSelect) return;
-            const isSameAsCurrent = statusSelect.value === activeCurrentStatus;
-            const selectedOpt = statusSelect.options[statusSelect.selectedIndex];
-            const isDisabledChoice = Boolean(selectedOpt && selectedOpt.disabled);
-            saveStatusBtn.disabled = isSameAsCurrent || isDisabledChoice;
+            if (!saveStatusBtn || !statusInput) return;
+
+            const currentVal = (statusInput.value || "").toLowerCase();
+            const isCancel = isCancelStatusSelected();
+            const isSameAsCurrent = currentVal === activeCurrentStatus;
+            const activeOpt = getStatusOptionByValue(currentVal);
+            const isDisabledChoice = Boolean(!activeOpt || activeOpt.disabled);
+
+            if (cancelSection) cancelSection.hidden = !isCancel;
+            if (paidCancelWarning) paidCancelWarning.hidden = !(isCancel && activeOrderIsPaid);
+            if (ownerOverrideSection) {
+                ownerOverrideSection.hidden = !(isCancel && !isOwnerUser);
+            }
+
+            if (!isCancel) {
+                // Wipe sensitive Owner credentials if user switches away from Cancel Order
+                if (ownerPasswordInput) ownerPasswordInput.value = "";
+                resetPasswordVisibility();
+                showStatusModalError("");
+            }
+
+            if (statusDropdownTrigger) {
+                statusDropdownTrigger.classList.toggle("is-danger-selected", isCancel);
+            }
+
+            saveStatusBtn.classList.toggle("is-danger", isCancel);
+            if (!isSubmittingStatus) {
+                saveStatusBtn.textContent = getActionButtonLabel();
+                saveStatusBtn.disabled = isSameAsCurrent || isDisabledChoice;
+            }
+        };
+
+        /**
+         * Updates the hidden status input, frosted trigger display, active option
+         * checkmark, and contextual Cancel/Owner Override panels in one step.
+         */
+        const selectStatusOption = (rawValue, { fromUser = false } = {}) => {
+            const chosenOpt = getStatusOptionByValue(rawValue);
+            if (!chosenOpt || chosenOpt.disabled) return false;
+
+            const cleanVal = (chosenOpt.dataset.value || "").toLowerCase();
+            if (statusInput) statusInput.value = cleanVal;
+
+            if (statusTriggerLabel) {
+                statusTriggerLabel.textContent = chosenOpt.dataset.label || cleanVal;
+            }
+            if (statusTriggerSub) {
+                statusTriggerSub.textContent = chosenOpt.dataset.sub || "";
+            }
+            if (statusTriggerDot) {
+                const dotClass = chosenOpt.dataset.dot || "dot-in-process";
+                statusTriggerDot.className = `status-dot ${dotClass}`;
+            }
+
+            statusOptionItems.forEach((btn) => {
+                btn.setAttribute("aria-selected", btn === chosenOpt ? "true" : "false");
+            });
+
+            syncSaveStatusState();
+
+            if (fromUser) {
+                closeStatusDropdown();
+                if (isCancelStatusSelected() && cancelReasonInput) {
+                    cancelReasonInput.focus();
+                } else if (statusDropdownTrigger) {
+                    statusDropdownTrigger.focus();
+                }
+            }
+            return true;
         };
 
         const closeStatusModal = () => {
-            if (!statusModal) return;
+            if (!statusModal || isSubmittingStatus) return;
+            closeStatusDropdown();
             statusModal.hidden = true;
             activeCurrentStatus = "";
+            activeOrderIsPaid = false;
+            clearOverrideInputs();
+            if (cancelSection) cancelSection.hidden = true;
+            if (paidCancelWarning) paidCancelWarning.hidden = true;
+            if (ownerOverrideSection) ownerOverrideSection.hidden = true;
+            if (statusDropdownTrigger) {
+                statusDropdownTrigger.disabled = false;
+                statusDropdownTrigger.classList.remove("is-danger-selected");
+            }
+            if (saveStatusBtn) {
+                saveStatusBtn.classList.remove("is-danger", "is-busy");
+                saveStatusBtn.disabled = false;
+                saveStatusBtn.textContent = "Save Status";
+            }
         };
+
+        // Wire custom frosted dropdown interactions (click + keyboard navigation)
+        if (statusDropdownTrigger && statusDropdownMenu) {
+            statusDropdownTrigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (isSubmittingStatus) return;
+                if (isStatusDropdownOpen()) {
+                    closeStatusDropdown();
+                } else {
+                    openStatusDropdown();
+                }
+            });
+
+            statusDropdownTrigger.addEventListener("keydown", (e) => {
+                if (isSubmittingStatus) return;
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    openStatusDropdown();
+                    const enabled = getEnabledStatusOptions();
+                    if (!enabled.length) return;
+                    const activeOpt = getStatusOptionByValue(statusInput ? statusInput.value : "");
+                    const targetOpt =
+                        activeOpt && !activeOpt.disabled
+                            ? activeOpt
+                            : e.key === "ArrowDown"
+                            ? enabled[0]
+                            : enabled[enabled.length - 1];
+                    targetOpt.focus();
+                }
+            });
+
+            statusOptionItems.forEach((optionBtn) => {
+                optionBtn.addEventListener("click", () => {
+                    if (optionBtn.disabled || isSubmittingStatus) return;
+                    selectStatusOption(optionBtn.dataset.value, { fromUser: true });
+                });
+            });
+
+            statusDropdownMenu.addEventListener("keydown", (e) => {
+                const enabled = getEnabledStatusOptions();
+                if (!enabled.length) return;
+                const currentIdx = enabled.indexOf(document.activeElement);
+
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % enabled.length;
+                    enabled[nextIdx].focus();
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const prevIdx =
+                        currentIdx <= 0 ? enabled.length - 1 : currentIdx - 1;
+                    enabled[prevIdx].focus();
+                } else if (e.key === "Home") {
+                    e.preventDefault();
+                    enabled[0].focus();
+                } else if (e.key === "End") {
+                    e.preventDefault();
+                    enabled[enabled.length - 1].focus();
+                } else if (e.key === "Tab") {
+                    closeStatusDropdown();
+                }
+            });
+        }
+
+        if (toggleOverridePwdBtn && ownerPasswordInput) {
+            toggleOverridePwdBtn.addEventListener("click", () => {
+                const revealing = ownerPasswordInput.type === "password";
+                ownerPasswordInput.type = revealing ? "text" : "password";
+                toggleOverridePwdBtn.textContent = revealing ? "Hide" : "Show";
+                toggleOverridePwdBtn.setAttribute("aria-pressed", revealing ? "true" : "false");
+                toggleOverridePwdBtn.setAttribute(
+                    "aria-label",
+                    revealing ? "Hide Owner password" : "Show Owner password"
+                );
+                toggleOverridePwdBtn.title = revealing ? "Hide password" : "Show password";
+                ownerPasswordInput.focus();
+            });
+        }
+
+        if (cancelReasonInput) {
+            cancelReasonInput.addEventListener("input", () => {
+                syncReasonCounter();
+                showStatusModalError("");
+            });
+        }
+
+        [ownerIdentifierInput, ownerPasswordInput].forEach((field) => {
+            if (!field) return;
+            field.addEventListener("input", () => showStatusModalError(""));
+        });
 
         if (orderTable && statusModal && updateForm) {
             orderTable.addEventListener("click", (e) => {
@@ -887,50 +1175,187 @@ DESCRIPTION: Handle client-side behavior for the orders interface.
                 const isPaid = btn.dataset.isPaid === "1";
 
                 activeCurrentStatus = currentStatus;
+                activeOrderIsPaid = isPaid;
+                clearOverrideInputs();
+                closeStatusDropdown();
+
                 if (modalOrderNum) modalOrderNum.textContent = orderNum;
                 updateForm.action = updateUrl;
 
                 if (completedOption) {
+                    const completedSubText = isPaid
+                        ? "Claimed by Customer"
+                        : "Requires Payment First";
                     completedOption.disabled = !isPaid;
-                    completedOption.textContent = isPaid
-                        ? "Completed (Claimed by Customer)"
-                        : "Completed (Requires Payment First)";
+                    completedOption.dataset.sub = completedSubText;
+                    if (completedOptionSub) completedOptionSub.textContent = completedSubText;
                 }
                 if (unpaidOrderHint) unpaidOrderHint.hidden = isPaid;
 
-                if (statusSelect) {
-                    if (currentStatus === "pending") statusSelect.value = "in process";
-                    else if (currentStatus === "in process") statusSelect.value = "ready";
-                    else if (currentStatus === "ready") {
-                        statusSelect.value = isPaid ? "completed" : "ready";
-                    } else {
-                        statusSelect.value = "in process";
-                    }
+                let defaultNextStatus = "in process";
+                if (currentStatus === "pending") defaultNextStatus = "in process";
+                else if (currentStatus === "in process") defaultNextStatus = "ready";
+                else if (currentStatus === "ready") {
+                    defaultNextStatus = isPaid ? "completed" : "ready";
                 }
 
-                if (saveStatusBtn) {
-                    saveStatusBtn.classList.remove("is-busy");
-                    saveStatusBtn.textContent = "Save Status";
-                }
-                syncSaveStatusState();
+                if (statusDropdownTrigger) statusDropdownTrigger.disabled = false;
+                if (saveStatusBtn) saveStatusBtn.classList.remove("is-busy");
+
+                selectStatusOption(defaultNextStatus, { fromUser: false });
 
                 statusModal.hidden = false;
-                if (statusSelect) statusSelect.focus();
+                if (statusDropdownTrigger) statusDropdownTrigger.focus();
             });
 
-            if (statusSelect) statusSelect.addEventListener("change", syncSaveStatusState);
             if (closeModalBtn) closeModalBtn.addEventListener("click", closeStatusModal);
 
             statusModal.addEventListener("click", (e) => {
-                if (e.target === statusModal) closeStatusModal();
-            });
-
-            updateForm.addEventListener("submit", (e) => {
-                if (statusSelect && statusSelect.value === activeCurrentStatus) {
-                    e.preventDefault();
+                if (e.target === statusModal) {
+                    closeStatusModal();
                     return;
                 }
-                lockSubmitButton(saveStatusBtn, "Updating...");
+                if (
+                    isStatusDropdownOpen() &&
+                    statusDropdownWrap &&
+                    !statusDropdownWrap.contains(e.target)
+                ) {
+                    closeStatusDropdown();
+                }
+            });
+
+            updateForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (isSubmittingStatus) return;
+
+                closeStatusDropdown();
+
+                const chosenVal = statusInput ? statusInput.value.toLowerCase() : "";
+                if (!chosenVal || chosenVal === activeCurrentStatus) return;
+
+                const chosenOpt = getStatusOptionByValue(chosenVal);
+                if (!chosenOpt || chosenOpt.disabled) return;
+
+                const isCancel = isCancelStatusSelected();
+                showStatusModalError("");
+
+                // Client-side validation for Cancellation & Staff Owner Override
+                if (isCancel) {
+                    const reason = cancelReasonInput ? cancelReasonInput.value.trim() : "";
+                    if (reason.length < MIN_CANCEL_REASON_LEN) {
+                        showStatusModalError(
+                            `Please enter a brief reason for cancelling this order (at least ${MIN_CANCEL_REASON_LEN} characters).`
+                        );
+                        if (cancelReasonInput) cancelReasonInput.focus();
+                        return;
+                    }
+
+                    if (!isOwnerUser) {
+                        const ownerId = ownerIdentifierInput
+                            ? ownerIdentifierInput.value.trim()
+                            : "";
+                        const ownerPwd = ownerPasswordInput ? ownerPasswordInput.value : "";
+
+                        if (!ownerId) {
+                            showStatusModalError(
+                                "Please enter an active Owner username or email to authorize cancellation."
+                            );
+                            if (ownerIdentifierInput) ownerIdentifierInput.focus();
+                            return;
+                        }
+
+                        if (!ownerPwd) {
+                            showStatusModalError(
+                                "Please enter the Owner password to authorize cancellation."
+                            );
+                            if (ownerPasswordInput) ownerPasswordInput.focus();
+                            return;
+                        }
+                    }
+                }
+
+                const busyLabel = isCancel
+                    ? isOwnerUser
+                        ? "Cancelling..."
+                        : "Authorizing..."
+                    : "Updating...";
+
+                isSubmittingStatus = true;
+                lockSubmitButton(saveStatusBtn, busyLabel);
+                if (closeModalBtn) closeModalBtn.disabled = true;
+                if (statusDropdownTrigger) statusDropdownTrigger.disabled = true;
+
+                try {
+                    const response = await fetch(updateForm.action, {
+                        method: "POST",
+                        body: new FormData(updateForm),
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest",
+                            Accept: "application/json",
+                        },
+                        credentials: "same-origin",
+                        cache: "no-store",
+                    });
+
+                    // Handle expired session cleanly
+                    const contentType = response.headers.get("content-type") || "";
+                    if (response.status === 401 || response.redirected) {
+                        window.location.assign("/login");
+                        return;
+                    }
+
+                    if (!contentType.includes("application/json")) {
+                        throw new Error("Unexpected server response. Please refresh the page.");
+                    }
+
+                    const payload = await response.json();
+
+                    if (response.ok && payload && payload.ok) {
+                        // Scrub Owner password immediately before reloading with flashed confirmation
+                        if (ownerPasswordInput) ownerPasswordInput.value = "";
+                        if (saveStatusBtn) saveStatusBtn.textContent = "Refreshing...";
+                        window.location.reload();
+                        return;
+                    }
+
+                    // Inline error: keep modal open and preserve entered reason & Owner username
+                    const errMsg =
+                        (payload && payload.message) ||
+                        "Unable to update order status right now. Please try again.";
+                    showStatusModalError(errMsg);
+
+                    if (payload && payload.field === "owner_password" && ownerPasswordInput) {
+                        ownerPasswordInput.value = "";
+                        ownerPasswordInput.focus();
+                    } else if (
+                        payload &&
+                        payload.field === "owner_identifier" &&
+                        ownerIdentifierInput
+                    ) {
+                        ownerIdentifierInput.focus();
+                    } else if (
+                        payload &&
+                        payload.field === "cancel_reason" &&
+                        cancelReasonInput
+                    ) {
+                        cancelReasonInput.focus();
+                    }
+                } catch (err) {
+                    console.error("[Orders Status Update] Request failed:", err);
+                    showStatusModalError(
+                        err.message ||
+                            "Unable to reach the server. Please check your connection and try again."
+                    );
+                } finally {
+                    // Only unlock if we did not trigger a reload on success
+                    if (saveStatusBtn && saveStatusBtn.textContent !== "Refreshing...") {
+                        isSubmittingStatus = false;
+                        unlockSubmitButton(saveStatusBtn, getActionButtonLabel());
+                        if (closeModalBtn) closeModalBtn.disabled = false;
+                        if (statusDropdownTrigger) statusDropdownTrigger.disabled = false;
+                        syncSaveStatusState();
+                    }
+                }
             });
         }
 
@@ -940,7 +1365,14 @@ DESCRIPTION: Handle client-side behavior for the orders interface.
         document.addEventListener("keydown", (e) => {
             if (e.key !== "Escape") return;
             closeOtherDropdowns(null);
-            if (statusModal && !statusModal.hidden) closeStatusModal();
+            if (isStatusDropdownOpen()) {
+                closeStatusDropdown();
+                if (statusDropdownTrigger) statusDropdownTrigger.focus();
+                return;
+            }
+            if (statusModal && !statusModal.hidden && !isSubmittingStatus) {
+                closeStatusModal();
+            }
         });
     });
 })();

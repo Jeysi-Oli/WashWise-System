@@ -1,6 +1,7 @@
 {#
 TEMPLATE: app/templates/dashboard/orders.html
-DESCRIPTION: Render the orders WashWise Jinja2 view.
+DESCRIPTION: Render the orders WashWise Jinja2 view with multi-service cart,
+             paginated order tracking, and on-the-spot Owner Override RBAC modal.
 #}
 
 {% extends 'base.html' %}
@@ -336,15 +337,24 @@ DESCRIPTION: Render the orders WashWise Jinja2 view.
 
 {% block modals %}
 
-    <!-- Update Order Status Modal -->
+    <!-- Context-Aware Update Order Status & On-the-Spot Owner Override Modal -->
+    {% set is_owner_user = (session.get('role') == 'Owner') %}
     <div class="confirm-overlay" id="updateStatusModal" hidden>
-        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
+        <div class="modal-box status-override-modal" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
             <header class="modal-header">
                 <h2 id="statusModalTitle">Update Order Status</h2>
             </header>
 
-            <form method="POST" id="updateStatusForm" action="">
+            <form
+                method="POST"
+                id="updateStatusForm"
+                action=""
+                data-user-role="{{ session.get('role', 'Staff') }}"
+                novalidate
+            >
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <!-- Authoritative status value submitted to Flask (synced by custom dropdown in orders.js) -->
+                <input type="hidden" name="status" id="newStatusSelect" value="in process" />
 
                 <div class="modal-body">
                     <p class="modal-text">
@@ -352,20 +362,205 @@ DESCRIPTION: Render the orders WashWise Jinja2 view.
                     </p>
 
                     <div class="field">
-                        <label for="newStatusSelect">Select New Status</label>
-                        <select name="status" id="newStatusSelect" required>
-                            <option value="in process">In Process (Washing / Drying)</option>
-                            <option value="ready">Ready for Pickup (Sends SMS E-Receipt)</option>
-                            <option value="completed" id="completedStatusOption">Completed (Claimed by Customer)</option>
-                            {% if session.get('role') == 'Owner' %}
-                            <option value="cancelled">Cancel Order</option>
-                            {% endif %}
-                        </select>
+                        <label id="statusDropdownLabel" for="statusDropdownTrigger">Select New Status</label>
+
+                        <!-- Custom WashWise Frosted Status Dropdown -->
+                        <div class="status-dropdown-wrap" id="statusDropdownWrap">
+                            <button
+                                type="button"
+                                class="status-dropdown-trigger"
+                                id="statusDropdownTrigger"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                                aria-controls="statusDropdownMenu"
+                                aria-labelledby="statusDropdownLabel statusTriggerLabel"
+                            >
+                                <span class="status-trigger-left">
+                                    <span class="status-dot dot-in-process" id="statusTriggerDot" aria-hidden="true"></span>
+                                    <span class="status-trigger-text">
+                                        <strong id="statusTriggerLabel">In Process</strong>
+                                        <small id="statusTriggerSub">Washing / Drying</small>
+                                    </span>
+                                </span>
+                                <svg
+                                    class="status-dropdown-chevron"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                            </button>
+
+                            <div
+                                class="status-dropdown-menu"
+                                id="statusDropdownMenu"
+                                role="listbox"
+                                aria-labelledby="statusDropdownLabel"
+                                hidden
+                            >
+                                <button
+                                    type="button"
+                                    class="status-option-item"
+                                    role="option"
+                                    aria-selected="false"
+                                    data-value="in process"
+                                    data-label="In Process"
+                                    data-sub="Washing / Drying"
+                                    data-dot="dot-in-process"
+                                >
+                                    <span class="status-dot dot-in-process" aria-hidden="true"></span>
+                                    <span class="status-option-text">
+                                        <strong>In Process</strong>
+                                        <small>Washing / Drying</small>
+                                    </span>
+                                    <span class="status-option-check" aria-hidden="true">&#10003;</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="status-option-item"
+                                    role="option"
+                                    aria-selected="false"
+                                    data-value="ready"
+                                    data-label="Ready for Pickup"
+                                    data-sub="Sends SMS E-Receipt"
+                                    data-dot="dot-ready"
+                                >
+                                    <span class="status-dot dot-ready" aria-hidden="true"></span>
+                                    <span class="status-option-text">
+                                        <strong>Ready for Pickup</strong>
+                                        <small>Sends SMS E-Receipt</small>
+                                    </span>
+                                    <span class="status-option-check" aria-hidden="true">&#10003;</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="status-option-item"
+                                    id="completedStatusOption"
+                                    role="option"
+                                    aria-selected="false"
+                                    data-value="completed"
+                                    data-label="Completed"
+                                    data-sub="Claimed by Customer"
+                                    data-dot="dot-completed"
+                                >
+                                    <span class="status-dot dot-completed" aria-hidden="true"></span>
+                                    <span class="status-option-text">
+                                        <strong>Completed</strong>
+                                        <small id="completedOptionSub">Claimed by Customer</small>
+                                    </span>
+                                    <span class="status-option-check" aria-hidden="true">&#10003;</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="status-option-item is-danger-option"
+                                    role="option"
+                                    aria-selected="false"
+                                    data-value="cancelled"
+                                    data-label="Cancel Order"
+                                    data-sub="{{ 'Direct Owner cancellation' if is_owner_user else 'Requires Owner Approval' }}"
+                                    data-dot="dot-cancelled"
+                                >
+                                    <span class="status-dot dot-cancelled" aria-hidden="true"></span>
+                                    <span class="status-option-text">
+                                        <strong>Cancel Order</strong>
+                                        <small>{{ 'Direct Owner cancellation' if is_owner_user else 'Requires Owner Approval' }}</small>
+                                    </span>
+                                    <span class="status-option-check" aria-hidden="true">&#10003;</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <p class="modal-text-sm" id="unpaidOrderHint" hidden>
                         Note: This order is still unpaid. Please record the payment on the Payments page before marking it as Completed.
                     </p>
+
+                    <!-- Cancellation Details (Shown Only When 'Cancel Order' Is Selected) -->
+                    <div class="cancel-reason-panel" id="cancelSection" hidden>
+                        <div class="override-warn-banner" id="paidCancelWarning" hidden>
+                            <strong>Paid Order Notice:</strong> This order already has a recorded payment. Cancelling it excludes it from active sales and may require a manual customer refund.
+                        </div>
+
+                        <div class="field">
+                            <div class="field-label-row">
+                                <label for="cancelReasonInput">Reason for Cancellation</label>
+                                <span class="override-char-counter" id="cancelReasonCounter">0 / 250</span>
+                            </div>
+                            <textarea
+                                name="cancel_reason"
+                                id="cancelReasonInput"
+                                rows="2"
+                                maxlength="250"
+                                placeholder="e.g., Customer requested cancellation or duplicate order entry"
+                            ></textarea>
+                        </div>
+
+                        {% if not is_owner_user %}
+                        <!-- On-the-Spot Owner Authorization Panel (Staff Session Remains Active) -->
+                        <div class="owner-override-box" id="ownerOverrideSection" hidden>
+                            <div class="owner-override-head">
+                                <span class="owner-override-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                        <path d="M9 12l2 2 4-4" />
+                                    </svg>
+                                </span>
+                                <div class="owner-override-title-group">
+                                    <strong>Owner Authorization Required</strong>
+                                    <span>Enter active Owner credentials below. Your Staff account will stay signed in.</span>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="ownerOverrideIdentifier">Owner Username or Email</label>
+                                <input
+                                    type="text"
+                                    name="owner_identifier"
+                                    id="ownerOverrideIdentifier"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    placeholder="e.g., owner_username or owner@email.com"
+                                />
+                            </div>
+
+                            <div class="field">
+                                <label for="ownerOverridePassword">Owner Password</label>
+                                <div class="override-pwd-wrap">
+                                    <input
+                                        type="password"
+                                        name="owner_password"
+                                        id="ownerOverridePassword"
+                                        autocomplete="new-password"
+                                        placeholder="Enter Owner password"
+                                    />
+                                    <button
+                                        type="button"
+                                        class="override-pwd-toggle"
+                                        id="toggleOverridePwdBtn"
+                                        aria-label="Show Owner password"
+                                        aria-pressed="false"
+                                        title="Show password"
+                                    >
+                                        Show
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Inline Validation / Override Error Alert (Preserves Typed Inputs) -->
+                    <div class="override-error-alert" id="statusModalError" role="alert" hidden></div>
                 </div>
 
                 <footer class="modal-footer">

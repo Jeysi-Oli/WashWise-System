@@ -1,12 +1,15 @@
 """
 MODULE: app/routes/orders.py
-DESCRIPTION: Manage laundry order creation, editing, status transitions, and receipts.
+DESCRIPTION: Manage laundry order creation, status transitions, on-the-spot
+             Owner Override cancellation RBAC, audit logging, and SMS E-Receipts.
 """
 
 import json
 import logging
 import random
 import re
+import threading
+import time
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -14,12 +17,14 @@ import mysql.connector
 from flask import (
     Blueprint,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
     session,
     url_for,
 )
+from werkzeug.security import check_password_hash
 
 from app.db import get_db_cursor
 from app.pricing import (
@@ -36,11 +41,18 @@ bp = Blueprint("orders", __name__)
 MAX_ORDER_QTY = Decimal("500")
 MAX_ITEMS_PER_ORDER = 20
 MAX_NOTES_LENGTH = 500
+MAX_CANCEL_REASON_LENGTH = 250
+MIN_CANCEL_REASON_LENGTH = 3
 CENT = Decimal("0.01")
+
+# On-the-spot Owner Override brute-force protection
+MAX_OVERRIDE_ATTEMPTS = 3
+OVERRIDE_LOCKOUT_SECONDS = 60
 
 VALID_STATUS_UPDATES = frozenset(
     {"in process", "ready", "completed", "cancelled", "voided"}
 )
+CANCEL_STATUSES = frozenset({"cancelled", "voided"})
 TERMINAL_STATUSES = frozenset({"completed", "cancelled", "voided"})
 WHOLE_UNIT_SERVICE_TYPES = frozenset({"per_piece", "fixed"})
 DEFAULT_SMS_TEMPLATE = (
@@ -48,9 +60,123 @@ DEFAULT_SMS_TEMPLATE = (
 )
 
 
+class _OverrideRateLimiter:
+    """Thread-safe in-memory rate limiter for Staff -> Owner override attempts."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._records: dict[str, dict] = {}
+
+    def _prune_stale(self, now: float) -> None:
+        """Removes expired records to keep memory usage bounded."""
+        stale_keys = [
+            key
+            for key, entry in self._records.items()
+            if entry["lockout_until"] <= now and (now - entry["last_attempt"]) > 900
+        ]
+        for key in stale_keys:
+            self._records.pop(key, None)
+
+    def get_remaining_lockout(self, key: str) -> int:
+        """Returns remaining lockout seconds for the key, or 0 if not locked."""
+        now = time.time()
+        with self._lock:
+            entry = self._records.get(key)
+            if not entry:
+                return 0
+            remaining = entry["lockout_until"] - now
+            if remaining > 0:
+                return int(remaining) + 1
+            if entry["lockout_until"] > 0:
+                self._records.pop(key, None)
+            return 0
+
+    def record_failure(
+        self, key: str, max_attempts: int, lockout_seconds: int
+    ) -> tuple[bool, int]:
+        """
+        Increments the failure counter and activates cooldown on threshold.
+
+        Returns:
+            tuple[bool, int]: (is_now_locked, remaining_attempts_before_lockout)
+        """
+        now = time.time()
+        with self._lock:
+            if len(self._records) > 1000:
+                self._prune_stale(now)
+
+            entry = self._records.get(key)
+            if not entry or (now - entry["last_attempt"]) > 900:
+                entry = {"count": 0, "lockout_until": 0.0, "last_attempt": now}
+
+            entry["count"] += 1
+            entry["last_attempt"] = now
+
+            if entry["count"] >= max_attempts:
+                entry["lockout_until"] = now + lockout_seconds
+                self._records[key] = entry
+                return True, 0
+
+            self._records[key] = entry
+            return False, max_attempts - entry["count"]
+
+    def reset(self, key: str) -> None:
+        """Clears failure history after a successful Owner override."""
+        with self._lock:
+            self._records.pop(key, None)
+
+
+_OVERRIDE_LIMITER = _OverrideRateLimiter()
+
+
 def _get_client_ip() -> str:
     """Returns the client IP address for security audit logging."""
     return (request.remote_addr or "127.0.0.1").strip()[:45]
+
+
+def _wants_json_response() -> bool:
+    """Detects whether the client expects a JSON response (AJAX modal submission)."""
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return True
+    if request.is_json:
+        return True
+    return (
+        request.accept_mimetypes["application/json"]
+        > request.accept_mimetypes["text/html"]
+    )
+
+
+def _status_response(
+    ok: bool,
+    message: str,
+    category: str = "success",
+    http_status: int = 200,
+    extra: dict | None = None,
+):
+    """
+    Returns JSON for AJAX modal requests (queuing a flash banner on success so
+    the reloaded page displays confirmation) or a standard redirect otherwise.
+    """
+    if _wants_json_response():
+        if ok:
+            flash(message, category)
+        payload = {"ok": ok, "message": message, "category": category}
+        if extra:
+            payload.update(extra)
+        response = jsonify(payload)
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        return response, http_status
+
+    flash(message, category)
+    return redirect(url_for("orders.orders"))
+
+
+def _format_wait_time(seconds: int) -> str:
+    """Formats a duration in seconds as a concise countdown string."""
+    mins, secs = divmod(max(1, int(seconds)), 60)
+    if mins > 0:
+        return f"{mins}m {secs}s"
+    return f"{secs}s"
 
 
 def _generate_order_number() -> str:
@@ -168,13 +294,64 @@ def _clean_phone_for_sms(raw_phone: str) -> str:
     return re.sub(r"[\s\-().]+", "", (raw_phone or "").strip())
 
 
+def _verify_owner_override(
+    identifier: str, password: str
+) -> tuple[dict | None, str]:
+    """
+    Verifies an active Owner account's username/email and password without
+    modifying the currently logged-in Staff member's session.
+
+    Returns:
+        tuple[dict | None, str]: (verified_owner_row, audit_failure_reason)
+    """
+    clean_id = (identifier or "").strip()
+    if not clean_id or not password:
+        return None, "Missing Owner identifier or password."
+
+    with get_db_cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT user_id, first_name, last_name, username, email, password, role, is_active
+            FROM users
+            WHERE username = %s OR LOWER(email) = LOWER(%s)
+            LIMIT 1
+            """,
+            (clean_id, clean_id),
+        )
+        candidate = cursor.fetchone()
+
+    if not candidate:
+        return None, f"Unknown account '{clean_id}' used in override attempt."
+
+    if not candidate.get("is_active"):
+        return None, f"Inactive account '{candidate['username']}' rejected for override."
+
+    if candidate.get("role") != "Owner":
+        return (
+            None,
+            f"Non-Owner account '{candidate['username']}' (role={candidate.get('role')}) rejected for override.",
+        )
+
+    if not candidate.get("password") or not check_password_hash(
+        candidate["password"], password
+    ):
+        return None, f"Wrong password for Owner account '{candidate['username']}'."
+
+    return {
+        "user_id": int(candidate["user_id"]),
+        "username": candidate["username"],
+        "full_name": f"{candidate['first_name']} {candidate['last_name']}".strip(),
+    }, ""
+
+
 def _log_audit(
     action: str,
     status: str = "success",
     details: str = "",
     entity_id=None,
+    extra_data: dict | None = None,
 ) -> None:
-    """Records order lifecycle events in the audit_log table."""
+    """Records order lifecycle and Owner Override events in the audit_log table."""
     actor_id = session.get("user_id")
     ip = _get_client_ip()
     ua = (
@@ -182,6 +359,10 @@ def _log_audit(
         if request.user_agent and request.user_agent.string
         else None
     )
+
+    payload = {"status": status, "details": details}
+    if extra_data:
+        payload.update(extra_data)
 
     try:
         with get_db_cursor(commit=True) as cursor:
@@ -197,7 +378,7 @@ def _log_audit(
                     entity_id,
                     ip,
                     ua,
-                    json.dumps({"status": status, "details": details}),
+                    json.dumps(payload),
                 ),
             )
     except Exception as exc:
@@ -519,22 +700,198 @@ def orders():
 @login_required
 def update_status(order_id):
     """
-    Advances or cancels an order with payment-gated completion, Owner-only
-    cancellation RBAC, no-op guards, audit logging, and single-send TextBee
-    SMS E-Receipt dispatch (with full multi-service breakdown) on first
-    transition to 'ready'.
+    Advances or cancels an order with:
+    - Payment-gated completion
+    - On-the-spot Owner Override RBAC (allows Staff to cancel with live Owner
+      credential authorization without logging out the Staff session)
+    - Mandatory cancellation reason & dual-actor security audit trail
+    - Single-send TextBee SMS E-Receipt dispatch on first transition to 'ready'
     """
     new_status = (request.form.get("status") or "").strip().lower()
-    role = session.get("role")
+    actor_id = session.get("user_id")
+    actor_role = session.get("role", "Staff")
+    actor_name = (
+        f"{session.get('first_name', '')} {session.get('last_name', '')}".strip()
+        or "Team Member"
+    )
 
     if new_status not in VALID_STATUS_UPDATES:
-        flash("Please select a valid order status.", "error")
-        return redirect(url_for("orders.orders"))
+        return _status_response(
+            False, "Please select a valid order status.", "error", 400
+        )
 
-    if new_status in ("cancelled", "voided") and role != "Owner":
-        flash("Only the shop owner can cancel an order.", "error")
-        return redirect(url_for("orders.orders"))
+    is_cancel_action = new_status in CANCEL_STATUSES
+    cancel_reason = ""
+    authorizing_owner = None
 
+    # 1. Pre-fetch order state before running Owner credential checks so locked/missing
+    #    orders fail fast without consuming override rate-limit attempts
+    with get_db_cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT
+                o.order_id,
+                o.order_number,
+                o.status,
+                o.ready_at,
+                EXISTS(
+                    SELECT 1 FROM payments p
+                    WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
+                ) AS is_paid
+            FROM orders o
+            WHERE o.order_id = %s
+            LIMIT 1
+            """,
+            (order_id,),
+        )
+        order_snapshot = cursor.fetchone()
+
+    if not order_snapshot:
+        return _status_response(False, "Order not found.", "error", 404)
+
+    current_status = (order_snapshot.get("status") or "").strip().lower()
+    was_paid = bool(int(order_snapshot.get("is_paid") or 0))
+
+    if current_status in TERMINAL_STATUSES:
+        return _status_response(
+            False,
+            "This order is already completed or cancelled and cannot be modified.",
+            "error",
+            409,
+        )
+
+    if current_status == new_status:
+        return _status_response(
+            False,
+            f"Order {order_snapshot['order_number']} is already marked as {new_status.upper()}.",
+            "info",
+            400,
+        )
+
+    # 2. Cancellation Reason & On-the-Spot Owner Override RBAC Verification
+    if is_cancel_action:
+        cancel_reason = (request.form.get("cancel_reason") or "").strip()
+        if len(cancel_reason) < MIN_CANCEL_REASON_LENGTH:
+            return _status_response(
+                False,
+                "Please enter a brief reason for cancelling this order (at least 3 characters).",
+                "error",
+                400,
+                extra={"field": "cancel_reason"},
+            )
+        if len(cancel_reason) > MAX_CANCEL_REASON_LENGTH:
+            return _status_response(
+                False,
+                f"Cancellation reason must not exceed {MAX_CANCEL_REASON_LENGTH} characters.",
+                "error",
+                400,
+                extra={"field": "cancel_reason"},
+            )
+
+        # Staff must present live active Owner credentials (Staff session stays untouched)
+        if actor_role != "Owner":
+            limiter_key = f"override:{actor_id}:{_get_client_ip()}"
+            wait_secs = _OVERRIDE_LIMITER.get_remaining_lockout(limiter_key)
+            if wait_secs > 0:
+                _log_audit(
+                    action="Owner Override Blocked",
+                    status="failed",
+                    details=(
+                        f"Locked Staff '{actor_name}' attempted override on "
+                        f"{order_snapshot['order_number']} ({wait_secs}s remaining)."
+                    ),
+                    entity_id=order_id,
+                    extra_data={
+                        "requested_by_user_id": actor_id,
+                        "requested_by_name": actor_name,
+                        "order_number": order_snapshot["order_number"],
+                        "reason": cancel_reason,
+                    },
+                )
+                return _status_response(
+                    False,
+                    f"Too many failed Owner override attempts. Please wait {_format_wait_time(wait_secs)} before trying again.",
+                    "error",
+                    429,
+                    extra={"locked": True, "retry_after": wait_secs},
+                )
+
+            owner_identifier = (request.form.get("owner_identifier") or "").strip()
+            owner_password = request.form.get("owner_password") or ""
+
+            if not owner_identifier or not owner_password:
+                return _status_response(
+                    False,
+                    "Owner username/email and password are required to authorize cancellation.",
+                    "error",
+                    400,
+                    extra={"field": "owner_identifier"},
+                )
+
+            authorizing_owner, failure_reason = _verify_owner_override(
+                owner_identifier, owner_password
+            )
+            if not authorizing_owner:
+                is_locked, remaining = _OVERRIDE_LIMITER.record_failure(
+                    limiter_key,
+                    MAX_OVERRIDE_ATTEMPTS,
+                    OVERRIDE_LOCKOUT_SECONDS,
+                )
+                if is_locked:
+                    _log_audit(
+                        action="Owner Override Lockout",
+                        status="failed",
+                        details=(
+                            f"3 failed Owner override attempts by Staff '{actor_name}' "
+                            f"on {order_snapshot['order_number']}: {failure_reason}"
+                        ),
+                        entity_id=order_id,
+                        extra_data={
+                            "requested_by_user_id": actor_id,
+                            "requested_by_name": actor_name,
+                            "order_number": order_snapshot["order_number"],
+                            "attempted_identifier": owner_identifier[:100],
+                            "reason": cancel_reason,
+                        },
+                    )
+                    return _status_response(
+                        False,
+                        f"Too many failed Owner override attempts! Override is locked for {OVERRIDE_LOCKOUT_SECONDS} seconds.",
+                        "error",
+                        429,
+                        extra={"locked": True, "retry_after": OVERRIDE_LOCKOUT_SECONDS},
+                    )
+
+                attempt_num = MAX_OVERRIDE_ATTEMPTS - remaining
+                _log_audit(
+                    action="Owner Override Failed",
+                    status="failed",
+                    details=(
+                        f"Override failed ({attempt_num}/{MAX_OVERRIDE_ATTEMPTS}) by Staff '{actor_name}' "
+                        f"on {order_snapshot['order_number']}: {failure_reason}"
+                    ),
+                    entity_id=order_id,
+                    extra_data={
+                        "requested_by_user_id": actor_id,
+                        "requested_by_name": actor_name,
+                        "order_number": order_snapshot["order_number"],
+                        "attempted_identifier": owner_identifier[:100],
+                        "reason": cancel_reason,
+                    },
+                )
+                suffix = "attempt" if remaining == 1 else "attempts"
+                return _status_response(
+                    False,
+                    f"Incorrect Owner credentials or unauthorized account. ({remaining} {suffix} left)",
+                    "error",
+                    403,
+                    extra={"remaining_attempts": remaining, "field": "owner_password"},
+                )
+
+            # Valid active Owner verified — reset cooldown counter without touching Staff session
+            _OVERRIDE_LIMITER.reset(limiter_key)
+
+    # 3. Apply Atomic Order Status Transition
     order_info = None
     order_item_rows = []
     was_already_ready = False
@@ -550,25 +907,25 @@ def update_status(order_id):
             (order_id,),
         )
         order = cursor.fetchone()
-
         if not order:
-            flash("Order not found.", "error")
-            return redirect(url_for("orders.orders"))
+            return _status_response(False, "Order not found.", "error", 404)
 
-        current_status = (order.get("status") or "").strip().lower()
-        if current_status in TERMINAL_STATUSES:
-            flash(
+        live_status = (order.get("status") or "").strip().lower()
+        if live_status in TERMINAL_STATUSES:
+            return _status_response(
+                False,
                 "This order is already completed or cancelled and cannot be modified.",
                 "error",
+                409,
             )
-            return redirect(url_for("orders.orders"))
 
-        if current_status == new_status:
-            flash(
+        if live_status == new_status:
+            return _status_response(
+                False,
                 f"Order {order['order_number']} is already marked as {new_status.upper()}.",
                 "info",
+                400,
             )
-            return redirect(url_for("orders.orders"))
 
         # Payment gate: block 'completed' status until a paid payment record exists
         if new_status == "completed":
@@ -581,12 +938,13 @@ def update_status(order_id):
                 (order_id,),
             )
             if not cursor.fetchone():
-                flash(
+                return _status_response(
+                    False,
                     f"Cannot mark {order['order_number']} as Completed yet. "
                     "Please record the payment first.",
                     "error",
+                    400,
                 )
-                return redirect(url_for("orders.orders"))
 
             cursor.execute(
                 "UPDATE orders SET status = %s, claimed_at = NOW() WHERE order_id = %s",
@@ -652,28 +1010,65 @@ def update_status(order_id):
                 (new_status, order_id),
             )
 
-    audit_action = (
-        "Order Cancelled"
-        if new_status in ("cancelled", "voided")
-        else "Order Completed"
-        if new_status == "completed"
-        else "Order Status Updated"
-    )
+    # 4. Record Rich Audit Log (Including Dual-Actor Owner Override Trail)
+    if is_cancel_action and authorizing_owner:
+        audit_action = "Order Cancelled (Owner Override)"
+        audit_details = (
+            f"{order['order_number']}: {live_status.upper()} -> {new_status.upper()} | "
+            f"Requested by Staff '{actor_name}', authorized by Owner "
+            f"'{authorizing_owner['full_name']}' (@{authorizing_owner['username']}) | "
+            f"Reason: {cancel_reason}"
+        )
+        audit_extra = {
+            "override_used": True,
+            "order_number": order["order_number"],
+            "requested_by_user_id": actor_id,
+            "requested_by_name": actor_name,
+            "requested_by_role": actor_role,
+            "authorized_by_owner_id": authorizing_owner["user_id"],
+            "authorized_by_owner_username": authorizing_owner["username"],
+            "authorized_by_owner_name": authorizing_owner["full_name"],
+            "reason": cancel_reason,
+            "was_paid": was_paid,
+        }
+    elif is_cancel_action:
+        audit_action = "Order Cancelled"
+        audit_details = (
+            f"{order['order_number']}: {live_status.upper()} -> {new_status.upper()} | "
+            f"Cancelled directly by Owner '{actor_name}' | Reason: {cancel_reason}"
+        )
+        audit_extra = {
+            "override_used": False,
+            "order_number": order["order_number"],
+            "requested_by_user_id": actor_id,
+            "requested_by_name": actor_name,
+            "requested_by_role": actor_role,
+            "reason": cancel_reason,
+            "was_paid": was_paid,
+        }
+    else:
+        audit_action = (
+            "Order Completed" if new_status == "completed" else "Order Status Updated"
+        )
+        audit_details = (
+            f"{order['order_number']}: {live_status.upper()} -> {new_status.upper()}."
+        )
+        audit_extra = None
+
     _log_audit(
         action=audit_action,
-        details=f"{order['order_number']}: {current_status.upper()} -> {new_status.upper()}.",
+        details=audit_details,
         entity_id=order_id,
+        extra_data=audit_extra,
     )
 
     if new_status == "ready" and was_already_ready:
-        flash(
+        return _status_response(
+            True,
             f"Order {order['order_number']} marked as READY. "
             "(Pickup SMS E-Receipt was already sent earlier.)",
             "success",
         )
-        return redirect(url_for("orders.orders"))
-
-    flash(f"Order {order['order_number']} marked as {new_status.upper()}.", "success")
 
     # --- AUTOMATIC TEXTBEE (COMBINED READY STATUS + ITEMIZED E-RECEIPT) ---
     if new_status == "ready" and order_info and order_info.get("contact_number"):
@@ -738,4 +1133,20 @@ def update_status(order_id):
                 exc,
             )
 
-    return redirect(url_for("orders.orders"))
+    if is_cancel_action:
+        refund_note = (
+            " Please process any manual customer refund if applicable."
+            if was_paid
+            else ""
+        )
+        if authorizing_owner:
+            success_msg = (
+                f"Order {order['order_number']} cancelled "
+                f"(Authorized by Owner {authorizing_owner['full_name']}).{refund_note}"
+            )
+        else:
+            success_msg = f"Order {order['order_number']} cancelled.{refund_note}"
+    else:
+        success_msg = f"Order {order['order_number']} marked as {new_status.upper()}."
+
+    return _status_response(True, success_msg, "success")

@@ -5384,3 +5384,543 @@ body.dashboard-layout .location-result-btn:focus-visible {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ==========================================================================
+   ORDERS PAGE — ON-THE-SPOT OWNER OVERRIDE (RBAC) MODAL STYLES
+   ========================================================================== */
+
+/* Keep expanded cancellation + Owner Override modal safely inside laptop viewports */
+.dashboard-layout .modal-box.status-override-modal {
+    display: flex;
+    flex-direction: column;
+    max-width: 470px;
+    max-height: min(90vh, 700px);
+    overflow: hidden;
+}
+
+.dashboard-layout .status-override-modal form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+}
+
+.dashboard-layout .status-override-modal .modal-body {
+    overflow-y: auto;
+    min-height: 0;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(42, 157, 143, 0.42) transparent;
+}
+
+.dashboard-layout .status-override-modal .modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.dashboard-layout .status-override-modal .modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.dashboard-layout .status-override-modal .modal-body::-webkit-scrollbar-thumb {
+    background: rgba(42, 157, 143, 0.4);
+    border-radius: 999px;
+}
+
+/* Guarantee HTML [hidden] beats flex layout on all dynamic override blocks */
+.dashboard-layout .cancel-reason-panel[hidden],
+.dashboard-layout .override-warn-banner[hidden],
+.dashboard-layout .owner-override-box[hidden],
+.dashboard-layout .override-error-alert[hidden] {
+    display: none !important;
+}
+
+/* Cancellation Reason & Paid Warning Container */
+.dashboard-layout .cancel-reason-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(42, 157, 143, 0.18);
+}
+
+.dashboard-layout .cancel-reason-panel .field {
+    margin-bottom: 0;
+}
+
+.dashboard-layout .cancel-reason-panel .field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dashboard-layout .override-char-counter {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ww-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-layout .override-char-counter.is-near-limit {
+    color: #b45309;
+}
+
+.dashboard-layout .cancel-reason-panel textarea {
+    resize: vertical;
+    min-height: 66px;
+    max-height: 130px;
+    line-height: 1.45;
+}
+
+/* Paid Order Refund Notice Banner (Amber) */
+.dashboard-layout .override-warn-banner {
+    padding: 10px 13px;
+    border-radius: 13px;
+    border: 1px solid rgba(245, 158, 11, 0.36);
+    background: rgba(255, 251, 235, 0.9);
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.dashboard-layout .override-warn-banner strong {
+    font-weight: 800;
+    color: #78350f;
+}
+
+/* Frosted Owner Authorization Box (Staff-Only On-the-Spot RBAC) */
+.dashboard-layout .owner-override-box {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 14px 15px;
+    border-radius: 16px;
+    border: 1px solid rgba(220, 38, 38, 0.22);
+    background: linear-gradient(
+        180deg,
+        rgba(254, 242, 242, 0.72) 0%,
+        rgba(255, 255, 255, 0.84) 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dashboard-layout .owner-override-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.dashboard-layout .owner-override-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(220, 38, 38, 0.12);
+    border: 1px solid rgba(220, 38, 38, 0.22);
+    color: #b91c1c;
+}
+
+.dashboard-layout .owner-override-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dashboard-layout .owner-override-title-group strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: #991b1b;
+    line-height: 1.25;
+}
+
+.dashboard-layout .owner-override-title-group span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ww-muted);
+    line-height: 1.4;
+}
+
+/* Inline Show/Hide Password Field Wrapper */
+.dashboard-layout .override-pwd-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.dashboard-layout .override-pwd-wrap input {
+    width: 100%;
+    padding-right: 64px;
+}
+
+body.dashboard-layout .override-pwd-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    border: 1px solid rgba(42, 157, 143, 0.24);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--ww-primary-dark);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+body.dashboard-layout .override-pwd-toggle:hover,
+body.dashboard-layout .override-pwd-toggle:focus-visible {
+    background: var(--ww-primary);
+    border-color: var(--ww-primary);
+    color: #ffffff;
+    outline: none;
+}
+
+/* Inline Validation & Failed Override Error Banner */
+@keyframes wwOverrideAlertIn {
+    0% {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dashboard-layout .override-error-alert {
+    margin-top: 12px;
+    padding: 10px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(220, 38, 38, 0.34);
+    background: rgba(254, 242, 242, 0.94);
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    animation: wwOverrideAlertIn 0.2s ease-out;
+}
+
+/* Danger Submit State When 'Cancel Order' Is Selected */
+body.dashboard-layout .status-override-modal .btn-confirm.is-danger {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    border-color: #b91c1c;
+    color: #ffffff;
+    box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.45);
+}
+
+body.dashboard-layout .status-override-modal .btn-confirm.is-danger:hover:not(:disabled) {
+    background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+    border-color: #991b1b;
+    transform: translateY(-1px);
+}
+
+body.dashboard-layout .status-override-modal .btn-confirm.is-danger:disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-layout .override-error-alert {
+        animation: none !important;
+    }
+}
+
+/* ==========================================================================
+   ORDERS PAGE — CUSTOM WASHWISE FROSTED STATUS DROPDOWN
+   ========================================================================== */
+
+.dashboard-layout .status-dropdown-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Guarantee HTML [hidden] beats flex layout on the dropdown menu */
+.dashboard-layout .status-dropdown-menu[hidden] {
+    display: none !important;
+}
+
+/* Frosted Trigger Button (Matches WashWise Input Aesthetic) */
+body.dashboard-layout .status-dropdown-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    border-radius: 14px;
+    border: 1.5px solid rgba(42, 157, 143, 0.28);
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--ww-ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow:
+        0 4px 12px -6px rgba(16, 68, 62, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.94);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+body.dashboard-layout .status-dropdown-trigger:hover {
+    border-color: var(--ww-primary);
+    background: #ffffff;
+}
+
+body.dashboard-layout .status-dropdown-trigger:focus-visible,
+body.dashboard-layout .status-dropdown-trigger[aria-expanded="true"] {
+    outline: none;
+    border-color: var(--ww-primary);
+    background: #ffffff;
+    box-shadow:
+        0 0 0 3px rgba(42, 157, 143, 0.18),
+        0 8px 18px -10px rgba(16, 68, 62, 0.2);
+}
+
+/* Subtle crimson highlight on the trigger whenever 'Cancel Order' is active */
+body.dashboard-layout .status-dropdown-trigger.is-danger-selected {
+    border-color: rgba(220, 38, 38, 0.45);
+    background: rgba(254, 242, 242, 0.72);
+}
+
+body.dashboard-layout .status-dropdown-trigger.is-danger-selected[aria-expanded="true"],
+body.dashboard-layout .status-dropdown-trigger.is-danger-selected:focus-visible {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+.dashboard-layout .status-trigger-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1;
+}
+
+.dashboard-layout .status-trigger-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.dashboard-layout .status-trigger-text strong {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ww-ink);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-layout .status-trigger-text small {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ww-muted);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-layout .status-dropdown-trigger.is-danger-selected .status-trigger-text strong {
+    color: #991b1b;
+}
+
+/* Rotating Chevron Indicator */
+.dashboard-layout .status-dropdown-chevron {
+    flex-shrink: 0;
+    color: var(--ww-primary-dark);
+    transition: transform 0.18s ease, color 0.16s ease;
+}
+
+.dashboard-layout .status-dropdown-trigger[aria-expanded="true"] .status-dropdown-chevron {
+    transform: rotate(180deg);
+}
+
+.dashboard-layout .status-dropdown-trigger.is-danger-selected .status-dropdown-chevron {
+    color: #b91c1c;
+}
+
+/* Color-Coded Status Dots */
+.dashboard-layout .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.dashboard-layout .status-dot.dot-in-process {
+    background: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+.dashboard-layout .status-dot.dot-ready {
+    background: var(--ww-primary);
+    box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.2);
+}
+
+.dashboard-layout .status-dot.dot-completed {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.dashboard-layout .status-dot.dot-cancelled {
+    background: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+
+/* In-Flow Frosted Dropdown Listbox (Never Clipped by Modal Boundaries) */
+@keyframes wwStatusMenuIn {
+    0% {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dashboard-layout .status-dropdown-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+    padding: 6px;
+    border-radius: 15px;
+    border: 1px solid rgba(42, 157, 143, 0.26);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    box-shadow:
+        0 14px 28px -12px rgba(16, 68, 62, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    animation: wwStatusMenuIn 0.16s ease-out;
+}
+
+/* Individual 2-Line Status Option Card */
+body.dashboard-layout .status-option-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    margin: 0 !important;
+    padding: 9px 12px !important;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ww-ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+body.dashboard-layout .status-option-item:hover:not(:disabled),
+body.dashboard-layout .status-option-item:focus-visible:not(:disabled) {
+    background: rgba(42, 157, 143, 0.1);
+    border-color: rgba(42, 157, 143, 0.2);
+    outline: none;
+}
+
+body.dashboard-layout .status-option-item[aria-selected="true"] {
+    background: rgba(42, 157, 143, 0.13);
+    border-color: rgba(42, 157, 143, 0.34);
+}
+
+.dashboard-layout .status-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+}
+
+.dashboard-layout .status-option-text strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ww-ink);
+    line-height: 1.25;
+}
+
+.dashboard-layout .status-option-text small {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ww-muted);
+    line-height: 1.25;
+}
+
+.dashboard-layout .status-option-check {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ww-primary-dark);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.dashboard-layout .status-option-item[aria-selected="true"] .status-option-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* Danger Styling for 'Cancel Order' Option */
+body.dashboard-layout .status-option-item.is-danger-option {
+    margin-top: 2px !important;
+    border-top: 1px dashed rgba(220, 38, 38, 0.2);
+}
+
+.dashboard-layout .status-option-item.is-danger-option .status-option-text strong {
+    color: #b91c1c;
+}
+
+body.dashboard-layout .status-option-item.is-danger-option:hover:not(:disabled),
+body.dashboard-layout .status-option-item.is-danger-option:focus-visible:not(:disabled),
+body.dashboard-layout .status-option-item.is-danger-option[aria-selected="true"] {
+    background: rgba(254, 226, 226, 0.72);
+    border-color: rgba(220, 38, 38, 0.34);
+}
+
+.dashboard-layout .status-option-item.is-danger-option .status-option-check {
+    color: #b91c1c;
+}
+
+/* Disabled State (e.g., Completed Option While Order Is Unpaid) */
+body.dashboard-layout .status-option-item:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    background: rgba(241, 245, 249, 0.65);
+    border-color: transparent;
+}
+
+body.dashboard-layout .status-option-item:disabled .status-option-text small {
+    color: #b45309;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-layout .status-dropdown-menu {
+        animation: none !important;
+    }
+
+    .dashboard-layout .status-dropdown-trigger,
+    .dashboard-layout .status-dropdown-chevron,
+    .dashboard-layout .status-option-item,
+    .dashboard-layout .status-option-check {
+        transition-duration: 0.01ms !important;
+    }
+}
