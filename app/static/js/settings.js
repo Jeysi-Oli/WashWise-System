@@ -1,6 +1,8 @@
 /*
 SCRIPT: app/static/js/settings.js
-DESCRIPTION: Handle client-side behavior for the settings interface.
+DESCRIPTION: Handle client-side behavior for the Owner Settings interface,
+             including SMS preview, KYC modals, Shop GCash QR upload/preview,
+             and Open-Meteo dynamic shop location autocomplete.
 */
 
 (() => {
@@ -8,6 +10,7 @@ DESCRIPTION: Handle client-side behavior for the settings interface.
 
     const ALLOWED_QR_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
     const ALLOWED_QR_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp"];
+    const LOCATION_DEBOUNCE_MS = 300;
 
     /**
      * Formats raw byte size into a clean human-readable label (KB or MB).
@@ -354,10 +357,294 @@ DESCRIPTION: Handle client-side behavior for the settings interface.
         }
 
         // =====================================================================
-        // 6. SHARED ESCAPE HANDLER & SAFE DOUBLE-SUBMIT PROTECTION
+        // 6. DYNAMIC SHOP LOCATION & WEATHER GEOCODING AUTOCOMPLETE
+        // =====================================================================
+        const locationForm = $("shopLocationForm");
+        const locationSearchInput = $("shopLocationSearch");
+        const locationResultsEl = $("shopLocationResults");
+        const locationNameInput = $("shopLocationNameInput");
+        const locationLatInput = $("shopLocationLatInput");
+        const locationLonInput = $("shopLocationLonInput");
+        const locationPreviewBox = $("shopLocationSelectedPreview");
+        const locationPreviewLabel = $("shopLocationSelectedLabel");
+        const locationPreviewCoords = $("shopLocationSelectedCoords");
+        const locationErrorEl = $("shopLocationError");
+        const saveLocationBtn = $("saveShopLocationBtn");
+
+        let locationDebounceTimer = null;
+        let locationFetchController = null;
+
+        const showLocationError = (message) => {
+            if (!locationErrorEl) return;
+            locationErrorEl.textContent = message || "";
+            locationErrorEl.hidden = !message;
+        };
+
+        const closeLocationDropdown = () => {
+            if (!locationResultsEl) return;
+            locationResultsEl.hidden = true;
+            if (locationSearchInput) {
+                locationSearchInput.setAttribute("aria-expanded", "false");
+            }
+        };
+
+        const openLocationDropdown = () => {
+            if (!locationResultsEl) return;
+            locationResultsEl.hidden = false;
+            if (locationSearchInput) {
+                locationSearchInput.setAttribute("aria-expanded", "true");
+            }
+        };
+
+        const clearSelectedLocation = () => {
+            if (locationNameInput) locationNameInput.value = "";
+            if (locationLatInput) locationLatInput.value = "";
+            if (locationLonInput) locationLonInput.value = "";
+            if (locationPreviewBox) locationPreviewBox.hidden = true;
+            if (saveLocationBtn) saveLocationBtn.disabled = true;
+        };
+
+        const selectLocationItem = (item) => {
+            if (!item) return;
+            const latNum = Number(item.latitude);
+            const lonNum = Number(item.longitude);
+            if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) return;
+
+            const cleanName = String(item.name || "").trim();
+            const latStr = latNum.toFixed(4);
+            const lonStr = lonNum.toFixed(4);
+
+            if (locationSearchInput) locationSearchInput.value = cleanName;
+            if (locationNameInput) locationNameInput.value = cleanName;
+            if (locationLatInput) locationLatInput.value = latStr;
+            if (locationLonInput) locationLonInput.value = lonStr;
+
+            if (locationPreviewLabel) {
+                locationPreviewLabel.textContent = `Ready to save: ${cleanName}`;
+            }
+            if (locationPreviewCoords) {
+                locationPreviewCoords.textContent = `${latStr}, ${lonStr}`;
+            }
+            if (locationPreviewBox) {
+                locationPreviewBox.hidden = false;
+            }
+            if (saveLocationBtn) {
+                saveLocationBtn.disabled = false;
+            }
+
+            showLocationError("");
+            closeLocationDropdown();
+        };
+
+        const renderLocationStatusMessage = (message) => {
+            if (!locationResultsEl) return;
+            const msgEl = document.createElement("div");
+            msgEl.className = "location-result-btn";
+            msgEl.style.cursor = "default";
+
+            const metaSpan = document.createElement("span");
+            metaSpan.className = "location-result-meta";
+            metaSpan.textContent = message;
+
+            msgEl.appendChild(metaSpan);
+            locationResultsEl.replaceChildren(msgEl);
+            openLocationDropdown();
+        };
+
+        const renderLocationResults = (items) => {
+            if (!locationResultsEl) return;
+
+            if (!Array.isArray(items) || items.length === 0) {
+                renderLocationStatusMessage(
+                    "No matching cities or municipalities found. Try another spelling."
+                );
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            items.forEach((item) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "location-result-btn";
+                btn.setAttribute("role", "option");
+
+                const titleSpan = document.createElement("span");
+                titleSpan.className = "location-result-title";
+                titleSpan.textContent = String(item.name || "");
+
+                const metaSpan = document.createElement("span");
+                metaSpan.className = "location-result-meta";
+                const coordsTxt = `${Number(item.latitude).toFixed(4)}, ${Number(item.longitude).toFixed(4)}`;
+                metaSpan.textContent = item.subtitle
+                    ? `${item.subtitle} • ${coordsTxt}`
+                    : coordsTxt;
+
+                btn.appendChild(titleSpan);
+                btn.appendChild(metaSpan);
+
+                btn.addEventListener("click", () => selectLocationItem(item));
+                fragment.appendChild(btn);
+            });
+
+            locationResultsEl.replaceChildren(fragment);
+            openLocationDropdown();
+        };
+
+        if (locationForm && locationSearchInput && locationResultsEl) {
+            const geocodeBaseUrl =
+                locationSearchInput.dataset.geocodeUrl || "/api/settings/geocode";
+
+            const runLocationSearch = async (query) => {
+                if (locationFetchController) {
+                    locationFetchController.abort();
+                }
+                const controller = new AbortController();
+                locationFetchController = controller;
+
+                renderLocationStatusMessage("Searching locations...");
+
+                try {
+                    const url = `${geocodeBaseUrl}?q=${encodeURIComponent(query)}`;
+                    const response = await fetch(url, {
+                        method: "GET",
+                        headers: { Accept: "application/json" },
+                        credentials: "same-origin",
+                        cache: "no-store",
+                        signal: controller.signal,
+                    });
+
+                    const contentType = response.headers.get("content-type") || "";
+                    if (!contentType.includes("application/json")) {
+                        throw new Error("Session expired or invalid server response.");
+                    }
+
+                    const payload = await response.json();
+                    if (!response.ok || !payload.ok) {
+                        throw new Error(
+                            payload.error || "Unable to search locations right now."
+                        );
+                    }
+
+                    if (locationFetchController === controller) {
+                        showLocationError("");
+                        renderLocationResults(payload.results || []);
+                    }
+                } catch (err) {
+                    if (err.name === "AbortError") return;
+                    console.warn("[Settings Geocode] Lookup error:", err);
+                    closeLocationDropdown();
+                    showLocationError(
+                        err.message ||
+                            "Location search is unavailable. Please check your internet connection."
+                    );
+                } finally {
+                    if (locationFetchController === controller) {
+                        locationFetchController = null;
+                    }
+                }
+            };
+
+            locationSearchInput.addEventListener("input", () => {
+                clearSelectedLocation();
+                showLocationError("");
+
+                if (locationDebounceTimer !== null) {
+                    window.clearTimeout(locationDebounceTimer);
+                    locationDebounceTimer = null;
+                }
+
+                const query = locationSearchInput.value.trim();
+                if (query.length < 2) {
+                    if (locationFetchController) {
+                        locationFetchController.abort();
+                        locationFetchController = null;
+                    }
+                    closeLocationDropdown();
+                    return;
+                }
+
+                locationDebounceTimer = window.setTimeout(() => {
+                    runLocationSearch(query);
+                }, LOCATION_DEBOUNCE_MS);
+            });
+
+            // Keyboard arrow navigation between search input and dropdown suggestions
+            locationSearchInput.addEventListener("keydown", (e) => {
+                if (e.key === "ArrowDown" && !locationResultsEl.hidden) {
+                    const firstOption = locationResultsEl.querySelector("button.location-result-btn");
+                    if (firstOption) {
+                        e.preventDefault();
+                        firstOption.focus();
+                    }
+                } else if (e.key === "Enter" && (!locationLatInput.value || !locationLonInput.value)) {
+                    // Prevent premature submission while user is still typing a search term
+                    e.preventDefault();
+                    const firstOption = locationResultsEl.querySelector("button.location-result-btn");
+                    if (!locationResultsEl.hidden && firstOption) {
+                        firstOption.click();
+                    }
+                }
+            });
+
+            locationResultsEl.addEventListener("keydown", (e) => {
+                const options = Array.from(
+                    locationResultsEl.querySelectorAll("button.location-result-btn")
+                );
+                if (!options.length) return;
+                const currentIndex = options.indexOf(document.activeElement);
+
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    const nextIdx = (currentIndex + 1) % options.length;
+                    options[nextIdx].focus();
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    if (currentIndex <= 0) {
+                        locationSearchInput.focus();
+                    } else {
+                        options[currentIndex - 1].focus();
+                    }
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (locationResultsEl.hidden) return;
+                const searchWrap = locationSearchInput.closest(".location-search-wrap");
+                if (searchWrap && !searchWrap.contains(e.target)) {
+                    closeLocationDropdown();
+                }
+            });
+
+            locationForm.addEventListener("submit", (e) => {
+                const hasSelection =
+                    Boolean(locationNameInput && locationNameInput.value.trim()) &&
+                    Boolean(locationLatInput && locationLatInput.value.trim()) &&
+                    Boolean(locationLonInput && locationLonInput.value.trim());
+
+                if (!hasSelection) {
+                    e.preventDefault();
+                    showLocationError(
+                        "Please select a matching city or municipality from the dropdown list before saving."
+                    );
+                    locationSearchInput.focus();
+                    return;
+                }
+
+                if (saveLocationBtn) {
+                    saveLocationBtn.textContent = "Saving Location...";
+                }
+            });
+        }
+
+        // =====================================================================
+        // 7. SHARED ESCAPE HANDLER & SAFE DOUBLE-SUBMIT PROTECTION
         // =====================================================================
         document.addEventListener("keydown", (e) => {
             if (e.key !== "Escape") return;
+            if (locationResultsEl && !locationResultsEl.hidden) {
+                closeLocationDropdown();
+                if (locationSearchInput) locationSearchInput.focus();
+            }
             if (settingsQrZoomModal && !settingsQrZoomModal.hidden) closeSettingsQrZoom();
             if (removeGcashQrModal && !removeGcashQrModal.hidden) closeRemoveQrModal();
             if (idModal && !idModal.hidden) closeIdModal();

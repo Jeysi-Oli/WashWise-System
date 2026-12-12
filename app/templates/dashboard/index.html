@@ -1,6 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/index.html
-DESCRIPTION: Render the index WashWise Jinja2 view.
+DESCRIPTION: Render the Daily Operations Dashboard with live-updating KPIs,
+             a full-height 4-column clickable Recent Orders feed, dynamic shop
+             weather advisory, and redesigned Counter Focus priority queue.
 #}
 
 {% extends 'base.html' %}
@@ -10,12 +12,10 @@ DESCRIPTION: Render the index WashWise Jinja2 view.
 
 {% block content %}
 
-<!-- Dynamic Greeting Capsule -->
+<!-- Dynamic Greeting Capsule (Live Auto-Sync Pulse Integrated into Workspace Pill) -->
 <section class="panel dashboard-greeting" aria-label="Welcome banner">
     <div class="greeting-meta">
-        <h2 class="panel-title">
-            {{ greeting|default('Welcome') }}, {{ current_user_first_name or session.get('first_name', 'Team') }}!
-        </h2>
+        <h2 class="panel-title greeting-title"><span id="dashboardGreetingPrefix">{{ greeting|default('Welcome') }}</span>, {{ current_user_first_name or session.get('first_name', 'Team') }}!</h2>
         <p class="greeting-subtitle">
             {% if session.get('role') == 'Owner' %}
                 Here is today's live counter overview for BM's Laundry Shop.
@@ -26,8 +26,12 @@ DESCRIPTION: Render the index WashWise Jinja2 view.
     </div>
 
     <div class="greeting-badges">
-        <span class="role-mode-pill {% if session.get('role') == 'Owner' %}is-owner{% else %}is-staff{% endif %}">
-            <span class="role-mode-dot" aria-hidden="true"></span>
+        <span
+            class="role-mode-pill {% if session.get('role') == 'Owner' %}is-owner{% else %}is-staff{% endif %}"
+            id="dashboardWorkspacePill"
+            title="Live auto-sync active (updates every 20 seconds)"
+        >
+            <span class="role-mode-dot is-live-pulse" aria-hidden="true"></span>
             {{ session.get('role', 'Staff') }} Workspace
         </span>
     </div>
@@ -101,62 +105,129 @@ DESCRIPTION: Render the index WashWise Jinja2 view.
 
 </section>
 
-<!-- Operational workspace: recent orders feed + live weather & priority queue -->
-<section class="analytics-row">
+<!-- Pre-compute Priority Queue breakdown safely across MySQL/TiDB boolean types -->
+{% set queue_stats = namespace(ready=0, unpaid=0) %}
+{% for item in priority_orders|default([]) %}
+    {% if item.status == 'ready' %}
+        {% set queue_stats.ready = queue_stats.ready + 1 %}
+    {% endif %}
+    {% if item.is_paid|int != 1 %}
+        {% set queue_stats.unpaid = queue_stats.unpaid + 1 %}
+    {% endif %}
+{% endfor %}
 
-    <div class="analytics-panel panel-table">
-        <div class="panel-header">
-            <h3>{% if session.get('role') == 'Owner' %}Recent Shop Orders{% else %}My Recent Orders{% endif %}</h3>
-            <a href="{{ url_for('orders.orders') }}" class="panel-link">View all &rarr;</a>
+{% set weather_tone = (weather.advisory_tone if weather else 'neutral')|default('neutral') %}
+{% set weather_ok = (weather and weather.available) %}
+
+<!-- Operational workspace: full-height clickable Recent Orders + spacious Counter Focus -->
+<section class="dashboard-ops-row">
+
+    <div class="analytics-panel panel-table recent-orders-panel">
+        <div class="panel-header recent-orders-header">
+            <div class="ops-focus-title-group">
+                <h3>{% if session.get('role') == 'Owner' %}Recent Shop Orders{% else %}My Recent Orders{% endif %}</h3>
+                <span class="ops-focus-subtitle">Latest orders &bull; Click any row to open</span>
+            </div>
+            <div class="recent-orders-header-right">
+                <span class="count-chip" id="recentOrdersCountChip">{{ (recent_orders or [])|length }}</span>
+                <a href="{{ url_for('orders.orders') }}" class="panel-link">View all &rarr;</a>
+            </div>
         </div>
-        <div class="table-wrap">
-            <table class="data-table">
+
+        <div class="table-wrap recent-orders-frame">
+            <table class="data-table recent-orders-table">
                 <thead>
                     <tr>
-                        <th>Tracking No.</th>
-                        <th>Customer</th>
+                        <th>Order &amp; Customer</th>
                         <th>Service</th>
-                        <th>Total</th>
-                        <th>Status</th>
+                        <th class="th-money">Total</th>
+                        <th class="th-status">Status</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="recentOrdersBody">
                     {% for order in recent_orders|default([]) %}
-                    <tr>
-                        <td class="cell-id">{{ order.order_number }}</td>
-                        <td class="cell-strong">{{ order.first_name }} {{ order.last_name }}</td>
-                        <td>{{ order.service_name or '—' }}</td>
-                        <td class="cell-money">₱{{ "{:,.2f}".format((order.total_amount or 0)|float) }}</td>
-                        <td>
+                    {% set order_url = url_for('orders.orders', q=order.order_number) %}
+                    <tr
+                        class="recent-order-row"
+                        data-href="{{ order_url }}"
+                        tabindex="0"
+                        role="link"
+                        aria-label="Open order {{ order.order_number }} for {{ order.first_name }} {{ order.last_name }}"
+                    >
+                        <td class="cell-order-customer">
+                            <a href="{{ order_url }}" class="recent-order-link">
+                                <span class="recent-customer-name">{{ order.first_name }} {{ order.last_name }}</span>
+                                <span class="recent-order-code">{{ order.order_number }}</span>
+                            </a>
+                        </td>
+                        <td class="cell-service" title="{{ order.service_name or '' }}">{{ order.service_name or '—' }}</td>
+                        <td class="cell-money cell-money-right">₱{{ "{:,.2f}".format((order.total_amount or 0)|float) }}</td>
+                        <td class="cell-status-action">
                             <span class="status status-{{ (order.status or '')|lower|replace(' ', '-')|replace('_', '-') }}">
                                 {{ (order.status or '')|upper }}
                             </span>
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="5" class="table-empty">No recent orders yet.</td></tr>
+                    <tr><td colspan="4" class="table-empty">No recent orders yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- Live Weather Advisory & Actionable Priority Queue -->
+    <!-- Counter Focus: Clean 2-Row Weather Header + Mini Tiles + Full Unclipped Priority Queue -->
     <div class="analytics-panel ops-focus-panel">
-        <div class="panel-header">
-            <h3>Counter Focus</h3>
-            <span class="count-chip">{{ (priority_orders or [])|length }} active</span>
+        <div class="panel-header ops-focus-header">
+            <div class="ops-focus-title-group">
+                <h3>Counter Focus</h3>
+                <span class="ops-focus-subtitle">Live shop weather &amp; urgent actions</span>
+            </div>
+            <span class="count-chip" id="counterActiveChip">{{ (priority_orders or [])|length }} active</span>
         </div>
 
-        <!-- Local Weather & Laundry Drying Advisory -->
-        <div class="weather-advisory-card tone-{{ (weather.advisory_tone if weather else 'neutral')|default('neutral') }}">
-            <div class="weather-card-top">
-                <div class="weather-location-group">
-                    <span class="weather-location-name">
-                        {{ (weather.location if weather else 'San Jose, Batangas') }}
+        <!-- Frosted Local Weather & Laundry Drying Advisory -->
+        <div class="weather-advisory-card tone-{{ weather_tone }}" id="dashboardWeatherCard">
+            <!-- Row 1: Location Name + Owner Change Shortcut -->
+            <div class="weather-location-bar">
+                <span class="weather-location-name" id="dashboardWeatherLocation">
+                    {{ (weather.location if weather else 'San Jose, Batangas') }}
+                </span>
+                {% if session.get('role') == 'Owner' %}
+                <a
+                    href="{{ url_for('settings.settings') }}#shopLocationSection"
+                    class="weather-location-edit"
+                    title="Change shop location in Settings"
+                >
+                    Change
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Row 2: Weather Icon + Condition + Temperature Pill -->
+            <div class="weather-hero-row">
+                <div class="weather-identity">
+                    <span class="weather-icon-badge" id="dashboardWeatherIcon" aria-hidden="true">
+                        {% if weather_tone == 'rain' %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 13a4 4 0 0 0-3.8-4 5 5 0 0 0-9.7 1.7A3.5 3.5 0 0 0 4 17h12a3.5 3.5 0 0 0 0-7z" />
+                                <line x1="8" y1="20" x2="7" y2="22" />
+                                <line x1="12" y1="20" x2="11" y2="22" />
+                                <line x1="16" y1="20" x2="15" y2="22" />
+                            </svg>
+                        {% elif weather_tone == 'clear' %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="4" />
+                                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                            </svg>
+                        {% else %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                            </svg>
+                        {% endif %}
                     </span>
-                    <span class="weather-condition-text">
-                        {% if weather and weather.available %}
+                    <span class="weather-condition-text" id="dashboardWeatherCondition">
+                        {% if weather_ok %}
                             {{ weather.condition }}{% if weather.is_cached %} &bull; Cached{% endif %}
                         {% else %}
                             Offline Mode
@@ -164,68 +235,106 @@ DESCRIPTION: Render the index WashWise Jinja2 view.
                     </span>
                 </div>
 
-                {% if weather and weather.available and weather.temp_c is not none %}
-                <div class="weather-temp-pill">
-                    <strong>{{ "%.1f"|format(weather.temp_c|float) }}&deg;C</strong>
+                <div
+                    class="weather-temp-pill"
+                    id="dashboardWeatherTempPill"
+                    {% if not (weather_ok and weather.temp_c is not none) %}hidden{% endif %}
+                >
+                    <strong id="dashboardWeatherTemp">
+                        {% if weather_ok and weather.temp_c is not none %}
+                            {{ "%.1f"|format(weather.temp_c|float) }}&deg;C
+                        {% endif %}
+                    </strong>
                 </div>
-                {% endif %}
             </div>
 
-            {% if weather and weather.available %}
-            <div class="weather-metrics-row">
+            <div class="weather-metrics-row" id="dashboardWeatherMetrics" {% if not weather_ok %}hidden{% endif %}>
                 <span class="weather-metric-chip">
-                    Rain: <strong>{{ weather.rain_prob }}%</strong>
+                    Rain Risk: <strong id="dashboardWeatherRain">{{ weather.rain_prob if weather_ok else 0 }}%</strong>
                 </span>
                 <span class="weather-metric-chip">
-                    Humidity: <strong>{{ weather.humidity }}%</strong>
+                    Humidity: <strong id="dashboardWeatherHumidity">{{ weather.humidity if weather_ok else 0 }}%</strong>
                 </span>
-                {% if weather.updated_at %}
-                <span class="weather-updated-tag">{{ weather.updated_at }}</span>
-                {% endif %}
+                <span
+                    class="weather-updated-tag"
+                    id="dashboardWeatherUpdated"
+                    {% if not (weather_ok and weather.updated_at) %}hidden{% endif %}
+                >
+                    {{ weather.updated_at if weather_ok else '' }}
+                </span>
             </div>
-            {% endif %}
 
-            <p class="weather-advisory-text">
+            <p class="weather-advisory-text" id="dashboardWeatherAdvisory">
                 {{ (weather.advisory if weather else 'Weather advisory unavailable offline.') }}
             </p>
         </div>
 
-        <!-- Ready-for-Pickup & Unpaid Priority Queue -->
+        <!-- At-a-Glance Counter Mini Tiles -->
+        <div class="counter-mini-grid" aria-label="Priority queue breakdown">
+            <div class="counter-mini-tile is-ready">
+                <span class="counter-mini-label">Ready for Pickup</span>
+                <strong class="counter-mini-value" id="queueReadyCount">{{ queue_stats.ready }}</strong>
+            </div>
+            <div class="counter-mini-tile is-unpaid">
+                <span class="counter-mini-label">Awaiting Payment</span>
+                <strong class="counter-mini-value" id="queueUnpaidCount">{{ queue_stats.unpaid }}</strong>
+            </div>
+        </div>
+
+        <!-- Actionable 2-Row Priority Queue -->
         <div class="priority-queue-section">
             <div class="priority-queue-head">
                 <h4>Priority Queue</h4>
-                <span class="priority-queue-sub">Ready pickups &amp; unpaid orders</span>
+                <span class="priority-queue-sub">Tap an order to process</span>
             </div>
 
-            <div class="priority-queue-list">
+            <div class="priority-queue-list" id="priorityQueueList">
                 {% for item in priority_orders|default([]) %}
                 {% set is_ready = (item.status == 'ready') %}
                 {% set is_paid = (item.is_paid|int == 1) %}
                 <a
                     href="{% if not is_paid %}{{ url_for('payments.payments', q=item.order_number) }}{% else %}{{ url_for('orders.orders', q=item.order_number) }}{% endif %}"
-                    class="priority-queue-item"
+                    class="priority-queue-item {% if is_ready %}is-ready{% else %}is-unpaid{% endif %}"
                 >
-                    <div class="priority-item-main">
-                        <span class="priority-item-id">{{ item.order_number }}</span>
+                    <div class="priority-item-top">
                         <span class="priority-item-customer">
-                            {{ item.first_name }} {{ item.last_name }} &bull; ₱{{ "{:,.2f}".format((item.total_amount or 0)|float) }}
+                            {{ item.first_name }} {{ item.last_name }}
+                        </span>
+                        <span class="priority-item-amount">
+                            ₱{{ "{:,.2f}".format((item.total_amount or 0)|float) }}
                         </span>
                     </div>
 
-                    <div class="priority-item-tags">
-                        {% if is_ready %}
-                            <span class="status status-ready">Ready</span>
-                        {% endif %}
-                        {% if not is_paid %}
-                            <span class="status status-pending">Unpaid</span>
-                        {% else %}
-                            <span class="status status-completed">Paid</span>
-                        {% endif %}
+                    <div class="priority-item-bottom">
+                        <div class="priority-item-meta">
+                            <span class="priority-item-id">{{ item.order_number }}</span>
+                            <div class="priority-item-tags">
+                                {% if is_ready %}
+                                    <span class="status status-ready">Ready</span>
+                                {% endif %}
+                                {% if not is_paid %}
+                                    <span class="status status-pending">Unpaid</span>
+                                {% else %}
+                                    <span class="status status-completed">Paid</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <span class="priority-item-cta {% if not is_paid %}is-collect{% else %}is-release{% endif %}">
+                            {% if not is_paid %}Collect &rarr;{% else %}Release &rarr;{% endif %}
+                        </span>
                     </div>
                 </a>
                 {% else %}
                 <div class="priority-queue-empty">
-                    All caught up! No pending pickups or unpaid orders in the queue.
+                    <span class="priority-empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                            <polyline points="22 4 12 14.01 9 11.01" />
+                        </svg>
+                    </span>
+                    <strong>All caught up!</strong>
+                    <span>No pending pickups or unpaid orders in the queue.</span>
                 </div>
                 {% endfor %}
             </div>
@@ -234,4 +343,8 @@ DESCRIPTION: Render the index WashWise Jinja2 view.
 
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

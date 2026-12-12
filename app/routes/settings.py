@@ -1,12 +1,17 @@
 """
 MODULE: app/routes/settings.py
-DESCRIPTION: Manage account and system configuration settings.
+DESCRIPTION: Manage account approvals, SMS templates, Shop GCash QR, and
+             dynamic shop location settings for live weather & forecasting.
 """
 
 import json
 import logging
+import math
 import os
 import secrets
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import cv2
 import numpy as np
@@ -15,6 +20,7 @@ from flask import (
     abort,
     current_app,
     flash,
+    jsonify,
     make_response,
     redirect,
     render_template,
@@ -25,6 +31,14 @@ from flask import (
 )
 
 from app.db import get_db_cursor
+from app.routes.dashboard import (
+    DEFAULT_SHOP_LOCATION,
+    SHOP_LOCATION_SETTING_KEY,
+    WEATHER_CACHE_KEY,
+    get_shop_location,
+    invalidate_weather_cache,
+)
+from app.services.ml_forecast import invalidate_forecast_weather_cache
 from app.utils import login_required, role_required
 
 logger = logging.getLogger(__name__)
@@ -42,6 +56,10 @@ MAX_QR_FILE_MB = 5
 MAX_QR_FILE_BYTES = MAX_QR_FILE_MB * 1024 * 1024
 MIN_QR_DIMENSION = 100
 MAX_QR_DIMENSION = 1200
+
+GEOCODE_API_BASE = "https://geocoding-api.open-meteo.com/v1/search"
+MAX_LOCATION_QUERY_LEN = 80
+MAX_LOCATION_NAME_LEN = 120
 
 
 def _get_client_ip() -> str:
@@ -103,6 +121,92 @@ def _upsert_setting(cursor, setting_key: str, setting_value: str) -> None:
             "INSERT INTO system_settings (setting_key, setting_value) VALUES (%s, %s)",
             (setting_key, setting_value),
         )
+
+
+def _clean_admin_label(raw_label: str) -> str:
+    """Normalizes verbose geocoder labels like 'Province of Batangas' to 'Batangas'."""
+    cleaned = (raw_label or "").strip()
+    if cleaned.lower().startswith("province of "):
+        return cleaned[12:].strip()
+    return cleaned
+
+
+def _query_open_meteo_geocode(
+    query: str, country_code: str | None = None, count: int = 6
+) -> list[dict]:
+    """Queries Open-Meteo's free Geocoding API with a strict timeout."""
+    params = {
+        "name": query,
+        "count": count,
+        "language": "en",
+        "format": "json",
+    }
+    if country_code:
+        params["countryCode"] = country_code
+
+    url = f"{GEOCODE_API_BASE}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "WashWise-POS/2.0"},
+    )
+    with urllib.request.urlopen(req, timeout=3.0) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+
+    raw_results = payload.get("results") or []
+    return raw_results if isinstance(raw_results, list) else []
+
+
+def _format_geocode_item(item: dict) -> dict | None:
+    """Converts a raw Open-Meteo geocoding record into a clean UI dropdown item."""
+    name = str(item.get("name") or "").strip()
+    if not name:
+        return None
+
+    try:
+        lat = round(float(item["latitude"]), 4)
+        lon = round(float(item["longitude"]), 4)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        return None
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        return None
+
+    admin2 = _clean_admin_label(item.get("admin2") or "")
+    admin1 = _clean_admin_label(item.get("admin1") or "")
+    country = str(item.get("country") or "").strip()
+    country_code = str(item.get("country_code") or "").strip().upper()
+
+    # Build a crisp display label (e.g., "San Jose, Batangas" or "Lipa City, Batangas")
+    secondary = ""
+    if admin2 and admin2.lower() != name.lower():
+        secondary = admin2
+    elif admin1 and admin1.lower() != name.lower():
+        secondary = admin1
+    elif country and country.lower() != name.lower():
+        secondary = country
+
+    if country_code and country_code != "PH" and country and secondary.lower() != country.lower():
+        display_name = f"{name}, {country}"
+    elif secondary:
+        display_name = f"{name}, {secondary}"
+    else:
+        display_name = name
+
+    # Full regional context shown in the search dropdown subtitle
+    subtitle_parts = []
+    for part in (admin2, admin1, country):
+        if part and part.lower() != name.lower() and part not in subtitle_parts:
+            subtitle_parts.append(part)
+
+    return {
+        "name": display_name[:MAX_LOCATION_NAME_LEN],
+        "subtitle": ", ".join(subtitle_parts) or country or "Philippines",
+        "latitude": lat,
+        "longitude": lon,
+        "country_code": country_code,
+    }
 
 
 def _resolve_safe_id_file(db_id_path: str):
@@ -308,6 +412,7 @@ def settings():
     Renders the Owner Settings page:
     - User Sign-Up Access & Pending KYC Approvals
     - TextBee Pickup Greeting & E-Receipt Preview
+    - Shop Location & Weather Configuration
     - Shop GCash QR Code Management
     - Active Team Directory
     """
@@ -357,6 +462,8 @@ def settings():
 
         gcash_qr_url = _resolve_shop_gcash_qr_url(cursor)
 
+    shop_location = get_shop_location()
+
     return render_template(
         "dashboard/settings.html",
         pending_users=pending_users,
@@ -366,7 +473,149 @@ def settings():
         max_sms_length=MAX_SMS_TEMPLATE_LENGTH,
         gcash_qr_url=gcash_qr_url,
         max_qr_mb=MAX_QR_FILE_MB,
+        shop_location=shop_location,
+        default_shop_location=DEFAULT_SHOP_LOCATION,
     )
+
+
+# ==============================================================================
+# DYNAMIC SHOP LOCATION & WEATHER GEOCODING (OWNER ONLY)
+# ==============================================================================
+
+@bp.route("/api/settings/geocode")
+@login_required
+@role_required("Owner")
+def geocode_shop_location():
+    """
+    Searches cities and municipalities via Open-Meteo's free Geocoding API
+    (prioritizing Philippines matches first, then falling back to global results).
+    """
+    query = (request.args.get("q") or "").strip()[:MAX_LOCATION_QUERY_LEN]
+    if len(query) < 2:
+        return jsonify({"ok": True, "query": query, "results": []})
+
+    try:
+        # Prioritize Philippine municipalities/cities first so common names match locally
+        raw_results = _query_open_meteo_geocode(query, country_code="PH", count=6)
+        if not raw_results:
+            raw_results = _query_open_meteo_geocode(query, country_code=None, count=6)
+
+        formatted = []
+        seen_keys = set()
+        for item in raw_results:
+            entry = _format_geocode_item(item)
+            if not entry:
+                continue
+            dedup_key = (
+                entry["name"].lower(),
+                round(entry["latitude"], 2),
+                round(entry["longitude"], 2),
+            )
+            if dedup_key in seen_keys:
+                continue
+            seen_keys.add(dedup_key)
+            formatted.append(entry)
+            if len(formatted) >= 6:
+                break
+
+        response = jsonify({"ok": True, "query": query, "results": formatted})
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        return response
+
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError) as exc:
+        logger.warning("[SETTINGS GEOCODE] Search failed for '%s': %s", query, exc)
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "query": query,
+                    "results": [],
+                    "error": "Location search is temporarily unavailable. Check your internet connection.",
+                }
+            ),
+            503,
+        )
+
+
+@bp.route("/settings/shop-location", methods=["POST"])
+@login_required
+@role_required("Owner")
+def update_shop_location():
+    """
+    Validates and saves the shop's active weather location (name + coordinates),
+    clears stale weather caches, and logs the change in audit_log.
+    """
+    redirect_url = f"{url_for('settings.settings')}#shopLocationSection"
+
+    if request.form.get("reset_default") == "1":
+        location_payload = dict(DEFAULT_SHOP_LOCATION)
+    else:
+        location_name = (request.form.get("location_name") or "").strip()[
+            :MAX_LOCATION_NAME_LEN
+        ]
+        raw_lat = (request.form.get("latitude") or "").strip()
+        raw_lon = (request.form.get("longitude") or "").strip()
+
+        if len(location_name) < 2:
+            flash(
+                "Please search and select a valid city or municipality from the list.",
+                "error",
+            )
+            return redirect(redirect_url)
+
+        try:
+            lat = round(float(raw_lat), 4)
+            lon = round(float(raw_lon), 4)
+        except ValueError:
+            flash(
+                "Invalid location coordinates. Please pick a location from the search suggestions.",
+                "error",
+            )
+            return redirect(redirect_url)
+
+        if not (
+            math.isfinite(lat)
+            and math.isfinite(lon)
+            and -90.0 <= lat <= 90.0
+            and -180.0 <= lon <= 180.0
+        ):
+            flash("Location coordinates are out of valid geographic range.", "error")
+            return redirect(redirect_url)
+
+        location_payload = {
+            "name": location_name,
+            "latitude": lat,
+            "longitude": lon,
+        }
+
+    with get_db_cursor(commit=True) as cursor:
+        _upsert_setting(
+            cursor,
+            SHOP_LOCATION_SETTING_KEY,
+            json.dumps(location_payload),
+        )
+        # Clear persisted offline weather cache so stale readings from the old city are never reused
+        _upsert_setting(cursor, WEATHER_CACHE_KEY, "")
+
+    # Invalidate in-memory caches in both Dashboard and AI Forecast immediately
+    invalidate_weather_cache()
+    invalidate_forecast_weather_cache()
+
+    _log_audit(
+        action="Shop Location Updated",
+        entity_type="settings",
+        status="success",
+        details=(
+            f"Updated shop weather location to '{location_payload['name']}' "
+            f"({location_payload['latitude']:.4f}, {location_payload['longitude']:.4f})."
+        ),
+    )
+
+    flash(
+        f"Shop weather location updated to {location_payload['name']}! Dashboard and AI Forecast are now synced.",
+        "success",
+    )
+    return redirect(redirect_url)
 
 
 @bp.route("/settings/gcash-qr/upload", methods=["POST"])

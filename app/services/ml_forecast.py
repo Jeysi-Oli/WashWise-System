@@ -1,6 +1,7 @@
 """
 MODULE: app/services/ml_forecast.py
-DESCRIPTION: Modular pure-NumPy ML forecasting engine for WashWise (Daily Revenue & Orders).
+DESCRIPTION: Modular pure-NumPy ML forecasting engine for WashWise (Daily Revenue
+             & Orders) with dynamic shop-location weather integration.
 """
 
 from __future__ import annotations
@@ -51,19 +52,24 @@ _EXPECTED_ORD_FEATURES = (
     "rolling_7d_orders",
 )
 
-# Open-Meteo 14-day rain probability outlook locked to San Jose, Batangas
-BATANGAS_FORECAST_URL = (
-    "https://api.open-meteo.com/v1/forecast"
-    "?latitude=13.8778&longitude=121.1047"
-    "&daily=precipitation_probability_max"
-    "&timezone=Asia%2FManila&forecast_days=14"
-)
+# Dynamic shop location & Open-Meteo forecast settings (defaults to San Jose, Batangas)
+SHOP_LOCATION_SETTING_KEY = "shop_location"
+DEFAULT_SHOP_LOCATION = {
+    "name": "San Jose, Batangas",
+    "latitude": 13.8778,
+    "longitude": 121.1047,
+}
 WEATHER_CACHE_KEY = "cached_weather_batangas"
 WEATHER_CACHE_TTL_SECONDS = 900  # 15 minutes
 
 # Module-level caches so the .pkl bundle and weather load fast in production
 _BUNDLE_CACHE: Optional[dict] = None
-_WEATHER_CACHE: dict = {"fetched_at": 0.0, "data": None, "source": None}
+_WEATHER_CACHE: dict = {
+    "fetched_at": 0.0,
+    "location_key": "",
+    "data": None,
+    "source": None,
+}
 
 
 class ForecastRequestSchema(BaseModel):
@@ -89,6 +95,53 @@ class ForecastRequestSchema(BaseModel):
                 raise ValueError("Each rain_prob must be between 0 and 100.")
             cleaned.append(val)
         return cleaned
+
+
+def _get_configured_shop_location() -> dict:
+    """
+    Reads the Owner-configured shop location (name, latitude, longitude) directly
+    from system_settings to avoid circular imports with route blueprints.
+    """
+    try:
+        with get_db_cursor() as cursor:
+            cursor.execute(
+                "SELECT setting_value FROM system_settings WHERE setting_key = %s LIMIT 1",
+                (SHOP_LOCATION_SETTING_KEY,),
+            )
+            row = cursor.fetchone()
+            if row and row.get("setting_value"):
+                parsed = json.loads(row["setting_value"])
+                name = str(parsed.get("name") or "").strip()
+                lat = float(parsed["latitude"])
+                lon = float(parsed["longitude"])
+                if name and -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+                    return {
+                        "name": name[:120],
+                        "latitude": round(lat, 4),
+                        "longitude": round(lon, 4),
+                    }
+    except Exception as exc:
+        logger.debug("[ML FORECAST] Falling back to default shop location: %s", exc)
+
+    return dict(DEFAULT_SHOP_LOCATION)
+
+
+def _build_forecast_weather_url(latitude: float, longitude: float) -> str:
+    """Constructs the Open-Meteo 14-day rain probability URL for the active shop."""
+    return (
+        "https://api.open-meteo.com/v1/forecast"
+        f"?latitude={latitude:.4f}&longitude={longitude:.4f}"
+        "&daily=precipitation_probability_max"
+        "&timezone=Asia%2FManila&forecast_days=14"
+    )
+
+
+def invalidate_forecast_weather_cache() -> None:
+    """Clears the cached 14-day rain outlook whenever the Owner updates shop location."""
+    _WEATHER_CACHE["fetched_at"] = 0.0
+    _WEATHER_CACHE["location_key"] = ""
+    _WEATHER_CACHE["data"] = None
+    _WEATHER_CACHE["source"] = None
 
 
 def _verify_estimator_features(
@@ -161,8 +214,13 @@ def load_forecast_bundle(root_path: str) -> dict:
     return _BUNDLE_CACHE
 
 
-def _get_cached_db_rain_prob(default_prob: float = 45.0) -> float:
-    """Read last persisted San Jose, Batangas rain probability from system_settings."""
+def _get_cached_db_rain_prob(
+    expected_location: str = "", default_prob: float = 45.0
+) -> float:
+    """
+    Read last persisted shop rain probability from system_settings, using it
+    only when it matches the currently configured shop location.
+    """
     try:
         with get_db_cursor() as cursor:
             cursor.execute(
@@ -172,6 +230,9 @@ def _get_cached_db_rain_prob(default_prob: float = 45.0) -> float:
             row = cursor.fetchone()
             if row and row.get("setting_value"):
                 payload = json.loads(row["setting_value"])
+                cached_loc = str(payload.get("location") or "").strip().lower()
+                if expected_location and cached_loc and cached_loc != expected_location.lower():
+                    return default_prob
                 if payload.get("rain_prob") is not None:
                     return float(payload["rain_prob"])
     except Exception as exc:
@@ -179,14 +240,23 @@ def _get_cached_db_rain_prob(default_prob: float = 45.0) -> float:
     return default_prob
 
 
-def get_batangas_rain_outlook(horizon_days: int = 7) -> tuple[list[dict], str]:
+def get_shop_rain_outlook(
+    horizon_days: int = 7, location: Optional[dict] = None
+) -> tuple[list[dict], str]:
     """
-    Fetch multi-day San Jose, Batangas rain probability forecast from Open-Meteo
-    with a 15-minute memory cache and offline DB/baseline fallback.
+    Fetch multi-day rain probability forecast for the configured shop location
+    from Open-Meteo with a 15-minute location-aware cache and offline fallback.
     """
+    loc = location or _get_configured_shop_location()
+    location_name = loc["name"]
+    latitude = loc["latitude"]
+    longitude = loc["longitude"]
+    location_key = f"{location_name}|{latitude:.4f}|{longitude:.4f}"
+
     now_ts = time.time()
     if (
         _WEATHER_CACHE["data"] is not None
+        and _WEATHER_CACHE["location_key"] == location_key
         and (now_ts - _WEATHER_CACHE["fetched_at"]) < WEATHER_CACHE_TTL_SECONDS
         and len(_WEATHER_CACHE["data"]) >= horizon_days
     ):
@@ -196,7 +266,7 @@ def get_batangas_rain_outlook(horizon_days: int = 7) -> tuple[list[dict], str]:
 
     try:
         req = urllib.request.Request(
-            BATANGAS_FORECAST_URL,
+            _build_forecast_weather_url(latitude, longitude),
             headers={"User-Agent": "WashWise-POS/2.0"},
         )
         with urllib.request.urlopen(req, timeout=3.0) as resp:
@@ -213,17 +283,22 @@ def get_batangas_rain_outlook(horizon_days: int = 7) -> tuple[list[dict], str]:
 
         if len(outlook) >= horizon_days:
             _WEATHER_CACHE["fetched_at"] = now_ts
+            _WEATHER_CACHE["location_key"] = location_key
             _WEATHER_CACHE["data"] = outlook
             _WEATHER_CACHE["source"] = "open-meteo-live"
             return outlook[:horizon_days], "open-meteo-live"
 
     except Exception as exc:
         logger.warning(
-            "[ML FORECAST] Open-Meteo forecast unavailable, using fallback: %s", exc
+            "[ML FORECAST] Open-Meteo forecast unavailable for '%s', using fallback: %s",
+            location_name,
+            exc,
         )
 
-    # Offline fallback: use cached Batangas weather reading from system_settings
-    fallback_prob = _get_cached_db_rain_prob(default_prob=45.0)
+    # Offline fallback: use cached shop weather reading from system_settings
+    fallback_prob = _get_cached_db_rain_prob(
+        expected_location=location_name, default_prob=45.0
+    )
     fallback_outlook = [
         {
             "date": (today_pht + timedelta(days=offset)).isoformat(),
@@ -232,6 +307,10 @@ def get_batangas_rain_outlook(horizon_days: int = 7) -> tuple[list[dict], str]:
         for offset in range(horizon_days)
     ]
     return fallback_outlook, "db-cache-fallback"
+
+
+# Backward-compatible alias for any callers importing the previous helper name
+get_batangas_rain_outlook = get_shop_rain_outlook
 
 
 def fetch_trailing_7day_history(
@@ -332,6 +411,7 @@ def generate_washwise_forecast(
     t_start = time.perf_counter()
 
     bundle = load_forecast_bundle(root_path)
+    shop_loc = _get_configured_shop_location()
     origin_dt = datetime.strptime(bundle["origin_date"], "%Y-%m-%d").date()
     rev_meta = bundle["models"]["revenue"]
     ord_meta = bundle["models"]["orders"]
@@ -346,7 +426,7 @@ def generate_washwise_forecast(
     high_ord_thresh = float(baselines.get("high_demand_order_threshold", 19.0))
     low_ord_thresh = float(baselines.get("low_demand_order_threshold", 12.0))
 
-    # 1. Resolve trailing 7-day history and weather outlook
+    # 1. Resolve trailing 7-day history and weather outlook for the active shop location
     rev_buf, ord_buf, history_source = fetch_trailing_7day_history(baselines)
     horizon = req_data.horizon_days
 
@@ -365,7 +445,9 @@ def generate_washwise_forecast(
         ]
         weather_source = "custom-request-payload"
     else:
-        weather_outlook, weather_source = get_batangas_rain_outlook(horizon)
+        weather_outlook, weather_source = get_shop_rain_outlook(
+            horizon, location=shop_loc
+        )
 
     # 2. Run pure-NumPy recursive forecast loop (zero pandas dependency)
     forecasts = []
@@ -548,7 +630,7 @@ def generate_washwise_forecast(
 
     return {
         "has_data": True,
-        "location": bundle.get("location", "San Jose, Batangas"),
+        "location": shop_loc["name"],
         "horizon_days": horizon,
         "labels": labels,
         "values": rev_values,

@@ -1,6 +1,7 @@
 """
 MODULE: app/routes/dashboard.py
-DESCRIPTION: Render the owner and staff dashboard summary.
+DESCRIPTION: Render the owner and staff dashboard summary, dynamic shop weather,
+             live auto-refresh API, notifications, and global search.
 """
 
 import json
@@ -8,7 +9,7 @@ import logging
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from flask import (
     Blueprint,
@@ -26,21 +27,24 @@ logger = logging.getLogger(__name__)
 
 bp = Blueprint("dashboard", __name__)
 
+# Philippine Standard Time (UTC+8) for accurate greetings and daily SQL cutoffs on UTC servers
+PHT = timezone(timedelta(hours=8))
+
 MAX_GLOBAL_SEARCH_LEN = 80
 GLOBAL_SEARCH_LIMIT = 5
+RECENT_ORDERS_LIMIT = 10
+PRIORITY_QUEUE_LIMIT = 10
 
-# Open-Meteo configuration locked to San Jose, Batangas (no API key required)
-WEATHER_LOCATION_NAME = "San Jose, Batangas"
-WEATHER_API_URL = (
-    "https://api.open-meteo.com/v1/forecast"
-    "?latitude=13.8778&longitude=121.1047"
-    "&current=temperature_2m,relative_humidity_2m,precipitation,weather_code"
-    "&daily=precipitation_probability_max"
-    "&timezone=Asia%2FManila&forecast_days=1"
-)
+# Dynamic shop location & Open-Meteo weather cache settings (defaults to San Jose, Batangas)
+SHOP_LOCATION_SETTING_KEY = "shop_location"
+DEFAULT_SHOP_LOCATION = {
+    "name": "San Jose, Batangas",
+    "latitude": 13.8778,
+    "longitude": 121.1047,
+}
 WEATHER_CACHE_KEY = "cached_weather_batangas"
 WEATHER_CACHE_TTL_SECONDS = 900  # 15 minutes
-_WEATHER_MEM_CACHE = {"fetched_at": 0.0, "data": None}
+_WEATHER_MEM_CACHE = {"fetched_at": 0.0, "location_key": "", "data": None}
 
 
 def _escape_like_pattern(raw_term: str) -> str:
@@ -52,13 +56,31 @@ def _escape_like_pattern(raw_term: str) -> str:
 
 
 def _get_time_greeting() -> str:
-    """Returns a time-of-day greeting for the Dashboard welcome capsule."""
-    hour = datetime.now().hour
+    """Returns a PHT time-of-day greeting for the Dashboard welcome capsule."""
+    hour = datetime.now(PHT).hour
     if hour < 12:
         return "Good morning"
     if hour < 18:
         return "Good afternoon"
     return "Good evening"
+
+
+def _get_pht_today_utc_bounds() -> tuple[str, str]:
+    """
+    Converts today's PHT midnight boundaries into naive UTC SQL timestamp strings
+    so datetime range filters keep MySQL/TiDB indexes active.
+    """
+    today_pht = datetime.now(PHT).date()
+    start_utc = (
+        datetime(today_pht.year, today_pht.month, today_pht.day, tzinfo=PHT)
+        .astimezone(timezone.utc)
+        .replace(tzinfo=None)
+    )
+    end_utc = start_utc + timedelta(days=1)
+    return (
+        start_utc.strftime("%Y-%m-%d %H:%M:%S"),
+        end_utc.strftime("%Y-%m-%d %H:%M:%S"),
+    )
 
 
 def _upsert_setting(cursor, setting_key: str, setting_value: str) -> None:
@@ -77,6 +99,53 @@ def _upsert_setting(cursor, setting_key: str, setting_value: str) -> None:
             "INSERT INTO system_settings (setting_key, setting_value) VALUES (%s, %s)",
             (setting_key, setting_value),
         )
+
+
+def get_shop_location() -> dict:
+    """
+    Loads the Owner-configured shop location (name, latitude, longitude) from
+    system_settings, falling back cleanly to San Jose, Batangas when unset.
+    """
+    try:
+        with get_db_cursor() as cursor:
+            cursor.execute(
+                "SELECT setting_value FROM system_settings WHERE setting_key = %s LIMIT 1",
+                (SHOP_LOCATION_SETTING_KEY,),
+            )
+            row = cursor.fetchone()
+            if row and row.get("setting_value"):
+                parsed = json.loads(row["setting_value"])
+                name = str(parsed.get("name") or "").strip()
+                lat = float(parsed["latitude"])
+                lon = float(parsed["longitude"])
+                if name and -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+                    return {
+                        "name": name[:120],
+                        "latitude": round(lat, 4),
+                        "longitude": round(lon, 4),
+                    }
+    except Exception as exc:
+        logger.debug("[WEATHER] Using default shop location due to read issue: %s", exc)
+
+    return dict(DEFAULT_SHOP_LOCATION)
+
+
+def invalidate_weather_cache() -> None:
+    """Clears the in-memory weather cache immediately when the Owner changes shop location."""
+    _WEATHER_MEM_CACHE["fetched_at"] = 0.0
+    _WEATHER_MEM_CACHE["location_key"] = ""
+    _WEATHER_MEM_CACHE["data"] = None
+
+
+def _build_open_meteo_url(latitude: float, longitude: float) -> str:
+    """Constructs the Open-Meteo current + daily rain probability URL for any coordinate pair."""
+    return (
+        "https://api.open-meteo.com/v1/forecast"
+        f"?latitude={latitude:.4f}&longitude={longitude:.4f}"
+        "&current=temperature_2m,relative_humidity_2m,precipitation,weather_code"
+        "&daily=precipitation_probability_max"
+        "&timezone=Asia%2FManila&forecast_days=1"
+    )
 
 
 def _describe_weather_code(code: int) -> str:
@@ -125,24 +194,31 @@ def _build_drying_advisory(
     )
 
 
-def _get_batangas_weather() -> dict:
+def _get_shop_weather() -> dict:
     """
-    Fetches current weather and daily rain probability for San Jose, Batangas
+    Fetches live weather and daily rain probability for the configured shop location
     from Open-Meteo with a 15-minute memory cache and database offline fallback.
     """
+    loc = get_shop_location()
+    location_name = loc["name"]
+    latitude = loc["latitude"]
+    longitude = loc["longitude"]
+    location_key = f"{location_name}|{latitude:.4f}|{longitude:.4f}"
+
     now_ts = time.time()
     if (
         _WEATHER_MEM_CACHE["data"] is not None
+        and _WEATHER_MEM_CACHE["location_key"] == location_key
         and (now_ts - _WEATHER_MEM_CACHE["fetched_at"]) < WEATHER_CACHE_TTL_SECONDS
     ):
         return _WEATHER_MEM_CACHE["data"]
 
     try:
         req = urllib.request.Request(
-            WEATHER_API_URL,
-            headers={"User-Agent": "WashWise-POS/1.0"},
+            _build_open_meteo_url(latitude, longitude),
+            headers={"User-Agent": "WashWise-POS/2.0"},
         )
-        with urllib.request.urlopen(req, timeout=2.0) as resp:
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
 
         current = payload.get("current") or {}
@@ -162,17 +238,20 @@ def _get_batangas_weather() -> dict:
         weather_data = {
             "available": True,
             "is_cached": False,
-            "location": WEATHER_LOCATION_NAME,
+            "location": location_name,
+            "latitude": latitude,
+            "longitude": longitude,
             "temp_c": temp_c,
             "humidity": humidity,
             "rain_prob": rain_prob,
             "condition": condition,
             "advisory_tone": advisory_tone,
             "advisory": advisory_text,
-            "updated_at": datetime.now().strftime("%I:%M %p"),
+            "updated_at": datetime.now(PHT).strftime("%I:%M %p").lstrip("0"),
         }
 
         _WEATHER_MEM_CACHE["fetched_at"] = now_ts
+        _WEATHER_MEM_CACHE["location_key"] = location_key
         _WEATHER_MEM_CACHE["data"] = weather_data
 
         # Persist latest reading so offline mode still displays recent local weather
@@ -187,7 +266,7 @@ def _get_batangas_weather() -> dict:
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError) as exc:
         logger.info("[WEATHER] Live weather unavailable, checking local cache: %s", exc)
 
-    # Offline fallback: load last persisted weather reading from system_settings
+    # Offline fallback: load last persisted reading only if it matches the active shop location
     try:
         with get_db_cursor() as cursor:
             cursor.execute(
@@ -197,16 +276,19 @@ def _get_batangas_weather() -> dict:
             row = cursor.fetchone()
             if row and row.get("setting_value"):
                 cached = json.loads(row["setting_value"])
-                cached["is_cached"] = True
-                cached["available"] = True
-                return cached
+                if (cached.get("location") or "").strip().lower() == location_name.lower():
+                    cached["is_cached"] = True
+                    cached["available"] = True
+                    return cached
     except Exception as cache_exc:
         logger.debug("[WEATHER] Failed reading persisted weather cache: %s", cache_exc)
 
     return {
         "available": False,
         "is_cached": True,
-        "location": WEATHER_LOCATION_NAME,
+        "location": location_name,
+        "latitude": latitude,
+        "longitude": longitude,
         "temp_c": None,
         "humidity": None,
         "rain_prob": None,
@@ -215,6 +297,10 @@ def _get_batangas_weather() -> dict:
         "advisory": "Live weather forecast will sync automatically once internet is available.",
         "updated_at": "",
     }
+
+
+# Backward-compatible alias in case external helpers reference the previous name
+_get_batangas_weather = _get_shop_weather
 
 
 def _build_notifications_for_user(user_id: int, role: str) -> list[dict]:
@@ -376,6 +462,233 @@ def _resolve_sidebar_user_display(user_id: int) -> dict:
     }
 
 
+def _fetch_dashboard_snapshot(user_id: int, role: str) -> dict:
+    """
+    Single source of truth for both the initial /dashboard render and the
+    live /api/dashboard/live polling endpoint. Uses PHT daily bounds and
+    excludes cancelled/voided orders from KPI totals.
+    """
+    today_start_utc, tomorrow_start_utc = _get_pht_today_utc_bounds()
+
+    # Initialize all local variables upfront to prevent UnboundLocalError
+    today_sales = 0.0
+    assigned_count = 0
+    pending_count = 0
+    in_progress_count = 0
+    completed_count = 0
+    recent_orders = []
+    priority_orders = []
+
+    with get_db_cursor() as cursor:
+        if role == "Owner":
+            cursor.execute(
+                """
+                SELECT COALESCE(SUM(p.amount), 0) AS total
+                FROM payments p
+                JOIN orders o ON p.order_id = o.order_id
+                WHERE p.paid_at >= %s
+                  AND p.paid_at < %s
+                  AND p.payment_status = 'paid'
+                  AND o.status NOT IN ('cancelled', 'voided')
+                """,
+                (today_start_utc, tomorrow_start_utc),
+            )
+            today_sales = float(cursor.fetchone()["total"])
+
+            cursor.execute("SELECT COUNT(*) AS cnt FROM orders WHERE status = 'pending'")
+            pending_count = int(cursor.fetchone()["cnt"])
+
+            cursor.execute(
+                "SELECT COUNT(*) AS cnt FROM orders WHERE status = 'in process'"
+            )
+            in_progress_count = int(cursor.fetchone()["cnt"])
+
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS cnt FROM orders
+                WHERE status = 'completed'
+                  AND COALESCE(claimed_at, updated_at, created_at) >= %s
+                  AND COALESCE(claimed_at, updated_at, created_at) < %s
+                """,
+                (today_start_utc, tomorrow_start_utc),
+            )
+            completed_count = int(cursor.fetchone()["cnt"])
+
+            # Top 10 recent shop-wide orders
+            cursor.execute(
+                """
+                SELECT
+                    o.order_id,
+                    o.order_number,
+                    c.customer_id,
+                    c.first_name,
+                    c.last_name,
+                    c.address,
+                    o.total_amount,
+                    o.status,
+                    o.created_at,
+                    GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name
+                FROM orders o
+                JOIN customers c ON o.customer_id = c.customer_id
+                LEFT JOIN order_items oi ON o.order_id = oi.order_id
+                GROUP BY
+                    o.order_id, o.order_number, c.customer_id, c.first_name,
+                    c.last_name, c.address, o.total_amount, o.status, o.created_at
+                ORDER BY o.created_at DESC
+                LIMIT %s
+                """,
+                (RECENT_ORDERS_LIMIT,),
+            )
+            recent_orders = cursor.fetchall()
+
+            # Actionable priority queue (up to 10 ready or unpaid orders)
+            cursor.execute(
+                """
+                SELECT
+                    o.order_id,
+                    o.order_number,
+                    o.status,
+                    o.total_amount,
+                    o.created_at,
+                    c.first_name,
+                    c.last_name,
+                    EXISTS(
+                        SELECT 1 FROM payments p
+                        WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
+                    ) AS is_paid
+                FROM orders o
+                JOIN customers c ON o.customer_id = c.customer_id
+                WHERE o.status IN ('pending', 'in process', 'ready')
+                  AND (
+                      o.status = 'ready'
+                      OR NOT EXISTS (
+                          SELECT 1 FROM payments p
+                          WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
+                      )
+                  )
+                ORDER BY
+                    CASE WHEN o.status = 'ready' THEN 0 ELSE 1 END,
+                    o.created_at ASC
+                LIMIT %s
+                """,
+                (PRIORITY_QUEUE_LIMIT,),
+            )
+            priority_orders = cursor.fetchall()
+        else:
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS cnt FROM orders
+                WHERE user_id = %s
+                  AND created_at >= %s
+                  AND created_at < %s
+                  AND status NOT IN ('cancelled', 'voided')
+                """,
+                (user_id, today_start_utc, tomorrow_start_utc),
+            )
+            assigned_count = int(cursor.fetchone()["cnt"])
+
+            cursor.execute(
+                "SELECT COUNT(*) AS cnt FROM orders WHERE user_id = %s AND status = 'pending'",
+                (user_id,),
+            )
+            pending_count = int(cursor.fetchone()["cnt"])
+
+            cursor.execute(
+                "SELECT COUNT(*) AS cnt FROM orders WHERE user_id = %s AND status = 'in process'",
+                (user_id,),
+            )
+            in_progress_count = int(cursor.fetchone()["cnt"])
+
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS cnt FROM orders
+                WHERE user_id = %s
+                  AND status = 'completed'
+                  AND COALESCE(claimed_at, updated_at, created_at) >= %s
+                  AND COALESCE(claimed_at, updated_at, created_at) < %s
+                """,
+                (user_id, today_start_utc, tomorrow_start_utc),
+            )
+            completed_count = int(cursor.fetchone()["cnt"])
+
+            # Top 10 recent orders assigned to this staff member
+            cursor.execute(
+                """
+                SELECT
+                    o.order_id,
+                    o.order_number,
+                    c.customer_id,
+                    c.first_name,
+                    c.last_name,
+                    c.address,
+                    o.total_amount,
+                    o.status,
+                    o.created_at,
+                    GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name
+                FROM orders o
+                JOIN customers c ON o.customer_id = c.customer_id
+                LEFT JOIN order_items oi ON o.order_id = oi.order_id
+                WHERE o.user_id = %s
+                GROUP BY
+                    o.order_id, o.order_number, c.customer_id, c.first_name,
+                    c.last_name, c.address, o.total_amount, o.status, o.created_at
+                ORDER BY o.created_at DESC
+                LIMIT %s
+                """,
+                (user_id, RECENT_ORDERS_LIMIT),
+            )
+            recent_orders = cursor.fetchall()
+
+            # Personal priority queue (up to 10 ready or unpaid orders)
+            cursor.execute(
+                """
+                SELECT
+                    o.order_id,
+                    o.order_number,
+                    o.status,
+                    o.total_amount,
+                    o.created_at,
+                    c.first_name,
+                    c.last_name,
+                    EXISTS(
+                        SELECT 1 FROM payments p
+                        WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
+                    ) AS is_paid
+                FROM orders o
+                JOIN customers c ON o.customer_id = c.customer_id
+                WHERE o.user_id = %s
+                  AND o.status IN ('pending', 'in process', 'ready')
+                  AND (
+                      o.status = 'ready'
+                      OR NOT EXISTS (
+                          SELECT 1 FROM payments p
+                          WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
+                      )
+                  )
+                ORDER BY
+                    CASE WHEN o.status = 'ready' THEN 0 ELSE 1 END,
+                    o.created_at ASC
+                LIMIT %s
+                """,
+                (user_id, PRIORITY_QUEUE_LIMIT),
+            )
+            priority_orders = cursor.fetchall()
+
+    weather = _get_shop_weather()
+
+    return {
+        "greeting": _get_time_greeting(),
+        "today_sales": today_sales,
+        "assigned_count": assigned_count,
+        "pending_count": pending_count,
+        "in_progress_count": in_progress_count,
+        "completed_count": completed_count,
+        "recent_orders": recent_orders,
+        "priority_orders": priority_orders,
+        "weather": weather,
+    }
+
+
 @bp.app_context_processor
 def inject_global_notifications():
     """Injects notifications, badge count, and sidebar profile details into all templates."""
@@ -406,211 +719,103 @@ def inject_global_notifications():
 def index():
     """
     Renders the Daily Operations Dashboard:
-    - Owner View: Today's paid sales, shop-wide order statuses, recent shop
-                  orders, live Batangas weather advisory, and actionable
+    - Owner View: Today's paid sales, shop-wide order statuses, top 10 recent
+                  shop orders, live shop weather advisory, and actionable
                   ready/unpaid priority queue.
     - Staff View: Personal assigned orders today, personal order statuses,
-                  personal recent orders, live weather advisory, and personal
-                  ready/unpaid priority queue.
+                  top 10 personal recent orders, live weather advisory, and
+                  personal ready/unpaid priority queue.
     """
     user_id = session.get("user_id")
-    role = session.get("role")
+    role = session.get("role", "Staff")
+    snapshot = _fetch_dashboard_snapshot(user_id, role)
 
-    today_sales = 0.0
-    assigned_count = 0
+    return render_template("dashboard/index.html", **snapshot)
 
-    with get_db_cursor() as cursor:
-        if role == "Owner":
-            cursor.execute(
-                """
-                SELECT COALESCE(SUM(amount), 0) AS total
-                FROM payments
-                WHERE DATE(paid_at) = CURDATE() AND payment_status = 'paid'
-                """
+
+@bp.route("/api/dashboard/live")
+@login_required
+def live_snapshot():
+    """
+    Lightweight JSON polling endpoint that keeps Dashboard KPIs, Top 10 Recent
+    Orders, Counter Focus Priority Queue, and Shop Weather automatically synced
+    without full page reloads.
+    """
+    user_id = session.get("user_id")
+    role = session.get("role", "Staff")
+
+    try:
+        snapshot = _fetch_dashboard_snapshot(user_id, role)
+
+        recent_payload = [
+            {
+                "order_id": int(row["order_id"]),
+                "order_number": row["order_number"],
+                "customer_name": f"{row['first_name']} {row['last_name']}".strip(),
+                "service_name": row.get("service_name") or "—",
+                "total_amount": round(float(row.get("total_amount") or 0.0), 2),
+                "status": (row.get("status") or "").lower(),
+                "url": url_for("orders.orders", q=row["order_number"]),
+            }
+            for row in snapshot["recent_orders"]
+        ]
+
+        priority_payload = []
+        ready_cnt = 0
+        unpaid_cnt = 0
+        for row in snapshot["priority_orders"]:
+            status_val = (row.get("status") or "").lower()
+            is_paid = bool(int(row.get("is_paid") or 0))
+            if status_val == "ready":
+                ready_cnt += 1
+            if not is_paid:
+                unpaid_cnt += 1
+
+            priority_payload.append(
+                {
+                    "order_id": int(row["order_id"]),
+                    "order_number": row["order_number"],
+                    "customer_name": f"{row['first_name']} {row['last_name']}".strip(),
+                    "total_amount": round(float(row.get("total_amount") or 0.0), 2),
+                    "status": status_val,
+                    "is_paid": is_paid,
+                    "url": (
+                        url_for("payments.payments", q=row["order_number"])
+                        if not is_paid
+                        else url_for("orders.orders", q=row["order_number"])
+                    ),
+                }
             )
-            today_sales = float(cursor.fetchone()["total"])
 
-            cursor.execute("SELECT COUNT(*) AS cnt FROM orders WHERE status = 'pending'")
-            pending_count = int(cursor.fetchone()["cnt"])
+        response = jsonify(
+            {
+                "ok": True,
+                "role": role,
+                "greeting": snapshot["greeting"],
+                "kpis": {
+                    "today_sales": round(float(snapshot["today_sales"]), 2),
+                    "assigned_count": int(snapshot["assigned_count"]),
+                    "pending_count": int(snapshot["pending_count"]),
+                    "in_progress_count": int(snapshot["in_progress_count"]),
+                    "completed_count": int(snapshot["completed_count"]),
+                },
+                "recent_orders": recent_payload,
+                "priority_orders": priority_payload,
+                "queue_counts": {
+                    "active": len(priority_payload),
+                    "ready": ready_cnt,
+                    "unpaid": unpaid_cnt,
+                },
+                "weather": snapshot["weather"],
+                "synced_at": datetime.now(PHT).strftime("%I:%M:%S %p").lstrip("0"),
+            }
+        )
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        return response
 
-            cursor.execute(
-                "SELECT COUNT(*) AS cnt FROM orders WHERE status = 'in process'"
-            )
-            in_progress_count = int(cursor.fetchone()["cnt"])
-
-            cursor.execute(
-                """
-                SELECT COUNT(*) AS cnt FROM orders
-                WHERE status = 'completed'
-                  AND DATE(COALESCE(claimed_at, updated_at, created_at)) = CURDATE()
-                """
-            )
-            completed_count = int(cursor.fetchone()["cnt"])
-
-            cursor.execute(
-                """
-                SELECT
-                    o.order_id,
-                    o.order_number,
-                    c.customer_id,
-                    c.first_name,
-                    c.last_name,
-                    c.address,
-                    o.total_amount,
-                    o.status,
-                    o.created_at,
-                    GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name
-                FROM orders o
-                JOIN customers c ON o.customer_id = c.customer_id
-                LEFT JOIN order_items oi ON o.order_id = oi.order_id
-                GROUP BY
-                    o.order_id, o.order_number, c.customer_id, c.first_name,
-                    c.last_name, c.address, o.total_amount, o.status, o.created_at
-                ORDER BY o.created_at DESC
-                LIMIT 8
-                """
-            )
-            recent_orders = cursor.fetchall()
-
-            # Actionable priority queue: orders ready for pickup or still awaiting payment
-            cursor.execute(
-                """
-                SELECT
-                    o.order_id,
-                    o.order_number,
-                    o.status,
-                    o.total_amount,
-                    o.created_at,
-                    c.first_name,
-                    c.last_name,
-                    EXISTS(
-                        SELECT 1 FROM payments p
-                        WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
-                    ) AS is_paid
-                FROM orders o
-                JOIN customers c ON o.customer_id = c.customer_id
-                WHERE o.status IN ('pending', 'in process', 'ready')
-                  AND (
-                      o.status = 'ready'
-                      OR NOT EXISTS (
-                          SELECT 1 FROM payments p
-                          WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
-                      )
-                  )
-                ORDER BY
-                    CASE WHEN o.status = 'ready' THEN 0 ELSE 1 END,
-                    o.created_at ASC
-                LIMIT 6
-                """
-            )
-            priority_orders = cursor.fetchall()
-        else:
-            cursor.execute(
-                """
-                SELECT COUNT(*) AS cnt FROM orders
-                WHERE user_id = %s AND DATE(created_at) = CURDATE()
-                """,
-                (user_id,),
-            )
-            assigned_count = int(cursor.fetchone()["cnt"])
-
-            cursor.execute(
-                "SELECT COUNT(*) AS cnt FROM orders WHERE user_id = %s AND status = 'pending'",
-                (user_id,),
-            )
-            pending_count = int(cursor.fetchone()["cnt"])
-
-            cursor.execute(
-                "SELECT COUNT(*) AS cnt FROM orders WHERE user_id = %s AND status = 'in process'",
-                (user_id,),
-            )
-            in_progress_count = int(cursor.fetchone()["cnt"])
-
-            cursor.execute(
-                """
-                SELECT COUNT(*) AS cnt FROM orders
-                WHERE user_id = %s AND status = 'completed'
-                  AND DATE(COALESCE(claimed_at, updated_at, created_at)) = CURDATE()
-                """,
-                (user_id,),
-            )
-            completed_count = int(cursor.fetchone()["cnt"])
-
-            cursor.execute(
-                """
-                SELECT
-                    o.order_id,
-                    o.order_number,
-                    c.customer_id,
-                    c.first_name,
-                    c.last_name,
-                    c.address,
-                    o.total_amount,
-                    o.status,
-                    o.created_at,
-                    GROUP_CONCAT(DISTINCT oi.service_name SEPARATOR ', ') AS service_name
-                FROM orders o
-                JOIN customers c ON o.customer_id = c.customer_id
-                LEFT JOIN order_items oi ON o.order_id = oi.order_id
-                WHERE o.user_id = %s
-                GROUP BY
-                    o.order_id, o.order_number, c.customer_id, c.first_name,
-                    c.last_name, c.address, o.total_amount, o.status, o.created_at
-                ORDER BY o.created_at DESC
-                LIMIT 8
-                """,
-                (user_id,),
-            )
-            recent_orders = cursor.fetchall()
-
-            cursor.execute(
-                """
-                SELECT
-                    o.order_id,
-                    o.order_number,
-                    o.status,
-                    o.total_amount,
-                    o.created_at,
-                    c.first_name,
-                    c.last_name,
-                    EXISTS(
-                        SELECT 1 FROM payments p
-                        WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
-                    ) AS is_paid
-                FROM orders o
-                JOIN customers c ON o.customer_id = c.customer_id
-                WHERE o.user_id = %s
-                  AND o.status IN ('pending', 'in process', 'ready')
-                  AND (
-                      o.status = 'ready'
-                      OR NOT EXISTS (
-                          SELECT 1 FROM payments p
-                          WHERE p.order_id = o.order_id AND p.payment_status = 'paid'
-                      )
-                  )
-                ORDER BY
-                    CASE WHEN o.status = 'ready' THEN 0 ELSE 1 END,
-                    o.created_at ASC
-                LIMIT 6
-                """,
-                (user_id,),
-            )
-            priority_orders = cursor.fetchall()
-
-    weather = _get_batangas_weather()
-
-    return render_template(
-        "dashboard/index.html",
-        greeting=_get_time_greeting(),
-        today_sales=today_sales,
-        assigned_count=assigned_count,
-        pending_count=pending_count,
-        in_progress_count=in_progress_count,
-        completed_count=completed_count,
-        recent_orders=recent_orders,
-        priority_orders=priority_orders,
-        weather=weather,
-    )
+    except Exception as exc:
+        logger.error("[DASHBOARD LIVE] Failed to build live snapshot: %s", exc)
+        return jsonify({"ok": False, "error": "Unable to refresh dashboard right now."}), 500
 
 
 # ==============================================================================

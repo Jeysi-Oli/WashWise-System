@@ -1,6 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/settings.html
-DESCRIPTION: Render the settings WashWise Jinja2 view.
+DESCRIPTION: Render the Owner Settings view including KYC approvals, SMS
+             pickup greeting, dynamic shop location & weather, Shop GCash QR,
+             and active team directory.
 #}
 
 {% extends 'base.html' %}
@@ -165,6 +167,121 @@ DESCRIPTION: Render the settings WashWise Jinja2 view.
     </section>
 
 </div>
+
+<!-- Dynamic Shop Location & Weather Configuration (Synced with Dashboard & AI Forecast) -->
+{% set active_loc = shop_location or {'name': 'San Jose, Batangas', 'latitude': 13.8778, 'longitude': 121.1047} %}
+{% set default_loc = default_shop_location or {'name': 'San Jose, Batangas', 'latitude': 13.8778, 'longitude': 121.1047} %}
+{% set is_default_loc = (active_loc.name|lower == default_loc.name|lower) %}
+
+<section class="panel" id="shopLocationSection">
+    <header class="panel-head">
+        <h2 class="panel-title">
+            Shop Location &amp; Weather
+            <span class="status status-completed">Live Sync</span>
+        </h2>
+        <span class="count-chip">Open-Meteo</span>
+    </header>
+
+    <p class="settings-desc">
+        Choose the city or municipality where your laundry shop operates. WashWise uses this location to fetch real-time drying weather on the <strong>Dashboard</strong> and the 7-day rain outlook for the <strong>AI Sales Forecast</strong>.
+    </p>
+
+    <div class="form-grid">
+
+        <!-- Left Column: Currently Active Shop Location -->
+        <div class="col-6">
+            <h3 class="settings-subhead">Active Shop Location</h3>
+
+            <div class="shop-location-current-box">
+                <span class="shop-location-name-display" id="activeShopLocationName">
+                    {{ active_loc.name }}
+                </span>
+                <div class="shop-location-coords">
+                    <span>Lat: {{ "%.4f"|format(active_loc.latitude|float) }}</span>
+                    <span aria-hidden="true">&bull;</span>
+                    <span>Lon: {{ "%.4f"|format(active_loc.longitude|float) }}</span>
+                </div>
+                <p class="shop-location-hint">
+                    Weather updates automatically every 15 minutes and caches the latest reading for offline use.
+                </p>
+            </div>
+
+            {% if not is_default_loc %}
+            <form
+                action="{{ url_for('settings.update_shop_location') }}"
+                method="POST"
+                class="form-actions js-once-form"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="reset_default" value="1" />
+                <button type="submit" class="btn-small">
+                    Reset to {{ default_loc.name }}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <!-- Right Column: Live Geocoding Search & Save Form -->
+        <div class="col-6">
+            <h3 class="settings-subhead">Change Shop Location</h3>
+
+            <form
+                action="{{ url_for('settings.update_shop_location') }}"
+                method="POST"
+                id="shopLocationForm"
+                class="js-once-form"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="location_name" id="shopLocationNameInput" value="" />
+                <input type="hidden" name="latitude" id="shopLocationLatInput" value="" />
+                <input type="hidden" name="longitude" id="shopLocationLonInput" value="" />
+
+                <div class="field">
+                    <label for="shopLocationSearch">
+                        Search City or Municipality
+                        <span class="label-optional">PH prioritized &bull; Powered by Open-Meteo</span>
+                    </label>
+                    <div class="location-search-wrap">
+                        <input
+                            type="search"
+                            id="shopLocationSearch"
+                            placeholder="e.g. Lipa City, Batangas City, Tanauan, Quezon City..."
+                            autocomplete="off"
+                            spellcheck="false"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-expanded="false"
+                            aria-controls="shopLocationResults"
+                            data-geocode-url="{{ url_for('settings.geocode_shop_location') }}"
+                        />
+                        <div
+                            class="location-results-dropdown"
+                            id="shopLocationResults"
+                            role="listbox"
+                            aria-label="Matching shop locations"
+                            hidden
+                        ></div>
+                    </div>
+                </div>
+
+                <!-- Selected Match Preview Before Saving -->
+                <div class="location-selected-preview" id="shopLocationSelectedPreview" hidden>
+                    <span id="shopLocationSelectedLabel">Selected location</span>
+                    <span id="shopLocationSelectedCoords">&mdash;</span>
+                </div>
+
+                <p class="modal-text-sm id-preview-error" id="shopLocationError" role="alert" hidden></p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="saveShopLocationBtn" disabled>
+                        Save Location
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</section>
 
 <!-- Middle Panel: Shop GCash QR Code Management (Synced Directly with /payments) -->
 <section class="panel">

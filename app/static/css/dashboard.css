@@ -4509,3 +4509,878 @@ body.dashboard-layout .forecast-toggle-btn.is-orders.is-active {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   DASHBOARD PAGE — WORKSPACE PULSE, EXACT-FIT ORDERS & HEIGHT-SYNCED FOCUS
+   ========================================================================== */
+
+/* Fix extra flex gap before comma in "Good evening, Name!" */
+body.dashboard-layout .dashboard-greeting .greeting-title {
+    display: block;
+    line-height: 1.25;
+}
+
+.dashboard-layout .greeting-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Subtle live auto-sync pulse integrated directly into the Workspace pill dot */
+@keyframes wwWorkspacePulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.52);
+    }
+    50% {
+        transform: scale(1.12);
+        box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
+    }
+}
+
+.dashboard-layout .role-mode-pill .role-mode-dot.is-live-pulse {
+    animation: wwWorkspacePulse 2.4s ease-in-out infinite;
+}
+
+.dashboard-layout .role-mode-pill.is-syncing .role-mode-dot.is-live-pulse {
+    animation-duration: 1.1s;
+}
+
+.dashboard-layout .role-mode-pill.is-offline .role-mode-dot.is-live-pulse {
+    background: #f59e0b;
+    animation: none;
+    box-shadow: none;
+}
+
+/* Subtle KPI highlight flash whenever a live count or sales value changes */
+@keyframes wwKpiFlash {
+    0% {
+        color: var(--ww-primary);
+        transform: scale(1.03);
+    }
+    100% {
+        color: inherit;
+        transform: scale(1);
+    }
+}
+
+.dashboard-layout .kpi-value-flash {
+    display: inline-block;
+    animation: wwKpiFlash 0.65s ease-out;
+}
+
+/* Balanced 2-Column Operational Workspace */
+body.dashboard-layout .dashboard-ops-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(380px, 1fr);
+    align-items: stretch;
+    gap: 20px;
+    margin-bottom: 22px;
+}
+
+body.dashboard-layout .dashboard-ops-row .analytics-panel {
+    margin-bottom: 0;
+    min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Exact-Fit 4-Column Clickable Recent Orders Panel (Master Height Ruler)
+   -------------------------------------------------------------------------- */
+.dashboard-layout .recent-orders-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.dashboard-layout .recent-orders-header {
+    align-items: flex-start;
+    margin-bottom: 0 !important;
+}
+
+.dashboard-layout .recent-orders-header-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* Hugs the exact height of the 10 rows with zero dead space underneath */
+body.dashboard-layout .recent-orders-frame {
+    flex: 0 0 auto;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid rgba(42, 157, 143, 0.16);
+    background: rgba(255, 255, 255, 0.52);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Fixed 4-column distribution keeps everything aligned with zero horizontal overflow */
+body.dashboard-layout .recent-orders-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+body.dashboard-layout .recent-orders-table thead th {
+    padding: 11px 12px;
+    background: rgba(236, 248, 245, 0.92);
+    border-bottom: 1px solid rgba(42, 157, 143, 0.18);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.45px;
+    text-transform: uppercase;
+    color: var(--ww-primary-dark);
+    white-space: nowrap;
+}
+
+body.dashboard-layout .recent-orders-table thead th:nth-child(1) {
+    width: 36%;
+    padding-left: 16px;
+}
+
+body.dashboard-layout .recent-orders-table thead th:nth-child(2) {
+    width: 28%;
+}
+
+body.dashboard-layout .recent-orders-table thead th:nth-child(3) {
+    width: 17%;
+    text-align: right;
+}
+
+body.dashboard-layout .recent-orders-table thead th:nth-child(4) {
+    width: 19%;
+    text-align: right;
+    padding-right: 16px;
+}
+
+body.dashboard-layout .recent-orders-table tbody td {
+    padding: 11px 12px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.1);
+    vertical-align: middle;
+    font-size: 13px;
+}
+
+body.dashboard-layout .recent-orders-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+body.dashboard-layout .recent-orders-table tbody td:first-child {
+    padding-left: 16px;
+}
+
+body.dashboard-layout .recent-orders-table tbody td:last-child {
+    padding-right: 16px;
+}
+
+/* Clickable Row Affordance & Accessibility (No Arrow Clutter) */
+body.dashboard-layout .recent-order-row {
+    cursor: pointer;
+    transition: background-color 0.16s ease;
+}
+
+body.dashboard-layout .recent-order-row:hover {
+    background: rgba(42, 157, 143, 0.09);
+}
+
+body.dashboard-layout .recent-order-row:focus-visible {
+    outline: 2px solid var(--ww-primary);
+    outline-offset: -2px;
+    background: rgba(42, 157, 143, 0.12);
+}
+
+.dashboard-layout .recent-order-link {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.dashboard-layout .recent-customer-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ww-ink);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.16s ease;
+}
+
+.dashboard-layout .recent-order-row:hover .recent-customer-name {
+    color: var(--ww-primary-dark);
+}
+
+.dashboard-layout .recent-order-code {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ww-muted);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.dashboard-layout .recent-orders-table .cell-service {
+    color: var(--ww-ink);
+    font-weight: 600;
+    font-size: 12.5px;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.dashboard-layout .recent-orders-table .cell-money-right {
+    text-align: right;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ww-ink);
+}
+
+body.dashboard-layout .recent-orders-table .cell-status-action {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Counter Focus Panel (Follows Recent Orders Height + Scrollable 10-Item Queue)
+   -------------------------------------------------------------------------- */
+.dashboard-layout .ops-focus-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.dashboard-layout .ops-focus-panel .ops-focus-header {
+    align-items: flex-start;
+    margin-bottom: 0;
+}
+
+.dashboard-layout .ops-focus-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dashboard-layout .ops-focus-subtitle {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ww-muted);
+    line-height: 1.3;
+}
+
+/* Guarantee HTML hidden attribute overrides flex/grid rules during offline weather */
+.dashboard-layout .weather-temp-pill[hidden],
+.dashboard-layout .weather-metrics-row[hidden],
+.dashboard-layout .weather-updated-tag[hidden],
+.dashboard-layout .location-results-dropdown[hidden] {
+    display: none !important;
+}
+
+.dashboard-layout .ops-focus-panel .weather-advisory-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    box-shadow:
+        0 10px 22px -12px rgba(16, 68, 62, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* Weather Row 1: Single-line Location Name + Owner Change Pill */
+.dashboard-layout .weather-location-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+}
+
+.dashboard-layout .ops-focus-panel .weather-location-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ww-ink);
+    line-height: 1.25;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-layout .weather-location-edit {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(42, 157, 143, 0.32);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--ww-primary-dark);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.dashboard-layout .weather-location-edit:hover {
+    background: var(--ww-primary);
+    border-color: var(--ww-primary);
+    color: #ffffff;
+}
+
+/* Weather Row 2: Icon + Condition on Left, Temperature Pill on Right */
+.dashboard-layout .weather-hero-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.dashboard-layout .weather-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.dashboard-layout .weather-icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(42, 157, 143, 0.22);
+    color: var(--ww-primary-dark);
+    box-shadow: 0 4px 10px rgba(16, 68, 62, 0.08);
+}
+
+.dashboard-layout .weather-advisory-card.tone-rain .weather-icon-badge {
+    color: #2563eb;
+    border-color: rgba(59, 130, 246, 0.28);
+}
+
+.dashboard-layout .weather-advisory-card.tone-humid .weather-icon-badge {
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.32);
+}
+
+.dashboard-layout .weather-advisory-card.tone-clear .weather-icon-badge {
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.28);
+}
+
+.dashboard-layout .weather-advisory-card.tone-neutral .weather-icon-badge {
+    color: #475569;
+    border-color: rgba(100, 116, 139, 0.24);
+}
+
+.dashboard-layout .ops-focus-panel .weather-condition-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ww-muted);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-layout .ops-focus-panel .weather-advisory-text {
+    margin: 0;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.76);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ww-ink);
+}
+
+/* 2 Frosted At-a-Glance Counter Mini-Tiles */
+.dashboard-layout .counter-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.dashboard-layout .counter-mini-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 14px;
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.58);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+        0 8px 18px -10px rgba(16, 68, 62, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    overflow: hidden;
+}
+
+.dashboard-layout .counter-mini-tile::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 3.5px;
+}
+
+.dashboard-layout .counter-mini-tile.is-ready::before {
+    background: linear-gradient(180deg, var(--ww-primary) 0%, var(--ww-green) 100%);
+}
+
+.dashboard-layout .counter-mini-tile.is-unpaid::before {
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+}
+
+.dashboard-layout .counter-mini-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: var(--ww-muted);
+}
+
+.dashboard-layout .counter-mini-value {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    color: var(--ww-ink);
+}
+
+.dashboard-layout .counter-mini-tile.is-ready .counter-mini-value {
+    color: var(--ww-primary-dark);
+}
+
+.dashboard-layout .counter-mini-tile.is-unpaid .counter-mini-value {
+    color: #b45309;
+}
+
+/* Actionable 2-Row Priority Queue (Scrollable Window Up to 10 Items) */
+.dashboard-layout .ops-focus-panel .priority-queue-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 360px;
+    padding-right: 4px;
+    padding-bottom: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(42, 157, 143, 0.45) transparent;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-list::-webkit-scrollbar {
+    display: block;
+    width: 6px;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-list::-webkit-scrollbar-thumb {
+    background: rgba(42, 157, 143, 0.42);
+    border-radius: 999px;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(27, 107, 97, 0.68);
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 14px 12px 16px;
+    border-radius: 15px;
+    border: 1px solid rgba(42, 157, 143, 0.18);
+    background: rgba(255, 255, 255, 0.78);
+    text-decoration: none;
+    color: var(--ww-ink);
+    overflow: hidden;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-item::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    bottom: 9px;
+    left: 5px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--ww-primary);
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-item.is-unpaid::before {
+    background: var(--ww-amber);
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-item:hover {
+    border-color: var(--ww-primary);
+    background: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -10px rgba(16, 68, 62, 0.22);
+}
+
+.dashboard-layout .priority-item-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+}
+
+.dashboard-layout .ops-focus-panel .priority-item-customer {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ww-ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-layout .priority-item-amount {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ww-ink);
+}
+
+.dashboard-layout .priority-item-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+.dashboard-layout .priority-item-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.dashboard-layout .ops-focus-panel .priority-item-id {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ww-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-layout .priority-item-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.dashboard-layout .priority-item-cta.is-collect {
+    background: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+}
+
+.dashboard-layout .priority-item-cta.is-release {
+    background: rgba(42, 157, 143, 0.15);
+    color: var(--ww-primary-dark);
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-item:hover .priority-item-cta.is-collect {
+    background: #f59e0b;
+    color: #ffffff;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-item:hover .priority-item-cta.is-release {
+    background: var(--ww-primary);
+    color: #ffffff;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 24px 16px;
+    border-radius: 16px;
+    border: 1px dashed rgba(42, 157, 143, 0.34);
+    background: rgba(255, 255, 255, 0.54);
+    text-align: center;
+}
+
+.dashboard-layout .priority-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-empty strong {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ww-ink);
+}
+
+.dashboard-layout .ops-focus-panel .priority-queue-empty span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ww-muted);
+    line-height: 1.4;
+}
+
+/* Desktop Height-Sync Lock: Recent Shop Orders Sets Height, Counter Focus Follows */
+@media (min-width: 1221px) {
+    body.dashboard-layout .dashboard-ops-row {
+        grid-auto-rows: minmax(520px, auto);
+    }
+
+    body.dashboard-layout .dashboard-ops-row .ops-focus-panel {
+        height: 0;
+        min-height: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .dashboard-layout .ops-focus-panel .ops-focus-header,
+    .dashboard-layout .ops-focus-panel .weather-advisory-card,
+    .dashboard-layout .ops-focus-panel .counter-mini-grid,
+    .dashboard-layout .ops-focus-panel .priority-queue-head {
+        flex-shrink: 0;
+    }
+
+    .dashboard-layout .ops-focus-panel .priority-queue-section {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .dashboard-layout .ops-focus-panel .priority-queue-list {
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Settings Page — Dynamic Shop Location & Open-Meteo Geocoding Autocomplete
+   -------------------------------------------------------------------------- */
+.dashboard-layout .shop-location-current-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid rgba(42, 157, 143, 0.24);
+    background: rgba(255, 255, 255, 0.68);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dashboard-layout .shop-location-name-display {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ww-ink);
+    line-height: 1.3;
+}
+
+.dashboard-layout .shop-location-coords {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ww-primary-dark);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-layout .shop-location-hint {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ww-muted);
+    line-height: 1.45;
+}
+
+.dashboard-layout .location-search-wrap {
+    position: relative;
+}
+
+.dashboard-layout .location-results-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 35;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 15px;
+    border: 1px solid rgba(42, 157, 143, 0.28);
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 18px 36px -12px rgba(16, 68, 62, 0.24);
+}
+
+body.dashboard-layout .location-result-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    margin: 0 !important;
+    padding: 9px 12px !important;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ww-ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+body.dashboard-layout .location-result-btn:hover,
+body.dashboard-layout .location-result-btn:focus-visible {
+    background: rgba(42, 157, 143, 0.12);
+    outline: none;
+}
+
+.dashboard-layout .location-result-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ww-ink);
+}
+
+.dashboard-layout .location-result-meta {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ww-muted);
+}
+
+.dashboard-layout .location-selected-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    background: rgba(236, 253, 245, 0.85);
+    font-size: 12px;
+    font-weight: 700;
+    color: #047857;
+}
+
+.dashboard-layout .location-selected-preview[hidden] {
+    display: none !important;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1220px) {
+    body.dashboard-layout .dashboard-ops-row {
+        grid-template-columns: 1fr;
+    }
+
+    body.dashboard-layout .dashboard-ops-row .ops-focus-panel {
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .dashboard-layout .ops-focus-panel .priority-queue-list {
+        max-height: 360px;
+    }
+}
+
+@media (max-width: 680px) {
+    body.dashboard-layout .recent-orders-frame {
+        overflow-x: auto;
+    }
+
+    body.dashboard-layout .recent-orders-table {
+        min-width: 520px;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-layout .weather-hero-row {
+        flex-wrap: wrap;
+    }
+
+    .dashboard-layout .counter-mini-tile {
+        padding: 10px 12px;
+    }
+
+    .dashboard-layout .counter-mini-value {
+        font-size: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-layout .role-mode-pill .role-mode-dot.is-live-pulse,
+    .dashboard-layout .kpi-value-flash {
+        animation: none !important;
+    }
+
+    .dashboard-layout .ops-focus-panel *,
+    .dashboard-layout .ops-focus-panel *::before,
+    .dashboard-layout .ops-focus-panel *::after,
+    .dashboard-layout .recent-order-row {
+        transition-duration: 0.01ms !important;
+    }
+}
