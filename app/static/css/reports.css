@@ -1,7 +1,8 @@
 /*
 STYLESHEET: app/static/css/reports.css
-DESCRIPTION: Style the role-scoped WashWise Reports interface on screen and
-             format clean, landscape executive reports for Print / Save PDF.
+DESCRIPTION: Style the executive WashWise Reports interface (full-width 4-card
+             category switcher, clean filter tray, aligned financial ledger) and
+             preserve landscape Print / Save PDF formatting.
 */
 
 /* Print-only official letterhead & signatory footer remain hidden on screen */
@@ -10,61 +11,196 @@ DESCRIPTION: Style the role-scoped WashWise Reports interface on screen and
     display: none;
 }
 
-body.dashboard-layout .reports-filter-panel {
-    gap: 0;
-    padding: 26px 28px 24px;
+/* ==========================================================================
+   1. FULL-WIDTH 4-CARD REPORT CATEGORY SWITCHER (OWNER ONLY)
+   ========================================================================== */
+body.dashboard-layout .reports-tabs.reports-tabs-card {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin: 0 0 20px;
+    padding: 8px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(42, 157, 143, 0.16);
+    box-shadow: 0 6px 20px rgba(16, 68, 62, 0.06);
+    box-sizing: border-box;
 }
 
-body.dashboard-layout .reports-filter-panel .panel-head {
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn {
+    display: flex;
     align-items: center;
-    gap: 14px 18px;
+    justify-content: flex-start;
+    gap: 11px;
+    width: 100%;
+    min-height: 62px;
+    padding: 11px 14px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--ww-muted);
+    text-decoration: none;
+    text-align: left;
+    box-shadow: none;
+    box-sizing: border-box;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn:hover:not(.is-active) {
+    background: rgba(42, 157, 143, 0.07);
+    color: var(--ww-ink);
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn.is-active {
+    background: #ffffff;
+    border-color: rgba(42, 157, 143, 0.28);
+    color: var(--ww-ink);
+    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.10);
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(42, 157, 143, 0.10);
+    color: var(--ww-primary, #2a9d8f);
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn.is-active .report-tab-icon {
+    background: var(--ww-primary, #2a9d8f);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(42, 157, 143, 0.28);
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ww-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   2. EXECUTIVE FILTER & EXPORT CONTROL PANEL
+   ========================================================================== */
+body.dashboard-layout .reports-filter-panel {
+    gap: 0;
+    padding: 22px 24px 22px;
     margin-bottom: 20px;
+}
+
+body.dashboard-layout .reports-control-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 18px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.12);
 }
 
 body.dashboard-layout .reports-head-title-wrap {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 7px;
     min-width: 0;
+    flex: 1;
+}
+
+body.dashboard-layout .reports-filter-panel .panel-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+body.dashboard-layout .reports-meta-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+body.dashboard-layout .reports-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(42, 157, 143, 0.22);
+    background: rgba(42, 157, 143, 0.08);
+    color: var(--ww-primary-dark);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+body.dashboard-layout .reports-meta-pill.is-soft {
+    border-color: rgba(100, 116, 139, 0.2);
+    background: rgba(248, 250, 252, 0.9);
+    color: var(--ww-muted);
 }
 
 body.dashboard-layout .reports-scope-note {
     margin: 0;
     color: var(--ww-muted);
     font-size: 12.5px;
-    font-weight: 600;
-    line-height: 1.4;
+    font-weight: 500;
+    line-height: 1.45;
 }
 
+/* Header Export & Print Toolbar (Consistent WashWise Rounded Pill Scale) */
 body.dashboard-layout .reports-header-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
 }
 
-body.dashboard-layout .reports-filter-panel .panel-title {
-    flex-wrap: wrap;
-    row-gap: 7px;
-}
-
-body.dashboard-layout .reports-filter-panel #printReportBtn,
-body.dashboard-layout .reports-filter-panel #exportCsvBtn,
-body.dashboard-layout .reports-filter-panel #exportExcelBtn,
-body.dashboard-layout .reports-filter-panel .report-tab-btn,
-body.dashboard-layout .reports-filter-panel .reports-form-actions button,
-body.dashboard-layout .reports-filter-panel .reports-form-actions a {
+body.dashboard-layout .reports-header-actions #printReportBtn,
+body.dashboard-layout .reports-header-actions #exportCsvBtn,
+body.dashboard-layout .reports-header-actions #exportExcelBtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 42px;
-    height: 42px;
-    margin: 0 !important;
-    padding: 0 18px !important;
+    gap: 7px;
+    min-height: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0 15px;
     border-radius: 999px;
-    font-family: inherit;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     line-height: 1;
     white-space: nowrap;
@@ -72,45 +208,32 @@ body.dashboard-layout .reports-filter-panel .reports-form-actions a {
     box-sizing: border-box;
 }
 
-body.dashboard-layout .reports-filter-panel #printReportBtn,
-body.dashboard-layout .reports-filter-panel #exportExcelBtn {
-    min-width: 136px;
-    gap: 8px;
-}
-
-body.dashboard-layout .reports-filter-panel #exportCsvBtn {
-    min-width: 88px;
-    padding: 0 15px !important;
-    gap: 6px;
-}
-
-body.dashboard-layout .reports-filter-panel #printReportBtn,
-body.dashboard-layout .reports-filter-panel #exportCsvBtn {
-    border: 1px solid rgba(42, 157, 143, 0.3);
-    background: rgba(255, 255, 255, 0.84);
+body.dashboard-layout .reports-header-actions #printReportBtn,
+body.dashboard-layout .reports-header-actions #exportCsvBtn {
+    border: 1px solid rgba(42, 157, 143, 0.28);
+    background: rgba(255, 255, 255, 0.9);
     color: var(--ww-primary-dark);
-    box-shadow: 0 3px 10px rgba(16, 68, 62, 0.06);
+    box-shadow: 0 2px 8px rgba(16, 68, 62, 0.05);
     cursor: pointer;
-    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
 
-body.dashboard-layout .reports-filter-panel #printReportBtn:hover:not(:disabled),
-body.dashboard-layout .reports-filter-panel #exportCsvBtn:hover:not(.is-busy) {
+body.dashboard-layout .reports-header-actions #printReportBtn:hover:not(:disabled),
+body.dashboard-layout .reports-header-actions #exportCsvBtn:hover:not(.is-busy) {
     border-color: var(--ww-primary);
-    background: rgba(42, 157, 143, 0.1);
-    color: var(--ww-primary-dark);
+    background: rgba(42, 157, 143, 0.10);
     transform: translateY(-1px);
 }
 
-body.dashboard-layout .reports-filter-panel #exportExcelBtn {
+body.dashboard-layout .reports-header-actions #exportExcelBtn {
     background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
     border: 1px solid var(--ww-primary-dark);
-    color: #fff;
-    box-shadow: 0 7px 16px rgba(27, 107, 97, 0.2);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(27, 107, 97, 0.2);
     transition: filter 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
 }
 
-body.dashboard-layout .reports-filter-panel #exportExcelBtn:hover:not(.is-busy) {
+body.dashboard-layout .reports-header-actions #exportExcelBtn:hover:not(.is-busy) {
     filter: brightness(1.04);
     transform: translateY(-1px);
 }
@@ -122,59 +245,36 @@ body.dashboard-layout .reports-header-actions .is-busy {
     transform: none !important;
 }
 
-body.dashboard-layout .reports-filter-panel #exportCsvBtn:hover {
-    filter: brightness(1.04);
-    transform: translateY(-1px);
-}
-
-body.dashboard-layout .reports-tabs {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 9px;
-    margin: 0 0 22px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid rgba(42, 157, 143, 0.14);
-}
-
-body.dashboard-layout .reports-filter-panel .report-tab-btn {
-    min-width: 112px;
-    padding-inline: 20px !important;
-    border: 1px solid rgba(42, 157, 143, 0.25);
-    background: rgba(255, 255, 255, 0.76);
-    color: var(--ww-muted);
-    box-shadow: none;
-}
-
-body.dashboard-layout .reports-filter-panel .report-tab-btn:hover {
-    border-color: rgba(42, 157, 143, 0.5);
-    background: rgba(42, 157, 143, 0.1);
-    color: var(--ww-primary-dark);
-    transform: translateY(-1px);
-}
-
-body.dashboard-layout .reports-filter-panel .report-tab-btn.is-active {
-    border-color: var(--ww-primary-dark);
-    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
-    color: #fff;
-    box-shadow: 0 7px 16px rgba(27, 107, 97, 0.2);
+/* Soft Inner Filter Tray (Matches Settings Sub-Card Aesthetic) */
+body.dashboard-layout .reports-filter-tray {
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: rgba(246, 251, 250, 0.8);
+    border: 1px solid rgba(42, 157, 143, 0.14);
 }
 
 body.dashboard-layout #reportFilterForm .form-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: end;
-    gap: 16px;
+    gap: 14px;
 }
 
 body.dashboard-layout #reportFilterForm .field {
     min-width: 0;
+    margin-bottom: 0;
+}
+
+body.dashboard-layout #reportFilterForm .field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ww-ink);
 }
 
 body.dashboard-layout #reportFilterForm .field input,
 body.dashboard-layout #reportFilterForm .field select {
-    height: 48px;
-    border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.9);
+    height: 44px;
+    border-radius: 12px;
+    background-color: #ffffff;
 }
 
 body.dashboard-layout .reports-form-actions {
@@ -182,72 +282,108 @@ body.dashboard-layout .reports-form-actions {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 14px 20px;
-    margin-top: 20px;
+    gap: 12px 18px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(42, 157, 143, 0.12);
 }
 
-body.dashboard-layout .reports-filter-actions,
-body.dashboard-layout .reports-date-presets {
+body.dashboard-layout .reports-date-presets,
+body.dashboard-layout .reports-filter-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 9px;
-}
-
-body.dashboard-layout .reports-filter-actions #applyFiltersBtn {
-    min-width: 142px;
-    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
-}
-
-body.dashboard-layout .reports-filter-actions #resetFiltersBtn {
-    min-width: 92px;
-    border: 1px solid rgba(42, 157, 143, 0.28);
-    background: rgba(255, 255, 255, 0.78);
-    color: var(--ww-ink);
-    box-shadow: none;
+    gap: 8px;
 }
 
 body.dashboard-layout .reports-date-presets .reports-action-label {
-    margin-right: 2px;
+    margin-right: 4px;
     color: var(--ww-muted);
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.55px;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
 }
 
 body.dashboard-layout .reports-date-presets button {
-    min-width: 92px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
     border: 1px solid rgba(42, 157, 143, 0.24);
-    background: rgba(255, 255, 255, 0.78);
+    background: #ffffff;
     color: var(--ww-ink);
-    box-shadow: 0 2px 6px rgba(16, 68, 62, 0.05);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(16, 68, 62, 0.04);
+    cursor: pointer;
 }
 
-body.dashboard-layout .reports-date-presets button:hover,
-body.dashboard-layout .reports-filter-actions #resetFiltersBtn:hover {
-    border-color: rgba(42, 157, 143, 0.5);
-    background: rgba(42, 157, 143, 0.1);
+body.dashboard-layout .reports-date-presets button:hover {
+    border-color: var(--ww-primary);
+    background: rgba(42, 157, 143, 0.10);
     color: var(--ww-primary-dark);
     transform: translateY(-1px);
+}
+
+body.dashboard-layout .reports-filter-actions #applyFiltersBtn,
+body.dashboard-layout .reports-filter-actions #resetFiltersBtn {
+    min-height: 40px;
+    height: 40px;
+    border-radius: 999px;
+    padding: 0 20px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+body.dashboard-layout .reports-filter-actions #applyFiltersBtn {
+    min-width: 136px;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+}
+
+body.dashboard-layout .reports-filter-actions #resetFiltersBtn {
+    min-width: 90px;
+    border: 1px solid rgba(42, 157, 143, 0.28);
+    background: #ffffff;
+    color: var(--ww-ink);
     box-shadow: none;
 }
 
+body.dashboard-layout .reports-filter-actions #resetFiltersBtn:hover {
+    border-color: var(--ww-primary);
+    background: rgba(42, 157, 143, 0.09);
+    color: var(--ww-primary-dark);
+}
+
+/* ==========================================================================
+   3. BALANCED 4-CARD EXECUTIVE SUMMARY STRIP
+   ========================================================================== */
 body.dashboard-layout .reports-summary {
     align-items: stretch;
-    gap: 18px;
-    margin-bottom: 22px;
+    gap: 16px;
+    margin-bottom: 20px;
 }
 
 body.dashboard-layout .reports-summary .dashboard-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     min-width: 0;
-    min-height: 150px;
-    padding: 22px 24px;
+    min-height: 142px;
+    padding: 20px 22px;
 }
 
+body.dashboard-layout .reports-summary .dashboard-card p {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   4. CRISP FINANCIAL & OPERATIONS LEDGER TABLE
+   ========================================================================== */
 body.dashboard-layout .reports-table-panel {
     min-width: 0;
-    padding: 24px 26px;
+    padding: 22px 24px;
 }
 
 body.dashboard-layout .reports-table-panel .panel-header {
@@ -256,7 +392,16 @@ body.dashboard-layout .reports-table-panel .panel-header {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 14px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.12);
+}
+
+body.dashboard-layout .reports-table-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
 }
 
 body.dashboard-layout .reports-table-panel .panel-header h3 {
@@ -266,27 +411,33 @@ body.dashboard-layout .reports-table-panel .panel-header h3 {
     gap: 10px;
     margin: 0;
     color: var(--ww-ink);
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
+}
+
+body.dashboard-layout .reports-table-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ww-muted);
 }
 
 body.dashboard-layout .reports-table-panel .table-search {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     width: min(280px, 100%);
-    height: 42px;
+    height: 40px;
     margin: 0;
     padding: 0 14px;
     border: 1px solid rgba(42, 157, 143, 0.25);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.82);
+    background: rgba(255, 255, 255, 0.9);
     color: var(--ww-muted);
 }
 
 body.dashboard-layout .reports-table-panel .table-search:focus-within {
     border-color: var(--ww-primary);
-    background: #fff;
+    background: #ffffff;
     box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.12);
 }
 
@@ -315,7 +466,7 @@ body.dashboard-layout .reports-table-panel .table-search input:focus {
 
 body.dashboard-layout .reports-table-panel .table-wrap {
     width: 100%;
-    border-radius: 16px;
+    border-radius: 14px;
 }
 
 body.dashboard-layout .reports-table-panel .data-table {
@@ -323,19 +474,31 @@ body.dashboard-layout .reports-table-panel .data-table {
 }
 
 body.dashboard-layout .reports-table-panel .data-table thead th {
-    padding: 14px 16px;
+    padding: 13px 15px;
     white-space: nowrap;
 }
 
 body.dashboard-layout .reports-table-panel .data-table tbody td {
-    padding: 13px 16px;
+    padding: 12px 15px;
+}
+
+/* Right-aligned currency columns with tabular figures */
+body.dashboard-layout .reports-table-panel .data-table th.th-money,
+body.dashboard-layout .reports-table-panel .data-table td.cell-money,
+body.dashboard-layout .reports-table-panel .data-table td.cell-money-stack {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+body.dashboard-layout .reports-table-panel .data-table td.cell-money-stack .pay-mini-badge {
+    margin-top: 3px;
 }
 
 /* Sales Grand Total Footer Row (Screen & Print Remittance Summary) */
 body.dashboard-layout .reports-table-panel .data-table tfoot .report-grand-total-row td {
-    padding: 14px 16px;
+    padding: 14px 15px;
     border-top: 2px solid rgba(42, 157, 143, 0.32);
-    background: rgba(236, 248, 245, 0.88);
+    background: rgba(236, 248, 245, 0.9);
     color: var(--ww-ink);
     font-size: 13px;
     vertical-align: middle;
@@ -351,6 +514,8 @@ body.dashboard-layout .report-total-amount {
     font-weight: 800 !important;
     color: var(--ww-primary-dark) !important;
     white-space: nowrap;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 body.dashboard-layout .report-total-breakdown {
@@ -358,12 +523,26 @@ body.dashboard-layout .report-total-breakdown {
     font-weight: 700;
     color: var(--ww-muted);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   5. RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 1080px) {
+    body.dashboard-layout .reports-tabs.reports-tabs-card {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 900px) {
     body.dashboard-layout .reports-form-actions {
-        align-items: flex-start;
+        align-items: stretch;
         flex-direction: column;
+    }
+
+    body.dashboard-layout .reports-filter-actions {
+        justify-content: flex-end;
     }
 
     body.dashboard-layout .reports-summary {
@@ -372,18 +551,28 @@ body.dashboard-layout .report-total-breakdown {
 }
 
 @media (max-width: 720px) {
+    body.dashboard-layout .reports-tabs.reports-tabs-card {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn {
+        min-height: 54px;
+        padding: 10px 12px;
+    }
+
     body.dashboard-layout .reports-filter-panel,
     body.dashboard-layout .reports-table-panel {
-        padding: 20px 18px;
+        padding: 18px 16px;
+    }
+
+    body.dashboard-layout .reports-filter-tray {
+        padding: 14px;
     }
 
     body.dashboard-layout #reportFilterForm .form-grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 14px;
-    }
-
-    body.dashboard-layout .reports-filter-panel .panel-head {
-        align-items: flex-start;
+        gap: 12px;
     }
 
     body.dashboard-layout .reports-header-actions {
@@ -392,29 +581,15 @@ body.dashboard-layout .report-total-breakdown {
 
     body.dashboard-layout .reports-header-actions #printReportBtn,
     body.dashboard-layout .reports-header-actions #exportExcelBtn {
-        flex: 1 1 140px;
-        min-width: 0 !important;
+        flex: 1 1 130px;
     }
 
     body.dashboard-layout .reports-header-actions #exportCsvBtn {
         flex: 0 1 auto;
-        min-width: 92px !important;
     }
 
-    body.dashboard-layout .reports-tabs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    body.dashboard-layout .reports-filter-panel .report-tab-btn {
-        min-width: 0;
-        width: 100%;
-        padding-inline: 10px !important;
-        text-align: center;
-    }
-
-    body.dashboard-layout .reports-filter-actions,
-    body.dashboard-layout .reports-date-presets {
+    body.dashboard-layout .reports-date-presets,
+    body.dashboard-layout .reports-filter-actions {
         width: 100%;
     }
 
@@ -422,14 +597,10 @@ body.dashboard-layout .report-total-breakdown {
         flex: 0 0 100%;
     }
 
-    body.dashboard-layout .reports-date-presets button {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    body.dashboard-layout .reports-filter-actions > *,
-    body.dashboard-layout .reports-filter-actions #applyFiltersBtn {
+    body.dashboard-layout .reports-date-presets button,
+    body.dashboard-layout .reports-filter-actions > * {
         flex: 1 1 0;
+        min-width: 0;
     }
 
     body.dashboard-layout .reports-summary {
@@ -447,6 +618,7 @@ body.dashboard-layout .report-total-breakdown {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    body.dashboard-layout .reports-tabs.reports-tabs-card *,
     body.dashboard-layout .reports-filter-panel *,
     body.dashboard-layout .reports-summary .dashboard-card {
         scroll-behavior: auto;
@@ -456,7 +628,7 @@ body.dashboard-layout .report-total-breakdown {
 }
 
 /* ==========================================================================
-   EXECUTIVE PRINT / SAVE PDF STYLESHEET (@media print)
+   6. EXECUTIVE PRINT / SAVE PDF STYLESHEET (@media print — 100% PRESERVED)
    ========================================================================== */
 @page {
     size: landscape;
@@ -480,7 +652,7 @@ body.dashboard-layout .report-total-breakdown {
         overflow: visible !important;
     }
 
-    /* Hide all interactive navigation chrome, filters, search bars, and pagination */
+    /* Hide all interactive navigation chrome, 4-card switcher, filters, search bars, and pagination */
     .sidebar,
     .sidebar-backdrop,
     .topbar,
@@ -491,8 +663,11 @@ body.dashboard-layout .report-total-breakdown {
     .flash-stack,
     .flash-container,
     .toast-container,
+    .reports-tabs,
+    .reports-tabs-card,
     .reports-filter-panel,
     .reports-table-panel .table-search,
+    .reports-table-sub,
     .table-pagination,
     .pagination-bar,
     .pagination-controls,
@@ -653,6 +828,7 @@ body.dashboard-layout .report-total-breakdown {
         font-size: 15px !important;
         font-weight: 800 !important;
         color: #0f172a !important;
+        font-variant-numeric: tabular-nums;
     }
 
     body.dashboard-layout .reports-summary .dashboard-card .card-trend {
@@ -673,6 +849,7 @@ body.dashboard-layout .report-total-breakdown {
     body.dashboard-layout .reports-table-panel .panel-header {
         margin: 0 0 8px !important;
         padding: 0 !important;
+        border-bottom: none !important;
     }
 
     body.dashboard-layout .reports-table-panel .panel-header h3 {
@@ -728,6 +905,10 @@ body.dashboard-layout .report-total-breakdown {
         text-align: left;
     }
 
+    body.dashboard-layout .reports-table-panel .data-table thead th.th-money {
+        text-align: right !important;
+    }
+
     body.dashboard-layout .reports-table-panel .data-table tbody td {
         padding: 6px 8px !important;
         border-bottom: 1px solid #e2e8f0 !important;
@@ -735,6 +916,12 @@ body.dashboard-layout .report-total-breakdown {
         color: #1e293b !important;
         white-space: normal !important;
         word-break: break-word;
+    }
+
+    body.dashboard-layout .reports-table-panel .data-table tbody td.cell-money,
+    body.dashboard-layout .reports-table-panel .data-table tbody td.cell-money-stack {
+        text-align: right !important;
+        font-variant-numeric: tabular-nums;
     }
 
     body.dashboard-layout .reports-table-panel .data-table .cell-nowrap {

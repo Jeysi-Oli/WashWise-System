@@ -1,7 +1,8 @@
 {#
 TEMPLATE: app/templates/dashboard/reports.html
-DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
-             Staff personal shift Sales Report) with Print/PDF letterhead and CSV export.
+DESCRIPTION: Render the executive role-scoped WashWise Reports view (full-width 4-card
+             Owner hub and Staff personal shift Sales Report) with Print/PDF letterhead,
+             Excel (.xlsx), and raw CSV exports.
 #}
 
 {% extends 'base.html' %}
@@ -63,14 +64,93 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
         </dl>
     </section>
 
-    <!-- Top Navigation & Filter Hub (Role-Aware Tabs + Date/Category Filters + Print/CSV) -->
+    {% if is_owner %}
+    <!-- Full-Width 4-Card Owner Report Category Switcher (Matches Settings Card Style) -->
+    <nav class="reports-tabs reports-tabs-card" aria-label="Report categories">
+        <a
+            href="{{ url_for('reports.reports', tab='sales', start_date=filters.start_date, end_date=filters.end_date) }}"
+            class="report-tab-btn {% if active_tab == 'sales' %}is-active{% endif %}"
+            {% if active_tab == 'sales' %}aria-current="page"{% endif %}
+        >
+            <span class="report-tab-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" />
+                </svg>
+            </span>
+            <span class="report-tab-copy">
+                <span class="report-tab-title">Sales Report</span>
+                <span class="report-tab-sub">Paid Cash &amp; GCash</span>
+            </span>
+        </a>
+
+        <a
+            href="{{ url_for('reports.reports', tab='orders', start_date=filters.start_date, end_date=filters.end_date) }}"
+            class="report-tab-btn {% if active_tab == 'orders' %}is-active{% endif %}"
+            {% if active_tab == 'orders' %}aria-current="page"{% endif %}
+        >
+            <span class="report-tab-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
+                </svg>
+            </span>
+            <span class="report-tab-copy">
+                <span class="report-tab-title">Order Logs</span>
+                <span class="report-tab-sub">Ticket lifecycle</span>
+            </span>
+        </a>
+
+        <a
+            href="{{ url_for('reports.reports', tab='sms', start_date=filters.start_date, end_date=filters.end_date) }}"
+            class="report-tab-btn {% if active_tab == 'sms' %}is-active{% endif %}"
+            {% if active_tab == 'sms' %}aria-current="page"{% endif %}
+        >
+            <span class="report-tab-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+                </svg>
+            </span>
+            <span class="report-tab-copy">
+                <span class="report-tab-title">SMS Logs</span>
+                <span class="report-tab-sub">TextBee dispatches</span>
+            </span>
+        </a>
+
+        <a
+            href="{{ url_for('reports.reports', tab='audit', start_date=filters.start_date, end_date=filters.end_date) }}"
+            class="report-tab-btn {% if active_tab == 'audit' %}is-active{% endif %}"
+            {% if active_tab == 'audit' %}aria-current="page"{% endif %}
+        >
+            <span class="report-tab-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
+                </svg>
+            </span>
+            <span class="report-tab-copy">
+                <span class="report-tab-title">Security Audit</span>
+                <span class="report-tab-sub">Access &amp; activity trail</span>
+            </span>
+        </a>
+    </nav>
+    {% endif %}
+
+    <!-- Executive Filter & Export Control Hub -->
     <section class="panel reports-filter-panel">
-        <header class="panel-head">
+        <header class="panel-head reports-control-head">
             <div class="reports-head-title-wrap">
                 <h2 class="panel-title">
-                    {% if is_owner %}Owner Reports{% else %}My Sales Report{% endif %}
+                    {% if is_owner %}
+                        {{ report_meta.title or 'Owner Reports' }}
+                    {% else %}
+                        My Sales Report
+                    {% endif %}
                     <span class="count-chip">{{ rows|length }} records</span>
                 </h2>
+                <div class="reports-meta-pills">
+                    <span class="reports-meta-pill">{{ report_meta.date_range_label }}</span>
+                    {% if report_meta.filter_label %}
+                    <span class="reports-meta-pill is-soft">{{ report_meta.filter_label }}</span>
+                    {% endif %}
+                </div>
                 {% if not is_owner %}
                 <p class="reports-scope-note">
                     Showing paid Cash &amp; GCash collections received under your Staff account for shift remittance.
@@ -78,7 +158,7 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
                 {% endif %}
             </div>
 
-            <div class="reports-header-actions">
+            <div class="reports-header-actions" aria-label="Export and print actions">
                 <button
                     type="button"
                     class="btn-secondary btn-small"
@@ -89,7 +169,7 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
                     <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
                         <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z" />
                     </svg>
-                    Print / Save PDF
+                    Print / PDF
                 </button>
 
                 <a
@@ -144,134 +224,100 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
             </div>
         </header>
 
-        {% if is_owner %}
-        <!-- 4-Tab Bar (Owner Only — Preserves Selected Date Range When Switching Tabs) -->
-        <nav class="reports-tabs" aria-label="Report categories">
-            <a
-                href="{{ url_for('reports.reports', tab='sales', start_date=filters.start_date, end_date=filters.end_date) }}"
-                class="report-tab-btn {% if active_tab == 'sales' %}is-active{% endif %}"
-                {% if active_tab == 'sales' %}aria-current="page"{% endif %}
-            >
-                Sales Report
-            </a>
-
-            <a
-                href="{{ url_for('reports.reports', tab='orders', start_date=filters.start_date, end_date=filters.end_date) }}"
-                class="report-tab-btn {% if active_tab == 'orders' %}is-active{% endif %}"
-                {% if active_tab == 'orders' %}aria-current="page"{% endif %}
-            >
-                Order Logs
-            </a>
-
-            <a
-                href="{{ url_for('reports.reports', tab='sms', start_date=filters.start_date, end_date=filters.end_date) }}"
-                class="report-tab-btn {% if active_tab == 'sms' %}is-active{% endif %}"
-                {% if active_tab == 'sms' %}aria-current="page"{% endif %}
-            >
-                SMS Logs
-            </a>
-
-            <a
-                href="{{ url_for('reports.reports', tab='audit', start_date=filters.start_date, end_date=filters.end_date) }}"
-                class="report-tab-btn {% if active_tab == 'audit' %}is-active{% endif %}"
-                {% if active_tab == 'audit' %}aria-current="page"{% endif %}
-            >
-                Security Audit Trail
-            </a>
-        </nav>
-        {% endif %}
-
-        <!-- Date Range & Tab-Specific Filter Form -->
+        <!-- Date Range & Tab-Specific Filter Tray -->
         <form action="{{ url_for('reports.reports') }}" method="GET" id="reportFilterForm">
             <input type="hidden" name="tab" value="{{ active_tab }}" />
 
-            <div class="form-grid">
-                <div class="field col-4">
-                    <label for="start_date">Start Date</label>
-                    <input
-                        type="date"
-                        name="start_date"
-                        id="start_date"
-                        value="{{ filters.start_date }}"
-                    />
+            <div class="reports-filter-tray">
+                <div class="form-grid">
+                    <div class="field col-4">
+                        <label for="start_date">Start Date</label>
+                        <input
+                            type="date"
+                            name="start_date"
+                            id="start_date"
+                            value="{{ filters.start_date }}"
+                        />
+                    </div>
+
+                    <div class="field col-4">
+                        <label for="end_date">End Date</label>
+                        <input
+                            type="date"
+                            name="end_date"
+                            id="end_date"
+                            value="{{ filters.end_date }}"
+                        />
+                    </div>
+
+                    {% if active_tab == 'sales' %}
+                    <div class="field col-4">
+                        <label for="method">Payment Method</label>
+                        <select name="method" id="method">
+                            <option value="all" {% if filters.method == 'all' %}selected{% endif %}>All Methods</option>
+                            <option value="cash" {% if filters.method == 'cash' %}selected{% endif %}>Cash Only</option>
+                            <option value="gcash" {% if filters.method == 'gcash' %}selected{% endif %}>GCash Only</option>
+                        </select>
+                    </div>
+                    {% elif active_tab == 'orders' %}
+                    <div class="field col-4">
+                        <label for="order_status">Order Status</label>
+                        <select name="order_status" id="order_status">
+                            <option value="all" {% if filters.order_status == 'all' %}selected{% endif %}>All Statuses</option>
+                            <option value="pending" {% if filters.order_status == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="in process" {% if filters.order_status == 'in process' %}selected{% endif %}>In Process</option>
+                            <option value="ready" {% if filters.order_status == 'ready' %}selected{% endif %}>Ready</option>
+                            <option value="completed" {% if filters.order_status == 'completed' %}selected{% endif %}>Completed</option>
+                            <option value="cancelled" {% if filters.order_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                            <option value="voided" {% if filters.order_status == 'voided' %}selected{% endif %}>Voided</option>
+                        </select>
+                    </div>
+                    {% elif active_tab == 'sms' %}
+                    <div class="field col-4">
+                        <label for="sms_status">Delivery Status</label>
+                        <select name="sms_status" id="sms_status">
+                            <option value="all" {% if filters.sms_status == 'all' %}selected{% endif %}>All Messages</option>
+                            <option value="sent" {% if filters.sms_status == 'sent' %}selected{% endif %}>Sent / Delivered</option>
+                            <option value="failed" {% if filters.sms_status == 'failed' %}selected{% endif %}>Failed</option>
+                        </select>
+                    </div>
+                    {% else %}
+                    <div class="field col-4">
+                        <label for="audit_entity">System Module</label>
+                        <select name="audit_entity" id="audit_entity">
+                            <option value="all" {% if filters.audit_entity == 'all' %}selected{% endif %}>All Modules</option>
+                            <option value="auth" {% if filters.audit_entity == 'auth' %}selected{% endif %}>Authentication</option>
+                            <option value="biometrics" {% if filters.audit_entity == 'biometrics' %}selected{% endif %}>Biometrics / Valid ID</option>
+                            <option value="customers" {% if filters.audit_entity == 'customers' %}selected{% endif %}>Customers</option>
+                            <option value="orders" {% if filters.audit_entity == 'orders' %}selected{% endif %}>Orders</option>
+                            <option value="payments" {% if filters.audit_entity == 'payments' %}selected{% endif %}>Payments</option>
+                            <option value="services" {% if filters.audit_entity == 'services' %}selected{% endif %}>Services</option>
+                            <option value="settings" {% if filters.audit_entity == 'settings' %}selected{% endif %}>Settings</option>
+                            <option value="users" {% if filters.audit_entity == 'users' %}selected{% endif %}>Users / KYC</option>
+                            <option value="reports" {% if filters.audit_entity == 'reports' %}selected{% endif %}>Reports</option>
+                        </select>
+                    </div>
+                    {% endif %}
                 </div>
 
-                <div class="field col-4">
-                    <label for="end_date">End Date</label>
-                    <input
-                        type="date"
-                        name="end_date"
-                        id="end_date"
-                        value="{{ filters.end_date }}"
-                    />
-                </div>
+                <div class="form-actions reports-form-actions">
+                    <div class="reports-date-presets" aria-label="Quick date ranges">
+                        <span class="reports-action-label">Quick Range</span>
+                        <button type="button" class="btn-small" data-quick-range="today">Today</button>
+                        <button type="button" class="btn-small" data-quick-range="7d">Last 7 Days</button>
+                        <button type="button" class="btn-small" data-quick-range="30d">Last 30 Days</button>
+                    </div>
 
-                {% if active_tab == 'sales' %}
-                <div class="field col-4">
-                    <label for="method">Payment Method</label>
-                    <select name="method" id="method">
-                        <option value="all" {% if filters.method == 'all' %}selected{% endif %}>All Methods</option>
-                        <option value="cash" {% if filters.method == 'cash' %}selected{% endif %}>Cash Only</option>
-                        <option value="gcash" {% if filters.method == 'gcash' %}selected{% endif %}>GCash Only</option>
-                    </select>
-                </div>
-                {% elif active_tab == 'orders' %}
-                <div class="field col-4">
-                    <label for="order_status">Order Status</label>
-                    <select name="order_status" id="order_status">
-                        <option value="all" {% if filters.order_status == 'all' %}selected{% endif %}>All Statuses</option>
-                        <option value="pending" {% if filters.order_status == 'pending' %}selected{% endif %}>Pending</option>
-                        <option value="in process" {% if filters.order_status == 'in process' %}selected{% endif %}>In Process</option>
-                        <option value="ready" {% if filters.order_status == 'ready' %}selected{% endif %}>Ready</option>
-                        <option value="completed" {% if filters.order_status == 'completed' %}selected{% endif %}>Completed</option>
-                        <option value="cancelled" {% if filters.order_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
-                        <option value="voided" {% if filters.order_status == 'voided' %}selected{% endif %}>Voided</option>
-                    </select>
-                </div>
-                {% elif active_tab == 'sms' %}
-                <div class="field col-4">
-                    <label for="sms_status">Delivery Status</label>
-                    <select name="sms_status" id="sms_status">
-                        <option value="all" {% if filters.sms_status == 'all' %}selected{% endif %}>All Messages</option>
-                        <option value="sent" {% if filters.sms_status == 'sent' %}selected{% endif %}>Sent / Delivered</option>
-                        <option value="failed" {% if filters.sms_status == 'failed' %}selected{% endif %}>Failed</option>
-                    </select>
-                </div>
-                {% else %}
-                <div class="field col-4">
-                    <label for="audit_entity">System Module</label>
-                    <select name="audit_entity" id="audit_entity">
-                        <option value="all" {% if filters.audit_entity == 'all' %}selected{% endif %}>All Modules</option>
-                        <option value="auth" {% if filters.audit_entity == 'auth' %}selected{% endif %}>Authentication</option>
-                        <option value="biometrics" {% if filters.audit_entity == 'biometrics' %}selected{% endif %}>Biometrics / Valid ID</option>
-                        <option value="customers" {% if filters.audit_entity == 'customers' %}selected{% endif %}>Customers</option>
-                        <option value="orders" {% if filters.audit_entity == 'orders' %}selected{% endif %}>Orders</option>
-                        <option value="payments" {% if filters.audit_entity == 'payments' %}selected{% endif %}>Payments</option>
-                        <option value="services" {% if filters.audit_entity == 'services' %}selected{% endif %}>Services</option>
-                        <option value="settings" {% if filters.audit_entity == 'settings' %}selected{% endif %}>Settings</option>
-                        <option value="users" {% if filters.audit_entity == 'users' %}selected{% endif %}>Users / KYC</option>
-                        <option value="reports" {% if filters.audit_entity == 'reports' %}selected{% endif %}>Reports</option>
-                    </select>
-                </div>
-                {% endif %}
-            </div>
-
-            <div class="form-actions reports-form-actions">
-                <div class="reports-filter-actions" aria-label="Filter actions">
-                    <button type="submit" class="btn-primary" id="applyFiltersBtn">Apply Filters</button>
-                    <a
-                        href="{{ url_for('reports.reports', tab=active_tab) }}"
-                        class="btn-cancel"
-                        id="resetFiltersBtn"
-                    >
-                        Reset
-                    </a>
-                </div>
-                <div class="reports-date-presets" aria-label="Quick date ranges">
-                    <span class="reports-action-label">Quick range</span>
-                    <button type="button" class="btn-small" data-quick-range="today">Today</button>
-                    <button type="button" class="btn-small" data-quick-range="7d">Last 7 Days</button>
-                    <button type="button" class="btn-small" data-quick-range="30d">Last 30 Days</button>
+                    <div class="reports-filter-actions" aria-label="Filter actions">
+                        <a
+                            href="{{ url_for('reports.reports', tab=active_tab) }}"
+                            class="btn-cancel"
+                            id="resetFiltersBtn"
+                        >
+                            Reset
+                        </a>
+                        <button type="submit" class="btn-primary" id="applyFiltersBtn">Apply Filters</button>
+                    </div>
                 </div>
             </div>
         </form>
@@ -500,21 +546,26 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
     <!-- Paginated Report Data Table (10 Rows Per Page on Screen; Full List in Print/PDF) -->
     <section class="analytics-panel reports-table-panel">
         <header class="panel-header">
-            <h3>
-                {% if active_tab == 'sales' %}
-                    {% if is_owner %}Sales Transactions{% else %}My Shift Sales Transactions{% endif %}
-                {% elif active_tab == 'orders' %}
-                    Order Lifecycle Logs
-                {% elif active_tab == 'sms' %}
-                    Unified SMS Dispatch Logs
-                {% else %}
-                    Security Audit Trail
-                {% endif %}
-                <span class="count-chip">{{ rows|length }}</span>
-            </h3>
+            <div class="reports-table-title-wrap">
+                <h3>
+                    {% if active_tab == 'sales' %}
+                        {% if is_owner %}Sales Transactions{% else %}My Shift Sales Transactions{% endif %}
+                    {% elif active_tab == 'orders' %}
+                        Order Lifecycle Logs
+                    {% elif active_tab == 'sms' %}
+                        Unified SMS Dispatch Logs
+                    {% else %}
+                        Security Audit Trail
+                    {% endif %}
+                    <span class="count-chip">{{ rows|length }}</span>
+                </h3>
+                <span class="reports-table-sub">
+                    Showing reconciled ledger records for {{ report_meta.date_range_label }}
+                </span>
+            </div>
 
             <label class="table-search">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
                     <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
                 </svg>
                 <input
@@ -537,7 +588,7 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
                         <th scope="col">Customer</th>
                         <th scope="col">Method</th>
                         <th scope="col">Reference No.</th>
-                        <th scope="col">Amount Paid</th>
+                        <th scope="col" class="th-money">Amount Paid</th>
                         <th scope="col">Cashier</th>
                         <th scope="col">Date Paid</th>
                     </tr>
@@ -591,7 +642,7 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
                         <th scope="col">Order Number</th>
                         <th scope="col">Customer</th>
                         <th scope="col">Services</th>
-                        <th scope="col">Total &amp; Payment</th>
+                        <th scope="col" class="th-money">Total &amp; Payment</th>
                         <th scope="col">Status</th>
                         <th scope="col">Assigned Staff</th>
                         <th scope="col">Date Created</th>
@@ -603,7 +654,7 @@ DESCRIPTION: Render the role-scoped WashWise Reports view (4-tab Owner hub and
                         <td class="cell-id">{{ r.order_number }}</td>
                         <td class="cell-strong">{{ r.customer_name }}</td>
                         <td class="cell-message-preview">{{ r.services_summary }}</td>
-                        <td>
+                        <td class="cell-money-stack">
                             <div class="cell-money">&#8369;{{ "{:,.2f}".format((r.amount_dec or 0)|float) }}</div>
                             <span class="pay-mini-badge {{ 'is-paid' if r.is_paid_bool else 'is-unpaid' }}">
                                 {{ 'Paid' if r.is_paid_bool else 'Unpaid' }}
