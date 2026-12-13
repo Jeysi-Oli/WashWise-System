@@ -14,50 +14,16 @@ DESCRIPTION: Render the services WashWise Jinja2 view with a clean inline
     {% set active_pricing = pricing_rules or {'minimum_item_charge_display': '180.00', 'eligible_service_types': ['per_kg', 'per_piece'], 'eligible_service_types_list': ['per_kg', 'per_piece'], 'is_enabled': true} %}
     {% set short_type_names = {'per_kg': 'Per Kilogram', 'per_piece': 'Per Piece', 'fixed': 'Fixed Rate'} %}
 
-    <div class="top-action-bar services-top-bar">
-        <div class="services-policy-inline">
-            {% if active_pricing.is_enabled %}
-                <span class="services-policy-main">
-                    Shop Default Min:
-                    <strong>&#8369;{{ active_pricing.minimum_item_charge_display }}</strong>
-                </span>
-                <span class="services-policy-sep" aria-hidden="true">&bull;</span>
-                <span class="services-policy-meta">
-                    {% for t in active_pricing.eligible_service_types_list %}
-                        {{ short_type_names.get(t, t) }}{% if not loop.last %}, {% endif %}
-                    {% endfor %}
-                    (overridable per service)
-                </span>
-            {% else %}
-                <span class="services-policy-main">
-                    Shop Default Min: <strong>Disabled</strong>
-                </span>
-                <span class="services-policy-sep" aria-hidden="true">&bull;</span>
-                <span class="services-policy-meta">
-                    Exact rate by default (custom rules still apply per service)
-                </span>
-            {% endif %}
-
-            {% if session.get('role') == 'Owner' %}
-            <a
-                href="{{ url_for('settings.settings') }}#pricingRulesSection"
-                class="services-policy-edit"
-                title="Adjust shop-wide default pricing rules in Settings"
-            >
-                Edit in Settings &rarr;
-            </a>
-            {% endif %}
-        </div>
-
-        {% if session.get('role') == 'Owner' %}
+    {% if session.get('role') == 'Owner' %}
+    <div class="top-action-bar services-top-bar services-top-bar--clean">
         <button type="button" class="btn-primary" id="openAddServiceModal">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
             </svg>
             Add Service
         </button>
-        {% endif %}
     </div>
+    {% endif %}
 
     <div class="service-grid">
         {% for service in services_data %}

@@ -6389,3 +6389,132 @@ body.dashboard-layout #profilePopover .profile-popover-link {
 body.dashboard-layout #profilePopover .profile-popover-link.is-danger {
     margin-top: 4px;
 }
+
+/* ==========================================================================
+   CLEAN SERVICES TOP BAR, GLOBAL BUTTON SYSTEM & TABULAR FIGURES
+   ========================================================================== */
+
+/* 1. Ultra-Clean Services Top Bar (aligned cleanly with centered 3-column grid) */
+body.dashboard-layout .services-top-bar--clean {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    max-width: 980px;
+    width: 100%;
+    margin: 0 auto 20px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+/* 2. Global 3-Tier Button Standardization (inherits native WashWise corner radius) */
+body.dashboard-layout .btn-primary,
+body.dashboard-layout .btn-secondary,
+body.dashboard-layout .btn-confirm,
+body.dashboard-layout .btn-cancel,
+body.dashboard-layout .btn-danger-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 20px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    text-decoration: none;
+    box-sizing: border-box;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+body.dashboard-layout .btn-primary svg,
+body.dashboard-layout .btn-secondary svg,
+body.dashboard-layout .btn-confirm svg,
+body.dashboard-layout .btn-cancel svg,
+body.dashboard-layout .btn-danger-soft svg {
+    flex-shrink: 0;
+    display: block;
+}
+
+/* Tier 2: Compact & Inline Buttons (declared after Tier 1 so .btn-primary.btn-small wins) */
+body.dashboard-layout .btn-small,
+body.dashboard-layout .btn-shortcut,
+body.dashboard-layout .btn-primary.btn-small,
+body.dashboard-layout .btn-secondary.btn-small,
+body.dashboard-layout .btn-confirm.btn-small,
+body.dashboard-layout .btn-cancel.btn-small,
+body.dashboard-layout .btn-danger-soft.btn-small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+/* Tier 2B: Topbar Quick Action Shortcuts stay sleek inside the sticky header */
+body.dashboard-layout .topbar-quick-btn,
+body.dashboard-layout .btn-primary.btn-small.topbar-quick-btn {
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 12.5px;
+}
+
+/* Tier 3: Balanced Modal Footer Button Pairs */
+body.dashboard-layout .modal-footer .btn-primary,
+body.dashboard-layout .modal-footer .btn-secondary,
+body.dashboard-layout .modal-footer .btn-confirm,
+body.dashboard-layout .modal-footer .btn-cancel,
+body.dashboard-layout .modal-footer .btn-danger-soft {
+    min-height: 40px;
+    min-width: 112px;
+    padding: 0 20px;
+}
+
+/* Full-width modifier */
+body.dashboard-layout .btn-block {
+    width: 100%;
+}
+
+/* Accessible keyboard focus ring across buttons & form controls */
+body.dashboard-layout button:focus-visible,
+body.dashboard-layout a.btn-primary:focus-visible,
+body.dashboard-layout a.btn-secondary:focus-visible,
+body.dashboard-layout a.btn-small:focus-visible,
+body.dashboard-layout a.btn-danger-soft:focus-visible {
+    outline: 2px solid rgba(42, 157, 143, 0.55);
+    outline-offset: 2px;
+}
+
+/* 3. Tabular Numbers (bank/POS-grade vertical alignment for currency & KPIs) */
+body.dashboard-layout .kpi-value,
+body.dashboard-layout .metric-value,
+body.dashboard-layout .price,
+body.dashboard-layout .service-price,
+body.dashboard-layout .order-total,
+body.dashboard-layout .amount,
+body.dashboard-layout .summary-value,
+body.dashboard-layout .header-clock-time,
+body.dashboard-layout table td,
+body.dashboard-layout table th {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+    body.dashboard-layout .services-top-bar--clean {
+        justify-content: stretch;
+    }
+
+    body.dashboard-layout .services-top-bar--clean .btn-primary {
+        width: 100%;
+    }
+}
