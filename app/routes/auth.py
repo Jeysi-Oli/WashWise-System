@@ -1,6 +1,7 @@
 """
 MODULE: app/routes/auth.py
-DESCRIPTION: Implement credential and biometric authentication, registration, and account recovery.
+DESCRIPTION: Implement credential, biometric, and Google OAuth 2.0 authentication
+             (with live Google profile photo sync), registration, and account recovery.
 """
 
 import json
@@ -12,6 +13,7 @@ import secrets
 import threading
 import time
 import uuid
+from urllib.parse import urlparse
 
 import mysql.connector
 from flask import (
@@ -67,6 +69,10 @@ ALLOWED_ID_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 USERNAME_REGEX = re.compile(r"^[A-Za-z0-9_.-]{3,50}$")
 
+# Zero-migration key in system_settings storing user_id -> verified Google picture URL
+GOOGLE_AVATARS_SETTING_KEY = "user_google_avatars"
+MAX_AVATAR_URL_LENGTH = 500
+
 # Session keys cleared after Google OAuth signup or registration completion
 _GOOGLE_SESSION_KEYS = (
     "google_email",
@@ -75,6 +81,7 @@ _GOOGLE_SESSION_KEYS = (
     "google_lname",
     "google_id",
     "google_uname",
+    "google_picture",
 )
 
 
@@ -178,6 +185,84 @@ def _get_serializer() -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
 
 
+def _sanitize_google_picture_url(raw_url: str | None) -> str | None:
+    """Validates that a Google profile photo URL is a safe HTTPS link."""
+    url = (raw_url or "").strip()
+    if not url or len(url) > MAX_AVATAR_URL_LENGTH:
+        return None
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return None
+    if parsed.scheme != "https" or not parsed.netloc:
+        return None
+    return url
+
+
+def _load_google_avatars_map(cursor) -> dict[str, str]:
+    """Reads the JSON mapping of user_id -> Google photo URL from system_settings."""
+    try:
+        cursor.execute(
+            "SELECT setting_value FROM system_settings WHERE setting_key = %s LIMIT 1",
+            (GOOGLE_AVATARS_SETTING_KEY,),
+        )
+        row = cursor.fetchone()
+        raw_val = (row.get("setting_value") or "").strip() if row else ""
+        if not raw_val:
+            return {}
+        parsed = json.loads(raw_val)
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception as exc:
+        logger.warning("[AUTH] Could not load Google avatar map: %s", exc)
+        return {}
+
+
+def get_user_google_avatar(user_id: int) -> str | None:
+    """Returns the persisted Google profile photo URL for a user, if available."""
+    if not user_id:
+        return None
+    try:
+        with get_db_cursor() as cursor:
+            avatars = _load_google_avatars_map(cursor)
+            return _sanitize_google_picture_url(avatars.get(str(user_id)))
+    except Exception as exc:
+        logger.warning("[AUTH] Failed fetching Google avatar for user_id=%s: %s", user_id, exc)
+        return None
+
+
+def _save_user_google_avatar(user_id: int, picture_url: str | None) -> None:
+    """Persists or refreshes a user's Google photo URL inside system_settings."""
+    clean_url = _sanitize_google_picture_url(picture_url)
+    if not user_id or not clean_url:
+        return
+
+    try:
+        with get_db_cursor(commit=True) as cursor:
+            avatars = _load_google_avatars_map(cursor)
+            if avatars.get(str(user_id)) == clean_url:
+                return
+
+            avatars[str(user_id)] = clean_url
+            serialized = json.dumps(avatars)
+
+            cursor.execute(
+                "SELECT setting_key FROM system_settings WHERE setting_key = %s LIMIT 1",
+                (GOOGLE_AVATARS_SETTING_KEY,),
+            )
+            if cursor.fetchone():
+                cursor.execute(
+                    "UPDATE system_settings SET setting_value = %s WHERE setting_key = %s",
+                    (serialized, GOOGLE_AVATARS_SETTING_KEY),
+                )
+            else:
+                cursor.execute(
+                    "INSERT INTO system_settings (setting_key, setting_value) VALUES (%s, %s)",
+                    (GOOGLE_AVATARS_SETTING_KEY, serialized),
+                )
+    except Exception as exc:
+        logger.warning("[AUTH] Failed saving Google avatar for user_id=%s: %s", user_id, exc)
+
+
 def _issue_liveness_challenge(mode: str) -> dict:
     """Generates a server-signed, time-bound, single-use liveness challenge payload."""
     nonce = secrets.token_urlsafe(16)
@@ -241,17 +326,27 @@ def _format_wait_time(seconds: int) -> str:
     return f"{secs}s"
 
 
-def _start_session(user: dict) -> None:
+def _start_session(user: dict, avatar_url: str | None = None) -> None:
     """
     Regenerates session state to prevent session fixation, initializes authenticated
-    user keys, and resets server-side lockout counters for the client IP.
+    user keys (including Google avatar & link status), and resets lockout counters.
     """
+    resolved_avatar = _sanitize_google_picture_url(avatar_url) or get_user_google_avatar(
+        user["user_id"]
+    )
+    is_google_linked = bool(
+        user.get("google_id") or (user.get("auth_provider") or "").strip().lower() == "google"
+    )
+
     session.clear()
     session.permanent = True
     session["user_id"] = user["user_id"]
     session["first_name"] = user["first_name"]
     session["last_name"] = user["last_name"]
     session["role"] = user["role"]
+    session["google_linked"] = is_google_linked
+    if resolved_avatar:
+        session["avatar_url"] = resolved_avatar
 
     client_ip = _get_client_ip()
     _RATE_LIMITER.reset(f"face:{client_ip}")
@@ -445,11 +540,13 @@ def register():
         if is_google_flow:
             email = session["google_email"].strip().lower()
             google_id = session.get("google_id")
+            google_picture = _sanitize_google_picture_url(session.get("google_picture"))
             auth_provider = "google"
             email_verified = True
         else:
             email = request.form.get("email", "").strip().lower()
             google_id = None
+            google_picture = None
             auth_provider = "local"
             email_verified = False
 
@@ -699,6 +796,10 @@ def register():
                 )
                 new_user_id = cursor.lastrowid
 
+            # Save Google profile photo if registration started via Google OAuth
+            if google_picture:
+                _save_user_google_avatar(new_user_id, google_picture)
+
             session.pop("reg_draft", None)
             if is_google_flow:
                 for key in _GOOGLE_SESSION_KEYS:
@@ -841,7 +942,9 @@ def login():
             with get_db_cursor() as cursor:
                 cursor.execute(
                     """
-                    SELECT user_id, first_name, last_name, role, face_encoding, is_active
+                    SELECT
+                        user_id, first_name, last_name, role,
+                        auth_provider, google_id, face_encoding, is_active
                     FROM users
                     WHERE face_encoding IS NOT NULL AND is_active = TRUE
                     """
@@ -903,7 +1006,9 @@ def login():
         with get_db_cursor() as cursor:
             cursor.execute(
                 """
-                SELECT user_id, first_name, last_name, username, email, password, role, is_active
+                SELECT
+                    user_id, first_name, last_name, username, email,
+                    password, role, auth_provider, google_id, is_active
                 FROM users
                 WHERE username = %s OR LOWER(email) = LOWER(%s)
                 LIMIT 1
@@ -989,7 +1094,7 @@ def logout():
 
 
 # ==============================================================================
-# GOOGLE OAUTH 2.0 (OFFLINE-SAFE WITH VERIFIED EMAIL & GOOGLE_ID BINDING)
+# GOOGLE OAUTH 2.0 (OFFLINE-SAFE WITH VERIFIED EMAIL, GOOGLE_ID & PHOTO SYNC)
 # ==============================================================================
 
 @bp.route("/login/google")
@@ -1035,6 +1140,7 @@ def google_callback():
     email = (user_info.get("email") or "").strip().lower()
     google_id = (user_info.get("sub") or "").strip()
     is_email_verified = bool(user_info.get("email_verified"))
+    picture_url = _sanitize_google_picture_url(user_info.get("picture"))
 
     if not email or not google_id or not is_email_verified:
         _log_audit(
@@ -1052,7 +1158,9 @@ def google_callback():
     with get_db_cursor() as cursor:
         cursor.execute(
             """
-            SELECT user_id, first_name, last_name, username, email, role, google_id, is_active
+            SELECT
+                user_id, first_name, last_name, username, email,
+                role, auth_provider, google_id, is_active
             FROM users
             WHERE google_id = %s OR LOWER(email) = LOWER(%s)
             LIMIT 1
@@ -1085,10 +1193,15 @@ def google_callback():
                         """,
                         (google_id, existing["user_id"]),
                     )
+                existing["google_id"] = google_id
             except mysql.connector.Error as exc:
                 logger.warning("[AUTH] Could not bind google_id for user_id=%s: %s", existing["user_id"], exc)
 
-        _start_session(existing)
+        # Persist and refresh the user's latest Google profile picture
+        if picture_url:
+            _save_user_google_avatar(existing["user_id"], picture_url)
+
+        _start_session(existing, avatar_url=picture_url)
         _record_login(existing["user_id"])
         _log_audit(
             "Google Login Success",
@@ -1108,6 +1221,8 @@ def google_callback():
     session["google_lname"] = last_name
     session["google_uname"] = suggested_uname
     session["google_id"] = google_id
+    if picture_url:
+        session["google_picture"] = picture_url
 
     flash("Google email verified! Please set a password and complete your face & ID scan.", "success")
     return redirect(url_for("auth.register", from_google="1"))

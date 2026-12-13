@@ -404,14 +404,15 @@ def _build_notifications_for_user(user_id: int, role: str) -> list[dict]:
 
 def _resolve_sidebar_user_display(user_id: int) -> dict:
     """
-    Fetches the signed-in user's full name, first name, username, email, and
-    optional Google OAuth avatar URL for the minimalist sidebar profile popover.
+    Fetches the signed-in user's full name, first name, username, email,
+    Google link status, and verified Google OAuth avatar URL for the sidebar.
     """
     fallback_first = (session.get("first_name") or "").strip()
     fallback_last = (session.get("last_name") or "").strip()
     fallback_name = " ".join(part for part in (fallback_first, fallback_last) if part)
     fallback_username = (session.get("username") or "").strip()
     fallback_email = (session.get("email") or "").strip()
+    fallback_google_linked = bool(session.get("google_linked"))
 
     # Accept Google OAuth profile photo URL only when safely HTTPS-prefixed
     raw_avatar = (session.get("picture") or session.get("avatar_url") or "").strip()
@@ -423,7 +424,7 @@ def _resolve_sidebar_user_display(user_id: int) -> dict:
         with get_db_cursor() as cursor:
             cursor.execute(
                 """
-                SELECT first_name, last_name, username, email
+                SELECT first_name, last_name, username, email, auth_provider, google_id
                 FROM users
                 WHERE user_id = %s
                 LIMIT 1
@@ -437,12 +438,28 @@ def _resolve_sidebar_user_display(user_id: int) -> dict:
                 full_name = " ".join(part for part in (first_name, last_name) if part)
                 username = (row.get("username") or "").strip()
                 email = (row.get("email") or "").strip()
+                google_linked = bool(
+                    row.get("google_id")
+                    or (row.get("auth_provider") or "").strip().lower() == "google"
+                )
+                session["google_linked"] = google_linked
+
+                # Hydrate persisted Google avatar once if session does not carry it yet
+                if not safe_avatar and google_linked:
+                    from app.routes.auth import get_user_google_avatar
+
+                    persisted_avatar = get_user_google_avatar(user_id)
+                    if persisted_avatar:
+                        safe_avatar = persisted_avatar
+                        session["avatar_url"] = persisted_avatar
+
                 return {
                     "current_user_name": full_name or username or display_name,
                     "current_user_first_name": first_name or username or "Team",
                     "current_user_username": username or fallback_username,
                     "current_user_email": email or fallback_email,
                     "current_user_avatar": safe_avatar,
+                    "current_user_google_linked": google_linked,
                 }
     except Exception as exc:
         logger.error("[SIDEBAR] Failed to resolve profile display details: %s", exc)
@@ -453,6 +470,7 @@ def _resolve_sidebar_user_display(user_id: int) -> dict:
         "current_user_username": fallback_username,
         "current_user_email": fallback_email,
         "current_user_avatar": safe_avatar,
+        "current_user_google_linked": fallback_google_linked,
     }
 
 
@@ -682,7 +700,6 @@ def _fetch_dashboard_snapshot(user_id: int, role: str) -> dict:
         "weather": weather,
     }
 
-
 @bp.app_context_processor
 def inject_global_notifications():
     """Injects notifications, badge count, and sidebar profile details into all templates."""
@@ -696,6 +713,7 @@ def inject_global_notifications():
             "current_user_username": "",
             "current_user_email": "",
             "current_user_avatar": "",
+            "current_user_google_linked": False,
         }
 
     role = session.get("role", "Staff")
@@ -706,7 +724,6 @@ def inject_global_notifications():
         "notif_count": len(notif_items),
         **profile_ctx,
     }
-
 
 @bp.route("/dashboard")
 @login_required
