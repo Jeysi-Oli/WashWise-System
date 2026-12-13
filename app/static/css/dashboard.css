@@ -6518,3 +6518,271 @@ body.dashboard-layout table th {
         width: 100%;
     }
 }
+
+/* ==========================================================================
+   SETTINGS FULL-CARD 3-TAB SWITCHER & DECLUTTERED SPLIT LAYOUT
+   ========================================================================== */
+
+/* 1. Full-Width 3-Card Navigation Switcher */
+body.dashboard-layout #settingsTabsBar.settings-tabs-card {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: none;
+    margin: 0 0 22px;
+    padding: 8px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(42, 157, 143, 0.16);
+    box-shadow: 0 6px 20px rgba(16, 68, 62, 0.06);
+    box-sizing: border-box;
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 16px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--ww-muted);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-btn:hover:not(.is-active) {
+    background: rgba(42, 157, 143, 0.07);
+    color: var(--ww-ink);
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-btn.is-active {
+    background: #ffffff;
+    border-color: rgba(42, 157, 143, 0.28);
+    color: var(--ww-ink);
+    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.10);
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: rgba(42, 157, 143, 0.10);
+    color: var(--ww-teal, #2a9d8f);
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-btn.is-active .settings-tab-icon {
+    background: var(--ww-teal, #2a9d8f);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(42, 157, 143, 0.28);
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ww-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* 2. Tab Panel Stack & Strict [hidden] Guard */
+body.dashboard-layout .settings-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+body.dashboard-layout .settings-tab-panel[hidden] {
+    display: none !important;
+}
+
+body.dashboard-layout .settings-panel {
+    margin-bottom: 0;
+}
+
+/* 3. Clean Panel Header with Integrated Concise Description */
+body.dashboard-layout .settings-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(42, 157, 143, 0.12);
+}
+
+body.dashboard-layout .settings-panel-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+}
+
+body.dashboard-layout .settings-panel-head .panel-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+body.dashboard-layout .settings-panel-head .settings-desc {
+    margin: 0;
+    max-width: 760px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ww-muted);
+}
+
+body.dashboard-layout .settings-section-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* 4. Equal-Height Split Sub-Cards & Bottom-Aligned Action Footers */
+body.dashboard-layout .settings-split-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+body.dashboard-layout .settings-split-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: rgba(246, 251, 250, 0.78);
+    border: 1px solid rgba(42, 157, 143, 0.14);
+    box-sizing: border-box;
+}
+
+body.dashboard-layout .settings-split-form {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    height: 100%;
+    margin: 0;
+}
+
+body.dashboard-layout .settings-split-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+}
+
+body.dashboard-layout .settings-split-card .settings-subhead {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ww-teal-dark, #1d6f65);
+}
+
+body.dashboard-layout .settings-split-card .field {
+    margin-bottom: 0;
+}
+
+body.dashboard-layout .settings-split-card .shop-location-current-box,
+body.dashboard-layout .settings-split-card .gcash-qr-panel,
+body.dashboard-layout .settings-split-card .sms-preview-box {
+    margin: 0;
+}
+
+body.dashboard-layout .settings-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(42, 157, 143, 0.12);
+}
+
+/* Preserve JS-toggled hidden blocks cleanly */
+body.dashboard-layout #qrUploadPreviewBox[hidden],
+body.dashboard-layout #shopLocationSelectedPreview[hidden],
+body.dashboard-layout #shopLocationResults[hidden],
+body.dashboard-layout #pricingRulesError[hidden],
+body.dashboard-layout #qrUploadError[hidden],
+body.dashboard-layout #shopLocationError[hidden] {
+    display: none !important;
+}
+
+/* 5. Responsive Collapse for Tablets & Mobile */
+@media (max-width: 960px) {
+    body.dashboard-layout #settingsTabsBar.settings-tabs-card {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    body.dashboard-layout #settingsTabsBar.settings-tabs-card .settings-tab-btn {
+        min-height: 56px;
+        padding: 10px 14px;
+    }
+
+    body.dashboard-layout .settings-split-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    body.dashboard-layout .settings-panel-head {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    body.dashboard-layout .settings-card-footer {
+        justify-content: stretch;
+    }
+
+    body.dashboard-layout .settings-card-footer button {
+        width: 100%;
+    }
+}
