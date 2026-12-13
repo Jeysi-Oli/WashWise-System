@@ -1,34 +1,42 @@
 /*
 STYLESHEET: app/static/css/auth.css
-DESCRIPTION: Style authentication and account-recovery views.
+DESCRIPTION: Style authentication, registration wizard, account-recovery,
+             and Face ID biometric verification views.
 */
 
+/* ==========================================================================
+   1. PAGE SHELL & GLASS AUTH CARD
+   ========================================================================== */
 .login-page {
+    position: relative;
     min-height: 100vh;
     height: auto;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 40px 20px;
-    position: relative;
     overflow-y: auto;
-    font-family: 'Plus Jakarta Sans', 'Poppins', 'Segoe UI', Arial, sans-serif;
-    background: linear-gradient(135deg, #e6f3ef 0%, #d4ece6 50%, #b8e0d8 100%) !important;
+    font-family: var(--ww-font-sans);
+    background:
+        radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 42%),
+        radial-gradient(circle at 15% 65%, rgba(42, 157, 143, 0.22) 0%, transparent 48%),
+        linear-gradient(160deg, var(--ww-bg-top) 0%, var(--ww-bg-mid) 48%, var(--ww-bg-bot) 100%);
+    background-attachment: fixed;
 }
 
 .login-box {
     position: relative;
+    z-index: 10;
     width: 100%;
     max-width: 420px;
-    padding: 50px 40px 40px;
+    padding: 50px 40px 38px;
     border-radius: 24px;
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.92);
-    box-shadow: 0 20px 60px rgba(20, 92, 84, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    color: #1e3a3a;
-    z-index: 10;
+    background: var(--ww-glass-strong);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
+    color: var(--ww-ink);
 }
 
 .login-avatar {
@@ -39,13 +47,13 @@ DESCRIPTION: Style authentication and account-recovery views.
     width: 70px;
     height: 70px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #2a9d8f, #1e7a70);
-    box-shadow: 0 10px 30px rgba(20, 92, 84, 0.25);
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 10px 28px rgba(16, 68, 62, 0.24);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border: 2px solid rgba(255, 255, 255, 0.9);
 }
 
 .login-avatar img {
@@ -57,19 +65,24 @@ DESCRIPTION: Style authentication and account-recovery views.
 
 .login-box h1 {
     text-align: center;
-    color: #1e3a3a !important;
-    font-size: 30px;
+    color: var(--ww-ink);
+    font-size: 28px;
     font-weight: 800;
+    letter-spacing: -0.5px;
     margin-bottom: 6px;
 }
 
 .login-box > p {
     text-align: center;
-    color: #5f7a78 !important;
+    color: var(--ww-muted);
     font-size: 14px;
+    line-height: 1.5;
     margin-bottom: 24px;
 }
 
+/* ==========================================================================
+   2. INPUT GROUPS & PASSWORD CONTROLS
+   ========================================================================== */
 .input-group {
     position: relative;
     display: flex;
@@ -77,19 +90,18 @@ DESCRIPTION: Style authentication and account-recovery views.
     margin-bottom: 14px;
     background: rgba(255, 255, 255, 0.88);
     border: 1px solid rgba(42, 157, 143, 0.3);
-    border-radius: 12px;
-    padding: 0;
-    transition: all 0.25s ease;
+    border-radius: 14px;
     overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .input-group:focus-within {
-    border-color: #2a9d8f;
+    border-color: var(--ww-primary);
     box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.15);
     background: #ffffff;
 }
 
-/* Muted container state for verified readonly inputs such as Google OAuth email */
+/* Muted surface for verified readonly inputs such as Google OAuth email */
 .input-group:has(input[readonly]) {
     background: rgba(230, 243, 239, 0.65);
     border-color: rgba(42, 157, 143, 0.22);
@@ -97,7 +109,7 @@ DESCRIPTION: Style authentication and account-recovery views.
 
 .input-icon {
     position: relative;
-    color: #5f7a78;
+    color: var(--ww-muted);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -114,7 +126,7 @@ DESCRIPTION: Style authentication and account-recovery views.
     transform: translateY(-50%);
     height: 50%;
     width: 1.5px;
-    background-color: rgba(42, 157, 143, 0.25);
+    background-color: rgba(42, 157, 143, 0.24);
     border-radius: 2px;
 }
 
@@ -122,41 +134,51 @@ DESCRIPTION: Style authentication and account-recovery views.
 .input-group select {
     flex: 1;
     min-width: 0;
-    outline: none;
-    background: transparent !important;
-    border: none !important;
     padding: 13px 16px;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
     font-size: 14.5px;
-    color: #1e3a3a !important;
-    font-family: inherit;
+    color: var(--ww-ink);
+}
+
+/* Keep focus ring strictly on the outer .input-group container */
+.input-group input:focus,
+.input-group select:focus,
+.input-group input:focus-visible,
+.input-group select:focus-visible {
+    border: none;
+    outline: none;
+    background: transparent;
     box-shadow: none;
 }
 
 .input-group input[readonly] {
-    color: #5f7a78 !important;
+    color: var(--ww-muted);
     cursor: not-allowed;
 }
 
 .input-group input::placeholder {
-    color: rgba(30, 58, 58, 0.45) !important;
+    color: rgba(16, 42, 42, 0.45);
 }
 
-/* Harmonizes Chromium/Edge autofill styling with the glassmorphism input surface */
+/* Harmonize Chromium/Edge autofill styling with the glass input surface */
 .input-group input:-webkit-autofill,
 .input-group input:-webkit-autofill:hover,
 .input-group input:-webkit-autofill:focus {
-    -webkit-text-fill-color: #1e3a3a !important;
-    -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.96) inset !important;
+    -webkit-text-fill-color: var(--ww-ink);
+    -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.96) inset;
     transition: background-color 9999s ease-in-out 0s;
 }
 
-/* Suppresses Edge/IE native password reveal icons to prevent duplicate eye controls */
+/* Suppress Edge/IE native password reveal icons to prevent duplicate eye toggles */
 .input-group input[type="password"]::-ms-reveal,
 .input-group input[type="password"]::-ms-clear {
     display: none;
 }
 
-/* Seamless right-aligned embedded password visibility toggle */
 .input-group.has-pwd-toggle input {
     padding-right: 6px;
 }
@@ -164,42 +186,34 @@ DESCRIPTION: Style authentication and account-recovery views.
 .pwd-toggle-btn {
     appearance: none;
     -webkit-appearance: none;
-    width: 36px !important;
-    min-width: 36px !important;
-    height: 36px !important;
-    margin: 0 6px 0 auto !important;
-    padding: 0 !important;
-    flex: 0 0 auto !important;
-    display: inline-flex !important;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    margin: 0 6px 0 auto;
+    padding: 0;
+    flex: 0 0 auto;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    border-radius: 50% !important;
-    box-shadow: none !important;
-    color: #5f7a78 !important;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    box-shadow: none;
+    color: var(--ww-muted);
     opacity: 0.85;
     cursor: pointer;
-    transform: none !important;
     transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .pwd-toggle-btn:hover {
-    background: transparent !important;
-    background-color: transparent !important;
-    box-shadow: none !important;
-    color: #2a9d8f !important;
+    background: rgba(42, 157, 143, 0.08);
+    color: var(--ww-primary);
     opacity: 1;
-    transform: scale(1.08) !important;
+    transform: scale(1.06);
 }
 
 .pwd-toggle-btn:active {
-    transform: scale(0.95) !important;
-}
-
-.pwd-toggle-btn:focus {
-    outline: none;
+    transform: scale(0.95);
 }
 
 .pwd-toggle-btn:focus-visible {
@@ -213,22 +227,22 @@ DESCRIPTION: Style authentication and account-recovery views.
 
 /* Class-driven SVG icon state: slashed eye when hidden, regular eye when visible */
 .pwd-toggle-btn .icon-eye-open {
-    display: none !important;
+    display: none;
 }
 
 .pwd-toggle-btn .icon-eye-closed {
-    display: block !important;
+    display: block;
 }
 
 .pwd-toggle-btn.is-visible .icon-eye-open {
-    display: block !important;
+    display: block;
 }
 
 .pwd-toggle-btn.is-visible .icon-eye-closed {
-    display: none !important;
+    display: none;
 }
 
-/* Password Strength & Confirmation Indicators */
+/* Password Strength & Match Indicators */
 .pwd-strength-wrap {
     margin: -4px 2px 14px;
     display: flex;
@@ -257,21 +271,21 @@ DESCRIPTION: Style authentication and account-recovery views.
 }
 
 .pwd-bar.weak {
-    background: #ef4444;
+    background: var(--ww-red);
 }
 
 .pwd-bar.medium {
-    background: #f59e0b;
+    background: var(--ww-amber);
 }
 
 .pwd-bar.strong {
-    background: #10b981;
+    background: var(--ww-green);
 }
 
 .pwd-strength-label {
     font-size: 11.5px;
     font-weight: 700;
-    color: #5f7a78;
+    color: var(--ww-muted);
     min-width: 90px;
     text-align: right;
 }
@@ -280,67 +294,77 @@ DESCRIPTION: Style authentication and account-recovery views.
     margin: -6px 4px 12px;
     font-size: 12px;
     font-weight: 600;
-    color: #5f7a78;
+    color: var(--ww-muted);
     text-align: right;
 }
 
+/* ==========================================================================
+   3. ACTIONS, DIVIDERS & SOCIAL LINKS
+   ========================================================================== */
 .auth-forgot-row {
     text-align: right;
     margin-bottom: 8px;
 }
 
 .auth-forgot-link {
-    color: #5f7a78;
+    color: var(--ww-muted);
     font-size: 13px;
-    text-decoration: none;
     font-weight: 600;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: color 0.2s ease;
 }
 
 .auth-forgot-link:hover {
-    color: #2a9d8f;
+    color: var(--ww-primary-dark);
 }
 
 .login-submit {
     width: 100%;
+    min-height: 46px;
     margin-top: 16px;
-    padding: 14px;
-    border-radius: 12px;
-    font-size: 15.5px;
+    padding: 12px 22px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 15px;
     font-weight: 700;
+    line-height: 1;
     color: #ffffff;
-    background: linear-gradient(135deg, #2a9d8f, #1e7a70);
-    border: none;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
     cursor: pointer;
-    transition: all 0.25s ease;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    box-shadow: 0 10px 25px rgba(20, 92, 84, 0.2);
+    box-shadow: 0 10px 24px rgba(16, 68, 62, 0.22);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.login-submit:hover {
+.login-submit:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 15px 35px rgba(20, 92, 84, 0.3);
+    box-shadow: 0 14px 30px rgba(16, 68, 62, 0.28);
 }
 
 .login-submit:disabled {
-    opacity: 0.5;
+    opacity: 0.52;
     pointer-events: none;
     box-shadow: none;
 }
 
+.login-submit.btn-outline,
 .btn-outline {
-    background: rgba(255, 255, 255, 0.75);
-    color: #1e3a3a;
-    border: 1.5px solid rgba(42, 157, 143, 0.4);
+    background: rgba(255, 255, 255, 0.8);
+    color: var(--ww-ink);
+    border: 1.5px solid rgba(42, 157, 143, 0.36);
     box-shadow: none;
 }
 
-.btn-outline:hover {
+.login-submit.btn-outline:hover:not(:disabled),
+.btn-outline:hover:not(:disabled) {
     background: #ffffff;
-    border-color: #2a9d8f;
-    color: #1e7a70;
+    border-color: var(--ww-primary);
+    color: var(--ww-primary-dark);
+    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.1);
 }
 
 .or-divider {
@@ -348,8 +372,9 @@ DESCRIPTION: Style authentication and account-recovery views.
     align-items: center;
     text-align: center;
     margin: 20px 0 14px;
-    color: #5f7a78;
+    color: var(--ww-muted);
     font-size: 13px;
+    font-weight: 600;
 }
 
 .or-divider::before,
@@ -357,7 +382,7 @@ DESCRIPTION: Style authentication and account-recovery views.
     content: "";
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(42, 157, 143, 0.25), transparent);
+    background: linear-gradient(90deg, transparent, rgba(42, 157, 143, 0.26), transparent);
 }
 
 .or-divider span {
@@ -381,73 +406,75 @@ DESCRIPTION: Style authentication and account-recovery views.
     margin: 0;
     padding: 0;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.92);
     border: 1px solid rgba(42, 157, 143, 0.28);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     text-decoration: none;
-    transition: all 0.25s ease;
-    box-shadow: 0 2px 8px rgba(20, 92, 84, 0.08);
+    box-shadow: 0 2px 8px rgba(16, 68, 62, 0.08);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .social-btn:hover {
     transform: translateY(-2px);
-    border-color: #2a9d8f;
-    box-shadow: 0 6px 16px rgba(20, 92, 84, 0.16);
-}
-
-.social-btn:focus-visible,
-.bio-close-btn:focus-visible {
-    outline: 2px solid #2a9d8f;
-    outline-offset: 2px;
+    border-color: var(--ww-primary);
+    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.16);
 }
 
 .auth-bottom-text {
     text-align: center;
     margin-top: 20px;
     font-size: 14px;
-    color: #5f7a78;
+    color: var(--ww-muted);
 }
 
 .auth-link {
-    color: #2a9d8f;
+    color: var(--ww-primary-dark);
     font-weight: 700;
     text-decoration: none;
+    border-radius: 4px;
 }
 
 .auth-link:hover {
+    color: var(--ww-primary);
     text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-/* Biometric Controls */
+/* ==========================================================================
+   4. BIOMETRIC ENROLLMENT & KYC UPLOAD CONTROLS
+   ========================================================================== */
 .biometric-btn {
     width: 100%;
+    min-height: 46px;
     margin-top: 0;
-    padding: 13px 16px;
+    padding: 12px 18px;
     background: rgba(255, 255, 255, 0.9);
-    color: #1e3a3a;
+    color: var(--ww-ink);
     border: 1.5px solid rgba(42, 157, 143, 0.35);
-    border-radius: 12px;
-    font-size: 15px;
-    font-weight: 600;
+    border-radius: 999px;
+    font-size: 14.5px;
+    font-weight: 700;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    transition: all 0.25s ease;
+    box-shadow: 0 4px 12px rgba(16, 68, 62, 0.07);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .biometric-btn svg {
-    color: #2a9d8f;
+    color: var(--ww-primary);
+    flex-shrink: 0;
 }
 
 .biometric-btn:hover:not(:disabled) {
     background: #ffffff;
-    border-color: #2a9d8f;
-    color: #1e7a70;
+    border-color: var(--ww-primary);
+    color: var(--ww-primary-dark);
     transform: translateY(-2px);
 }
 
@@ -461,14 +488,14 @@ DESCRIPTION: Style authentication and account-recovery views.
 .biometric-setup-box {
     margin: 16px 0;
     padding: 20px;
-    background: rgba(255, 255, 255, 0.55);
-    border: 1px solid rgba(42, 157, 143, 0.3);
-    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(42, 157, 143, 0.26);
+    border-radius: 18px;
     text-align: center;
 }
 
 .biometric-title {
-    color: #1e3a3a;
+    color: var(--ww-ink);
     font-size: 16px;
     font-weight: 700;
     margin-bottom: 6px;
@@ -479,39 +506,41 @@ DESCRIPTION: Style authentication and account-recovery views.
 }
 
 .biometric-title svg {
-    color: #2a9d8f;
+    color: var(--ww-primary);
 }
 
 .biometric-desc {
-    color: #5f7a78;
+    color: var(--ww-muted);
     font-size: 13px;
+    line-height: 1.45;
     margin-bottom: 14px;
 }
 
 .bio-status-card {
-    border: 1.5px solid rgba(42, 157, 143, 0.35);
-    background: rgba(230, 243, 239, 0.6);
+    border: 1.5px solid rgba(42, 157, 143, 0.32);
+    background: rgba(230, 243, 239, 0.62);
     border-radius: 14px;
     padding: 16px;
     margin-bottom: 16px;
-    transition: all 0.25s ease;
+    transition: border-color 0.25s ease, background-color 0.25s ease;
 }
 
 .bio-status-card.verified {
-    border-color: #10b981;
-    background: rgba(220, 250, 240, 0.8);
+    border-color: var(--ww-green);
+    background: rgba(220, 250, 240, 0.82);
 }
 
 .bio-status-text {
     font-weight: 600;
-    color: #1e3a3a;
+    color: var(--ww-ink);
     font-size: 13.5px;
     margin-bottom: 12px;
 }
 
+.login-submit.bio-scan-trigger-btn,
 .bio-scan-trigger-btn {
     width: 100%;
-    margin-top: 0 !important;
+    margin-top: 0;
 }
 
 .bio-file-upload {
@@ -522,20 +551,19 @@ DESCRIPTION: Style authentication and account-recovery views.
 .bio-file-upload label {
     font-size: 13.5px;
     font-weight: 700;
-    margin-top: 0;
-    margin-bottom: 8px;
+    margin: 0 0 8px;
     display: block;
     text-align: center;
-    color: #1e3a3a;
+    color: var(--ww-ink);
 }
 
 .bio-file-upload input[type="file"] {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid rgba(42, 157, 143, 0.35);
-    border-radius: 10px;
+    border: 1px solid rgba(42, 157, 143, 0.34);
+    border-radius: 12px;
     background: rgba(255, 255, 255, 0.9);
-    color: #1e3a3a;
+    color: var(--ww-ink);
     font-size: 13px;
     cursor: pointer;
 }
@@ -545,11 +573,13 @@ DESCRIPTION: Style authentication and account-recovery views.
     gap: 12px;
 }
 
-/* Pop-up Face Scanner Modal */
+/* ==========================================================================
+   5. FACE SCANNER MODAL
+   ========================================================================== */
 .bio-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(20, 62, 58, 0.68);
+    background: rgba(16, 42, 42, 0.65);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     display: none;
@@ -565,17 +595,17 @@ DESCRIPTION: Style authentication and account-recovery views.
 }
 
 .bio-modal-card {
-    background: linear-gradient(145deg, #ffffff 0%, #e6f3ef 100%);
+    position: relative;
+    background: linear-gradient(145deg, #ffffff 0%, var(--ww-bg-top) 100%);
     width: 100%;
     max-width: 440px;
     border-radius: 24px;
     padding: 24px 26px;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    box-shadow: 0 0 80px rgba(255, 255, 255, 0.35), 0 25px 60px rgba(20, 92, 84, 0.4);
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 25px 60px rgba(16, 68, 62, 0.36);
     text-align: center;
-    position: relative;
-    color: #1e3a3a;
-    animation: slideUp 0.3s ease;
+    color: var(--ww-ink);
+    animation: slideUp 0.28s var(--ww-ease);
 }
 
 .bio-modal-header {
@@ -584,13 +614,13 @@ DESCRIPTION: Style authentication and account-recovery views.
     justify-content: space-between;
     padding-bottom: 14px;
     margin-bottom: 16px;
-    border-bottom: 1px solid rgba(42, 157, 143, 0.18);
+    border-bottom: 1px solid var(--ww-line);
 }
 
 .bio-modal-title {
     font-size: 18px;
     font-weight: 700;
-    color: #1e3a3a;
+    color: var(--ww-ink);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -598,30 +628,31 @@ DESCRIPTION: Style authentication and account-recovery views.
 }
 
 .bio-modal-title svg {
-    color: #2a9d8f;
+    color: var(--ww-primary);
 }
 
 .bio-close-btn {
-    margin: 0 !important;
-    padding: 0 !important;
+    margin: 0;
+    padding: 0;
     width: 34px;
     height: 34px;
     border-radius: 50%;
     background: rgba(42, 157, 143, 0.12);
-    color: #1e3a3a;
+    color: var(--ww-ink);
     font-size: 22px;
     line-height: 1;
     border: none;
+    box-shadow: none;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: none !important;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .bio-close-btn:hover {
-    background: rgba(239, 111, 108, 0.2);
-    color: #c0392b;
+    background: rgba(239, 68, 68, 0.16);
+    color: #dc2626;
 }
 
 .bio-step-pills {
@@ -637,22 +668,22 @@ DESCRIPTION: Style authentication and account-recovery views.
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.7);
-    color: #5f7a78;
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--ww-muted);
     border: 1px solid rgba(42, 157, 143, 0.25);
 }
 
 .bio-pill.active {
     background: rgba(42, 157, 143, 0.15);
-    color: #1e7a70;
-    border-color: #2a9d8f;
+    color: var(--ww-primary-dark);
+    border-color: var(--ww-primary);
     font-weight: 700;
 }
 
 .bio-pill.done {
-    background: rgba(16, 185, 129, 0.18);
+    background: rgba(16, 185, 129, 0.16);
     color: #0b7a57;
-    border-color: #10b981;
+    border-color: var(--ww-green);
     font-weight: 700;
 }
 
@@ -666,9 +697,9 @@ DESCRIPTION: Style authentication and account-recovery views.
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(42, 157, 143, 0.12);
-    color: #1e3a3a;
-    border: 1px solid rgba(42, 157, 143, 0.35);
+    background: var(--ww-primary-soft);
+    color: var(--ww-ink);
+    border: 1px solid rgba(42, 157, 143, 0.32);
 }
 
 .bio-cam-stage {
@@ -679,11 +710,11 @@ DESCRIPTION: Style authentication and account-recovery views.
     margin: 0 auto;
     overflow: hidden;
     border-radius: 16px;
-    background: #102a2a;
+    background: var(--ww-ink);
     border: 2px solid rgba(42, 157, 143, 0.4);
 }
 
-/* Mirrors live preview horizontally for intuitive user alignment */
+/* Mirror live camera feed horizontally for intuitive face alignment */
 .bio-cam-stage video {
     width: 100%;
     height: 100%;
@@ -707,23 +738,26 @@ DESCRIPTION: Style authentication and account-recovery views.
     justify-content: center;
 }
 
+.login-submit.bio-retry-btn,
 .bio-retry-btn {
     display: none;
     width: 100%;
-    margin-top: 14px !important;
+    margin-top: 14px;
 }
 
 .bio-helper-tip {
     font-size: 12px;
-    color: #5f7a78;
+    color: var(--ww-muted);
     margin-top: 14px;
     margin-bottom: 0;
 }
 
-/* Wizard Step Flow & Equal 50/50 Buttons */
+/* ==========================================================================
+   6. REGISTRATION WIZARD STEPS
+   ========================================================================== */
 .wizard-step {
     display: none;
-    animation: fadeIn 0.35s ease-in-out;
+    animation: fadeIn 0.3s ease-in-out;
 }
 
 .wizard-step.active {
@@ -738,16 +772,16 @@ DESCRIPTION: Style authentication and account-recovery views.
 }
 
 .progress-dot {
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    background: rgba(42, 157, 143, 0.2);
-    transition: all 0.3s ease;
+    background: rgba(42, 157, 143, 0.22);
+    transition: background-color 0.25s ease, transform 0.25s ease;
 }
 
 .progress-dot.active {
-    background: #2a9d8f;
-    transform: scale(1.3);
+    background: var(--ww-primary);
+    transform: scale(1.25);
 }
 
 .wizard-buttons {
@@ -757,21 +791,21 @@ DESCRIPTION: Style authentication and account-recovery views.
     width: 100%;
 }
 
-.wizard-btn-equal {
-    flex: 1 1 50% !important;
-    width: 50% !important;
-    height: 48px !important;
-    margin-top: 0 !important;
-    padding: 0 16px !important;
+.wizard-buttons .wizard-btn-equal {
+    flex: 1 1 50%;
+    width: 50%;
+    min-height: 46px;
+    height: 46px;
+    margin-top: 0;
+    padding: 0 16px;
 }
 
-/* Animated Background Bubbles */
+/* ==========================================================================
+   7. AMBIENT BACKGROUND BUBBLES & ANIMATIONS
+   ========================================================================== */
 .bg-bubbles-container {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+    inset: 0;
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
@@ -781,7 +815,7 @@ DESCRIPTION: Style authentication and account-recovery views.
     position: absolute;
     border-radius: 50%;
     background: radial-gradient(circle at 30% 30%, #a8e6df, #5caea3);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 25px rgba(16, 68, 62, 0.1);
     animation: float-bubble infinite ease-in-out;
 }
 
@@ -791,30 +825,20 @@ DESCRIPTION: Style authentication and account-recovery views.
 .bubble-4 { width: 50px; height: 50px; bottom: 30%; left: 20%; opacity: 0.8; animation-duration: 5s; animation-delay: -1s; }
 .bubble-5 { width: 40px; height: 40px; top: 40%; right: 30%; background: radial-gradient(circle at 30% 30%, #ffffff, #88c9c0); animation-duration: 7s; animation-delay: -3s; }
 
-/* Keyframe Animations */
 @keyframes float-bubble {
-    0%   { transform: translateY(0px) translateX(0px); }
-    50%  { transform: translateY(-20px) translateX(10px); }
-    100% { transform: translateY(0px) translateX(0px); }
+    0%, 100% { transform: translateY(0) translateX(0); }
+    50%      { transform: translateY(-20px) translateX(10px); }
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-}
-
-@keyframes slideUp {
-    from {
-        opacity: 0;
-        transform: translateY(16px) scale(0.98);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
+/* ==========================================================================
+   8. RESPONSIVE & REDUCED MOTION
+   ========================================================================== */
+@media (max-width: 768px) {
+    .login-page {
+        background-attachment: scroll;
     }
 }
 
-/* Responsive Adjustments */
 @media (max-width: 480px) {
     .login-box {
         padding: 46px 24px 30px;
@@ -823,5 +847,20 @@ DESCRIPTION: Style authentication and account-recovery views.
 
     .bio-modal-card {
         padding: 20px 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bubble,
+    .bio-modal-overlay,
+    .bio-modal-card,
+    .wizard-step {
+        animation: none;
+    }
+
+    .login-page *,
+    .login-page *::before,
+    .login-page *::after {
+        transition-duration: 0.01ms !important;
     }
 }

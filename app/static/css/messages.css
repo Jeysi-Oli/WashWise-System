@@ -1,8 +1,12 @@
 /*
 STYLESHEET: app/static/css/messages.css
-DESCRIPTION: Style the messages WashWise interface.
+DESCRIPTION: Style the WashWise SMS messaging workspace, keeping the composer
+             and scrollable dispatch log neatly balanced across viewports.
 */
 
+/* ==========================================================================
+   1. MESSAGES WORKSPACE LAYOUT
+   ========================================================================== */
 .dashboard-layout .messages-workspace {
     align-items: start;
     grid-auto-rows: max-content;
@@ -15,7 +19,10 @@ DESCRIPTION: Style the messages WashWise interface.
     min-height: 0;
 }
 
-/* The composer keeps its natural content height even when the log is long. */
+/* ==========================================================================
+   2. SMS COMPOSER PANEL
+   ========================================================================== */
+/* Keep composer at its natural height even when the activity log grows tall */
 .dashboard-layout .sms-composer-panel {
     min-width: 0;
 }
@@ -41,16 +48,8 @@ DESCRIPTION: Style the messages WashWise interface.
     gap: 12px;
 }
 
-.dashboard-layout .sms-char-counter {
+.dashboard-layout .sms-composer-panel .sms-char-counter {
     flex: 0 0 auto;
-    color: var(--ww-muted);
-    font-size: 12px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-
-.dashboard-layout .sms-char-counter.is-near-limit {
-    color: #b45309;
 }
 
 .dashboard-layout .sms-composer-panel .form-actions {
@@ -58,13 +57,15 @@ DESCRIPTION: Style the messages WashWise interface.
 }
 
 .dashboard-layout .sms-composer-panel #sendSmsBtn {
-    min-height: 44px;
+    min-height: 42px;
     justify-content: center;
-    gap: 9px;
-    border-radius: 13px;
+    gap: 8px;
+    border-radius: 999px;
 }
 
-/* Keep the activity log panel from dictating the height of its grid sibling. */
+/* ==========================================================================
+   3. SMS ACTIVITY LOG & SLIM SCROLLBAR
+   ========================================================================== */
 .dashboard-layout .sms-log-panel {
     min-width: 0;
 }
@@ -88,6 +89,26 @@ DESCRIPTION: Style the messages WashWise interface.
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(42, 157, 143, 0.45) transparent;
+}
+
+.dashboard-layout .sms-log-table-wrap::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.dashboard-layout .sms-log-table-wrap::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.dashboard-layout .sms-log-table-wrap::-webkit-scrollbar-thumb {
+    background: rgba(42, 157, 143, 0.42);
+    border-radius: 999px;
+}
+
+.dashboard-layout .sms-log-table-wrap::-webkit-scrollbar-thumb:hover {
+    background: rgba(27, 107, 97, 0.68);
 }
 
 .dashboard-layout .sms-log-table-wrap table {
@@ -98,7 +119,8 @@ DESCRIPTION: Style the messages WashWise interface.
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #eaf6f3;
+    background: var(--ww-bg-top);
+    border-bottom: 1px solid var(--ww-line);
 }
 
 .dashboard-layout .sms-log-table-wrap .cell-message-preview {
@@ -116,6 +138,9 @@ DESCRIPTION: Style the messages WashWise interface.
     color: var(--ww-muted);
 }
 
+/* ==========================================================================
+   4. RESPONSIVE BREAKPOINTS
+   ========================================================================== */
 @media (max-width: 1280px) {
     .dashboard-layout .messages-workspace {
         align-items: stretch;

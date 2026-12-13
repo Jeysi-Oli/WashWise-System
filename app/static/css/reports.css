@@ -1,11 +1,11 @@
 /*
 STYLESHEET: app/static/css/reports.css
-DESCRIPTION: Style the executive WashWise Reports interface (full-width 4-card
-             category switcher, clean filter tray, aligned financial ledger) and
+DESCRIPTION: Style the executive WashWise Reports interface (3D frosted 4-card
+             category switcher, filter tray, aligned financial ledger) and
              preserve landscape Print / Save PDF formatting.
 */
 
-/* Print-only official letterhead & signatory footer remain hidden on screen */
+/* Print-only official letterhead and signatory footer remain hidden on screen */
 .print-only-header,
 .print-only-footer {
     display: none;
@@ -17,74 +17,110 @@ DESCRIPTION: Style the executive WashWise Reports interface (full-width 4-card
 body.dashboard-layout .reports-tabs.reports-tabs-card {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px;
     width: 100%;
-    margin: 0 0 20px;
-    padding: 8px;
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(42, 157, 143, 0.16);
-    box-shadow: 0 6px 20px rgba(16, 68, 62, 0.06);
-    box-sizing: border-box;
+    margin: 0 0 22px;
+    padding: 10px;
+    border-radius: 24px;
+    background: var(--ww-glass-strong);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: var(--ww-glass-border);
+    box-shadow: var(--ww-shadow-3d);
 }
 
 body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 11px;
+    gap: 12px;
     width: 100%;
-    min-height: 62px;
-    padding: 11px 14px;
+    min-height: 70px;
+    padding: 13px 15px;
     margin: 0;
-    border: 1px solid transparent;
-    border-radius: 13px;
-    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.48);
     color: var(--ww-muted);
     text-decoration: none;
     text-align: left;
-    box-shadow: none;
-    box-sizing: border-box;
-    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    transition: transform 0.2s var(--ww-ease), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+/* Signature WashWise top gradient accent strip revealed on the active card */
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 15px;
+    right: 15px;
+    height: 3px;
+    border-radius: 0 0 999px 999px;
+    background: linear-gradient(90deg, var(--ww-primary-dark) 0%, var(--ww-primary) 55%, var(--ww-green) 100%);
+    opacity: 0;
+    transform: scaleX(0.35);
+    transition: opacity 0.22s ease, transform 0.22s var(--ww-ease);
 }
 
 body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn:hover:not(.is-active) {
-    background: rgba(42, 157, 143, 0.07);
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.84);
+    border-color: rgba(42, 157, 143, 0.28);
     color: var(--ww-ink);
+    box-shadow:
+        0 10px 22px -10px rgba(16, 68, 62, 0.16),
+        inset 0 1px 0 #ffffff;
 }
 
 body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn.is-active {
-    background: #ffffff;
-    border-color: rgba(42, 157, 143, 0.28);
-    color: var(--ww-ink);
-    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.10);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(214, 239, 233, 0.72) 100%);
+    border-color: rgba(42, 157, 143, 0.42);
+    color: var(--ww-primary-dark);
+    box-shadow:
+        0 12px 26px -10px rgba(27, 107, 97, 0.24),
+        inset 0 1.5px 0 #ffffff;
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn.is-active::before {
+    opacity: 1;
+    transform: scaleX(1);
 }
 
 body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: rgba(42, 157, 143, 0.10);
-    color: var(--ww-primary, #2a9d8f);
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    border: 1px solid rgba(42, 157, 143, 0.18);
+    background: linear-gradient(135deg, rgba(42, 157, 143, 0.14) 0%, rgba(42, 157, 143, 0.06) 100%);
+    color: var(--ww-primary-dark);
     flex-shrink: 0;
-    transition: background-color 0.18s ease, color 0.18s ease;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn:hover:not(.is-active) .report-tab-icon {
+    border-color: rgba(42, 157, 143, 0.34);
+    background: rgba(42, 157, 143, 0.16);
 }
 
 body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn.is-active .report-tab-icon {
-    background: var(--ww-primary, #2a9d8f);
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
     color: #ffffff;
-    box-shadow: 0 4px 10px rgba(42, 157, 143, 0.28);
+    box-shadow:
+        0 8px 16px -4px rgba(27, 107, 97, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-copy {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
     flex: 1;
 }
@@ -93,15 +129,19 @@ body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-title {
     font-size: 13.5px;
     font-weight: 800;
     line-height: 1.25;
-    color: inherit;
+    color: var(--ww-ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
+body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn.is-active .report-tab-title {
+    color: var(--ww-primary-dark);
+}
+
 body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-sub {
     font-size: 11.5px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.3;
     color: var(--ww-muted);
     white-space: nowrap;
@@ -114,7 +154,7 @@ body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-sub {
    ========================================================================== */
 body.dashboard-layout .reports-filter-panel {
     gap: 0;
-    padding: 22px 24px 22px;
+    padding: 22px 24px;
     margin-bottom: 20px;
 }
 
@@ -126,7 +166,7 @@ body.dashboard-layout .reports-control-head {
     gap: 14px 18px;
     margin-bottom: 18px;
     padding-bottom: 16px;
-    border-bottom: 1px solid rgba(42, 157, 143, 0.12);
+    border-bottom: 1px solid var(--ww-line);
 }
 
 body.dashboard-layout .reports-head-title-wrap {
@@ -179,7 +219,7 @@ body.dashboard-layout .reports-scope-note {
     line-height: 1.45;
 }
 
-/* Header Export & Print Toolbar (Consistent WashWise Rounded Pill Scale) */
+/* Header Export & Print Toolbar */
 body.dashboard-layout .reports-header-actions {
     display: flex;
     align-items: center;
@@ -205,7 +245,6 @@ body.dashboard-layout .reports-header-actions #exportExcelBtn {
     line-height: 1;
     white-space: nowrap;
     text-decoration: none;
-    box-sizing: border-box;
 }
 
 body.dashboard-layout .reports-header-actions #printReportBtn,
@@ -221,7 +260,7 @@ body.dashboard-layout .reports-header-actions #exportCsvBtn {
 body.dashboard-layout .reports-header-actions #printReportBtn:hover:not(:disabled),
 body.dashboard-layout .reports-header-actions #exportCsvBtn:hover:not(.is-busy) {
     border-color: var(--ww-primary);
-    background: rgba(42, 157, 143, 0.10);
+    background: rgba(42, 157, 143, 0.1);
     transform: translateY(-1px);
 }
 
@@ -238,19 +277,20 @@ body.dashboard-layout .reports-header-actions #exportExcelBtn:hover:not(.is-busy
     transform: translateY(-1px);
 }
 
-body.dashboard-layout .reports-header-actions .is-busy {
+body.dashboard-layout .reports-header-actions .is-busy,
+body.dashboard-layout .reports-header-actions .is-busy:hover {
     opacity: 0.7;
     pointer-events: none;
     cursor: wait;
-    transform: none !important;
+    transform: none;
 }
 
-/* Soft Inner Filter Tray (Matches Settings Sub-Card Aesthetic) */
+/* Soft Inner Filter Tray */
 body.dashboard-layout .reports-filter-tray {
     padding: 16px 18px;
     border-radius: 14px;
-    background: rgba(246, 251, 250, 0.8);
-    border: 1px solid rgba(42, 157, 143, 0.14);
+    background: rgba(246, 251, 250, 0.82);
+    border: 1px solid var(--ww-line);
 }
 
 body.dashboard-layout #reportFilterForm .form-grid {
@@ -285,7 +325,7 @@ body.dashboard-layout .reports-form-actions {
     gap: 12px 18px;
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px solid rgba(42, 157, 143, 0.12);
+    border-top: 1px solid var(--ww-line);
 }
 
 body.dashboard-layout .reports-date-presets,
@@ -317,11 +357,12 @@ body.dashboard-layout .reports-date-presets button {
     font-weight: 700;
     box-shadow: 0 1px 4px rgba(16, 68, 62, 0.04);
     cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 body.dashboard-layout .reports-date-presets button:hover {
     border-color: var(--ww-primary);
-    background: rgba(42, 157, 143, 0.10);
+    background: rgba(42, 157, 143, 0.1);
     color: var(--ww-primary-dark);
     transform: translateY(-1px);
 }
@@ -394,7 +435,7 @@ body.dashboard-layout .reports-table-panel .panel-header {
     gap: 14px;
     margin-bottom: 16px;
     padding-bottom: 14px;
-    border-bottom: 1px solid rgba(42, 157, 143, 0.12);
+    border-bottom: 1px solid var(--ww-line);
 }
 
 body.dashboard-layout .reports-table-title-wrap {
@@ -452,13 +493,13 @@ body.dashboard-layout .reports-table-panel .table-search input {
     background: transparent;
     box-shadow: none;
     color: var(--ww-ink);
-    font-family: inherit;
     font-size: 13px;
     font-weight: 500;
     line-height: 1.2;
 }
 
-body.dashboard-layout .reports-table-panel .table-search input:focus {
+body.dashboard-layout .reports-table-panel .table-search input:focus,
+body.dashboard-layout .reports-table-panel .table-search input:focus-visible {
     border: 0;
     outline: 0;
     box-shadow: none;
@@ -467,6 +508,21 @@ body.dashboard-layout .reports-table-panel .table-search input:focus {
 body.dashboard-layout .reports-table-panel .table-wrap {
     width: 100%;
     border-radius: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(42, 157, 143, 0.45) transparent;
+}
+
+body.dashboard-layout .reports-table-panel .table-wrap::-webkit-scrollbar {
+    height: 6px;
+}
+
+body.dashboard-layout .reports-table-panel .table-wrap::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body.dashboard-layout .reports-table-panel .table-wrap::-webkit-scrollbar-thumb {
+    background: rgba(42, 157, 143, 0.42);
+    border-radius: 999px;
 }
 
 body.dashboard-layout .reports-table-panel .data-table {
@@ -504,22 +560,22 @@ body.dashboard-layout .reports-table-panel .data-table tfoot .report-grand-total
     vertical-align: middle;
 }
 
-body.dashboard-layout .report-total-label {
+body.dashboard-layout .reports-table-panel .data-table tfoot .report-grand-total-row td.report-total-label {
     font-weight: 800;
     color: var(--ww-primary-dark);
 }
 
-body.dashboard-layout .report-total-amount {
-    font-size: 14.5px !important;
-    font-weight: 800 !important;
-    color: var(--ww-primary-dark) !important;
+body.dashboard-layout .reports-table-panel .data-table tfoot .report-grand-total-row td.report-total-amount {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ww-primary-dark);
     white-space: nowrap;
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
 
-body.dashboard-layout .report-total-breakdown {
-    font-size: 12px !important;
+body.dashboard-layout .reports-table-panel .data-table tfoot .report-grand-total-row td.report-total-breakdown {
+    font-size: 12px;
     font-weight: 700;
     color: var(--ww-muted);
     white-space: nowrap;
@@ -527,7 +583,7 @@ body.dashboard-layout .report-total-breakdown {
 }
 
 /* ==========================================================================
-   5. RESPONSIVE BREAKPOINTS
+   5. RESPONSIVE BREAKPOINTS & REDUCED MOTION
    ========================================================================== */
 @media (max-width: 1080px) {
     body.dashboard-layout .reports-tabs.reports-tabs-card {
@@ -553,12 +609,15 @@ body.dashboard-layout .report-total-breakdown {
 @media (max-width: 720px) {
     body.dashboard-layout .reports-tabs.reports-tabs-card {
         grid-template-columns: 1fr;
-        gap: 6px;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 18px;
     }
 
     body.dashboard-layout .reports-tabs.reports-tabs-card .report-tab-btn {
-        min-height: 54px;
-        padding: 10px 12px;
+        min-height: 58px;
+        padding: 11px 13px;
+        border-radius: 13px;
     }
 
     body.dashboard-layout .reports-filter-panel,
@@ -628,7 +687,7 @@ body.dashboard-layout .report-total-breakdown {
 }
 
 /* ==========================================================================
-   6. EXECUTIVE PRINT / SAVE PDF STYLESHEET (@media print — 100% PRESERVED)
+   6. EXECUTIVE PRINT / SAVE PDF STYLESHEET (@media print)
    ========================================================================== */
 @page {
     size: landscape;
@@ -636,7 +695,7 @@ body.dashboard-layout .report-total-breakdown {
 }
 
 @media print {
-    /* Preserve clean subtle tints on KPI borders, header band, and status badges */
+    /* Preserve subtle tints on KPI borders, header band, and status badges */
     * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -652,7 +711,7 @@ body.dashboard-layout .report-total-breakdown {
         overflow: visible !important;
     }
 
-    /* Hide all interactive navigation chrome, 4-card switcher, filters, search bars, and pagination */
+    /* Hide interactive navigation chrome, 4-card switcher, filters, search, and pagination */
     .sidebar,
     .sidebar-backdrop,
     .topbar,
@@ -689,7 +748,7 @@ body.dashboard-layout .report-total-breakdown {
         box-shadow: none !important;
     }
 
-    /* 1. Official Business Letterhead */
+    /* Official Business Letterhead */
     .print-only-header {
         display: block !important;
         margin-bottom: 14px;
@@ -790,7 +849,7 @@ body.dashboard-layout .report-total-breakdown {
         color: #0f172a;
     }
 
-    /* 2. Compact 4-Column Summary KPI Strip */
+    /* Compact 4-Column Summary KPI Strip */
     body.dashboard-layout .reports-summary {
         display: grid !important;
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -836,7 +895,7 @@ body.dashboard-layout .report-total-breakdown {
         color: #64748b !important;
     }
 
-    /* 3. Clean Unclipped Ledger Table */
+    /* Unclipped Ledger Table */
     body.dashboard-layout .reports-table-panel {
         padding: 0 !important;
         border: none !important;
@@ -942,7 +1001,7 @@ body.dashboard-layout .report-total-breakdown {
         font-size: 10.5px !important;
     }
 
-    /* 4. Official Signatory Footer */
+    /* Official Signatory Footer */
     .print-only-footer {
         display: block !important;
         margin-top: 22px;

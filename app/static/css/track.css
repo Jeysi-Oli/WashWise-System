@@ -1,26 +1,24 @@
 /*
 STYLESHEET: app/static/css/track.css
-DESCRIPTION: Style the track WashWise interface.
+DESCRIPTION: Style the public WashWise customer order tracking portal,
+             including search controls, progress stepper, and status cards.
 */
 
+/* ==========================================================================
+   1. PAGE SHELL & AMBIENT BACKGROUND
+   ========================================================================== */
 .track-page {
-    --track-ink: #102a2a;
-    --track-muted: #4e6e6c;
-    --track-primary: #2a9d8f;
-    --track-primary-dark: #1b6b61;
-    --track-glass: rgba(255, 255, 255, 0.78);
-    --track-border: rgba(255, 255, 255, 0.92);
-
     position: relative;
     isolation: isolate;
+    min-height: 100vh;
     overflow-x: hidden;
     background:
         radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 42%),
         radial-gradient(circle at 15% 65%, rgba(42, 157, 143, 0.18) 0%, transparent 48%),
-        linear-gradient(160deg, #eef8f6 0%, #d6efe9 48%, #bce3dc 100%);
+        linear-gradient(160deg, var(--ww-bg-top) 0%, var(--ww-bg-mid) 48%, var(--ww-bg-bot) 100%);
     background-attachment: fixed;
-    color: var(--track-ink);
-    font-family: 'Plus Jakarta Sans', 'Poppins', 'Segoe UI', Arial, sans-serif;
+    color: var(--ww-ink);
+    font-family: var(--ww-font-sans);
     -webkit-font-smoothing: antialiased;
 }
 
@@ -36,7 +34,7 @@ DESCRIPTION: Style the track WashWise interface.
     position: absolute;
     display: block;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.75), rgba(42, 157, 143, 0.2));
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.78), rgba(42, 157, 143, 0.2));
     filter: blur(1px);
 }
 
@@ -52,9 +50,12 @@ DESCRIPTION: Style the track WashWise interface.
     left: -90px;
     width: 240px;
     height: 240px;
-    opacity: 0.7;
+    opacity: 0.72;
 }
 
+/* ==========================================================================
+   2. HEADER & BRAND NAVIGATION
+   ========================================================================== */
 .track-header {
     position: relative;
     z-index: 1;
@@ -64,15 +65,16 @@ DESCRIPTION: Style the track WashWise interface.
     width: min(1120px, calc(100% - 48px));
     min-height: 84px;
     margin: 0 auto;
-    border-bottom: 1px solid rgba(42, 157, 143, 0.15);
+    border-bottom: 1px solid var(--ww-line);
 }
 
 .track-brand {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    color: var(--track-ink);
+    color: var(--ww-ink);
     text-decoration: none;
+    border-radius: 14px;
 }
 
 .track-logo-tile {
@@ -84,7 +86,7 @@ DESCRIPTION: Style the track WashWise interface.
     border: 1px solid rgba(42, 157, 143, 0.22);
     border-radius: 14px;
     background: linear-gradient(135deg, #ffffff 0%, #d4ece6 100%);
-    box-shadow: 0 6px 14px rgba(20, 92, 84, 0.16), inset 0 1px 0 #ffffff;
+    box-shadow: 0 6px 14px rgba(16, 68, 62, 0.16), inset 0 1px 0 #ffffff;
 }
 
 .track-logo-tile img {
@@ -108,7 +110,7 @@ DESCRIPTION: Style the track WashWise interface.
 }
 
 .track-brand-copy small {
-    color: var(--track-muted);
+    color: var(--ww-muted);
     font-size: 11px;
     font-weight: 600;
 }
@@ -117,33 +119,39 @@ DESCRIPTION: Style the track WashWise interface.
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 15px;
+    min-height: 38px;
+    padding: 0 16px;
     border: 1px solid rgba(42, 157, 143, 0.28);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.55);
-    color: var(--track-primary-dark);
-    font-size: 12px;
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--ww-primary-dark);
+    font-size: 12.5px;
     font-weight: 700;
     text-decoration: none;
-    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .track-staff-link svg {
     width: 16px;
     height: 16px;
+    flex-shrink: 0;
 }
 
 .track-staff-link:hover {
     transform: translateY(-1px);
+    border-color: var(--ww-primary);
     background: #ffffff;
-    box-shadow: 0 7px 18px rgba(20, 92, 84, 0.12);
+    box-shadow: 0 7px 18px rgba(16, 68, 62, 0.12);
 }
 
+/* ==========================================================================
+   3. HERO INTRO & ORDER LOOKUP CARD
+   ========================================================================== */
 .track-main {
     position: relative;
     width: min(900px, calc(100% - 40px));
     margin: 0 auto;
-    padding: 62px 0 30px;
+    padding: 58px 0 32px;
 }
 
 .track-intro {
@@ -156,8 +164,8 @@ DESCRIPTION: Style the track WashWise interface.
     align-items: center;
     gap: 8px;
     margin-bottom: 14px;
-    color: var(--track-primary-dark);
-    font-size: 11px;
+    color: var(--ww-primary-dark);
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 1.2px;
     text-transform: uppercase;
@@ -167,40 +175,36 @@ DESCRIPTION: Style the track WashWise interface.
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+    background: var(--ww-green);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.14);
 }
 
 .track-intro h1 {
     margin: 0 0 10px;
-    color: var(--track-ink);
+    color: var(--ww-ink);
     font-size: clamp(32px, 5vw, 48px);
     font-weight: 800;
-    letter-spacing: -1.8px;
+    letter-spacing: -1.6px;
     line-height: 1.12;
 }
 
 .track-intro h1 span {
-    color: var(--track-primary-dark);
+    color: var(--ww-primary-dark);
 }
 
 .track-intro p {
     margin: 0;
-    color: var(--track-muted);
-    font-size: 14px;
+    color: var(--ww-muted);
+    font-size: 14.5px;
     line-height: 1.6;
 }
 
 .track-search-card,
 .track-result-card {
-    border: 1px solid var(--track-border);
+    border: var(--ww-glass-border);
     border-radius: 24px;
-    background: var(--track-glass);
-    box-shadow:
-        0 20px 44px -12px rgba(16, 68, 62, 0.14),
-        0 4px 12px -2px rgba(16, 68, 62, 0.06),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-        inset 0 -1px 0 rgba(42, 157, 143, 0.12);
+    background: var(--ww-glass-strong);
+    box-shadow: var(--ww-shadow-3d);
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
 }
@@ -224,10 +228,10 @@ DESCRIPTION: Style the track WashWise interface.
     height: 44px;
     flex: 0 0 44px;
     place-items: center;
-    border: 1px solid rgba(42, 157, 143, 0.2);
+    border: 1px solid rgba(42, 157, 143, 0.22);
     border-radius: 14px;
-    background: rgba(42, 157, 143, 0.1);
-    color: var(--track-primary-dark);
+    background: var(--ww-primary-soft);
+    color: var(--ww-primary-dark);
 }
 
 .track-heading-icon svg {
@@ -237,15 +241,15 @@ DESCRIPTION: Style the track WashWise interface.
 
 .track-card-heading h2 {
     margin: 0 0 3px;
-    color: var(--track-ink);
+    color: var(--ww-ink);
     font-size: 17px;
     font-weight: 800;
 }
 
 .track-card-heading p {
     margin: 0;
-    color: var(--track-muted);
-    font-size: 12px;
+    color: var(--ww-muted);
+    font-size: 12.5px;
 }
 
 .track-search-form {
@@ -255,8 +259,8 @@ DESCRIPTION: Style the track WashWise interface.
 
 .track-search-form label {
     margin: 0 0 8px;
-    color: var(--track-ink);
-    font-size: 12px;
+    color: var(--ww-ink);
+    font-size: 12.5px;
     font-weight: 700;
 }
 
@@ -267,13 +271,13 @@ DESCRIPTION: Style the track WashWise interface.
     gap: 12px;
     padding: 6px 7px 6px 16px;
     border: 1px solid rgba(42, 157, 143, 0.28);
-    border-radius: 15px;
-    background: rgba(255, 255, 255, 0.85);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.88);
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .track-search-control:focus-within {
-    border-color: var(--track-primary);
+    border-color: var(--ww-primary);
     background: #ffffff;
     box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.14);
 }
@@ -282,12 +286,12 @@ DESCRIPTION: Style the track WashWise interface.
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    color: #5f7a78;
+    color: var(--ww-muted);
 }
 
 .track-input-icon svg {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
 }
 
 .track-search-control input {
@@ -295,21 +299,23 @@ DESCRIPTION: Style the track WashWise interface.
     flex: 1;
     padding: 10px 0;
     border: 0;
+    border-radius: 0;
     outline: none;
     background: transparent;
     box-shadow: none;
-    color: var(--track-ink);
-    font-family: inherit;
-    font-size: 14px;
+    color: var(--ww-ink);
+    font-size: 14.5px;
     font-weight: 700;
 }
 
 .track-search-control input::placeholder {
-    color: rgba(30, 58, 58, 0.45);
+    color: rgba(16, 42, 42, 0.45);
     font-weight: 500;
 }
 
-.track-search-control input:focus {
+/* Keep focus ring strictly on the outer .track-search-control container */
+.track-search-control input:focus,
+.track-search-control input:focus-visible {
     border: 0;
     outline: none;
     background: transparent;
@@ -317,33 +323,47 @@ DESCRIPTION: Style the track WashWise interface.
 }
 
 .track-search-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
     min-height: 44px;
     flex: 0 0 auto;
     margin: 0;
-    padding: 0 18px;
-    border-radius: 11px;
-    background: linear-gradient(135deg, #2a9d8f, #1b6b61);
-    box-shadow: 0 6px 16px rgba(20, 92, 84, 0.2);
+    padding: 0 20px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
+    box-shadow: 0 6px 16px rgba(16, 68, 62, 0.2);
     color: #ffffff;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 800;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .track-search-button svg {
     width: 17px;
     height: 17px;
+    flex-shrink: 0;
 }
 
 .track-search-button:hover {
     transform: translateY(-1px);
-    box-shadow: 0 9px 22px rgba(20, 92, 84, 0.25);
+    filter: brightness(1.03);
+    box-shadow: 0 10px 22px rgba(16, 68, 62, 0.26);
+}
+
+.track-search-button:active {
+    transform: translateY(0);
 }
 
 .track-input-hint {
     margin: 9px 0 0;
-    color: var(--track-muted);
-    font-size: 11px;
+    color: var(--ww-muted);
+    font-size: 12px;
 }
 
 .track-error {
@@ -352,11 +372,11 @@ DESCRIPTION: Style the track WashWise interface.
     gap: 9px;
     margin-top: 18px;
     padding: 12px 14px;
-    border: 1px solid rgba(239, 68, 68, 0.22);
+    border: 1px solid rgba(239, 68, 68, 0.24);
     border-radius: 12px;
-    background: rgba(254, 242, 242, 0.82);
+    background: rgba(254, 242, 242, 0.85);
     color: #991b1b;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 700;
 }
 
@@ -366,9 +386,12 @@ DESCRIPTION: Style the track WashWise interface.
     flex: 0 0 18px;
 }
 
+/* ==========================================================================
+   4. ORDER STATUS RESULT, STEPPER & DETAILS GRID
+   ========================================================================== */
 .track-result-card {
     padding: 28px 32px;
-    animation: trackAppear 0.35s ease both;
+    animation: trackAppear 0.35s var(--ww-ease) both;
 }
 
 .track-result-top {
@@ -376,23 +399,24 @@ DESCRIPTION: Style the track WashWise interface.
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 25px;
+    margin-bottom: 24px;
 }
 
 .track-detail-label {
     display: block;
-    margin-bottom: 5px;
-    color: var(--track-muted);
-    font-size: 11px;
+    margin-bottom: 4px;
+    color: var(--ww-muted);
+    font-size: 11.5px;
     font-weight: 600;
 }
 
 .track-result-top h2 {
     margin: 0;
-    color: var(--track-ink);
+    color: var(--ww-ink);
     font-size: 21px;
     font-weight: 800;
-    letter-spacing: -0.5px;
+    letter-spacing: -0.4px;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
 
@@ -401,11 +425,12 @@ DESCRIPTION: Style the track WashWise interface.
     align-items: center;
     gap: 7px;
     flex: 0 0 auto;
-    padding: 8px 12px;
+    padding: 7px 13px;
     border: 1px solid transparent;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 800;
+    letter-spacing: 0.02em;
 }
 
 .track-status-dot {
@@ -423,26 +448,26 @@ DESCRIPTION: Style the track WashWise interface.
 
 .status-in-process,
 .status-in-progress {
-    border-color: rgba(59, 130, 246, 0.2);
+    border-color: rgba(59, 130, 246, 0.22);
     background: rgba(59, 130, 246, 0.14);
     color: #2563eb;
 }
 
 .status-ready {
-    border-color: rgba(42, 157, 143, 0.22);
+    border-color: rgba(42, 157, 143, 0.24);
     background: rgba(42, 157, 143, 0.16);
     color: #0f766e;
 }
 
 .status-completed {
-    border-color: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.22);
     background: rgba(16, 185, 129, 0.14);
     color: #0b8a62;
 }
 
 .status-cancelled,
 .status-voided {
-    border-color: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.22);
     background: rgba(239, 68, 68, 0.13);
     color: #dc2626;
 }
@@ -455,29 +480,30 @@ DESCRIPTION: Style the track WashWise interface.
     display: flex;
     justify-content: space-between;
     margin-bottom: 8px;
-    color: var(--track-muted);
-    font-size: 11px;
+    color: var(--ww-muted);
+    font-size: 12px;
     font-weight: 700;
 }
 
 .track-progress-meta strong {
-    color: var(--track-primary-dark);
+    color: var(--ww-primary-dark);
+    font-variant-numeric: tabular-nums;
 }
 
 .track-progress {
     height: 9px;
     overflow: hidden;
     border-radius: 999px;
-    background: rgba(42, 157, 143, 0.13);
+    background: rgba(42, 157, 143, 0.14);
 }
 
 .track-progress span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #2a9d8f, #10b981);
+    background: linear-gradient(90deg, var(--ww-primary) 0%, var(--ww-green) 100%);
     box-shadow: 0 0 12px rgba(42, 157, 143, 0.25);
-    transition: width 0.45s ease;
+    transition: width 0.45s var(--ww-ease);
 }
 
 .track-stepper {
@@ -500,15 +526,16 @@ DESCRIPTION: Style the track WashWise interface.
 
 .track-step-marker {
     display: grid;
-    width: 37px;
-    height: 37px;
+    width: 38px;
+    height: 38px;
     place-items: center;
-    border: 1px solid rgba(78, 110, 108, 0.2);
+    border: 1px solid rgba(78, 110, 108, 0.22);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.7);
-    color: #829593;
-    font-size: 12px;
+    background: rgba(255, 255, 255, 0.78);
+    color: #7c9390;
+    font-size: 12.5px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
@@ -518,45 +545,45 @@ DESCRIPTION: Style the track WashWise interface.
 }
 
 .track-step-label {
-    color: #718582;
-    font-size: 10px;
+    color: var(--ww-muted);
+    font-size: 11.5px;
     font-weight: 600;
     line-height: 1.35;
 }
 
 .track-step.is-complete .track-step-marker,
 .track-step.is-current .track-step-marker {
-    border-color: var(--track-primary);
-    background: linear-gradient(135deg, #2a9d8f, #1b6b61);
+    border-color: var(--ww-primary);
+    background: linear-gradient(135deg, var(--ww-primary) 0%, var(--ww-primary-dark) 100%);
     color: #ffffff;
-    box-shadow: 0 5px 12px rgba(20, 92, 84, 0.18);
+    box-shadow: 0 5px 12px rgba(16, 68, 62, 0.18);
 }
 
 .track-step.is-current .track-step-label {
-    color: var(--track-primary-dark);
+    color: var(--ww-primary-dark);
     font-weight: 800;
 }
 
 .track-cancelled-note {
     padding: 13px 15px;
-    border: 1px solid rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.2);
     border-radius: 12px;
-    background: rgba(254, 242, 242, 0.72);
+    background: rgba(254, 242, 242, 0.78);
     color: #991b1b;
-    font-size: 12px;
+    font-size: 12.5px;
     line-height: 1.5;
 }
 
 .track-result-divider {
     height: 1px;
-    margin: 25px 0 20px;
+    margin: 24px 0 20px;
     background: linear-gradient(90deg, transparent, rgba(42, 157, 143, 0.24), transparent);
 }
 
 .track-details-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 19px 24px;
+    gap: 18px 24px;
 }
 
 .track-detail {
@@ -565,38 +592,37 @@ DESCRIPTION: Style the track WashWise interface.
 
 .track-detail strong {
     display: block;
-    color: var(--track-ink);
-    font-size: 12px;
+    color: var(--ww-ink);
+    font-size: 13px;
     font-weight: 700;
-    line-height: 1.55;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
 
+/* ==========================================================================
+   5. FOOTER & ANIMATIONS
+   ========================================================================== */
 .track-footer {
     display: flex;
     justify-content: center;
-    gap: 7px 16px;
-    margin-top: 23px;
-    color: rgba(30, 58, 58, 0.66);
-    font-size: 10px;
+    gap: 8px 16px;
+    margin-top: 24px;
+    color: var(--ww-muted);
+    font-size: 11.5px;
     text-align: center;
 }
 
 .track-footer a {
-    color: var(--track-primary-dark);
+    color: var(--ww-primary-dark);
     font-weight: 700;
     text-decoration: none;
+    border-radius: 4px;
 }
 
 .track-footer a:hover {
     text-decoration: underline;
-}
-
-.track-page a:focus-visible,
-.track-page button:focus-visible,
-.track-page input:focus-visible {
-    outline: 2px solid var(--track-primary-dark);
-    outline-offset: 3px;
+    text-underline-offset: 3px;
 }
 
 @keyframes trackAppear {
@@ -604,10 +630,18 @@ DESCRIPTION: Style the track WashWise interface.
         opacity: 0;
         transform: translateY(10px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+/* ==========================================================================
+   6. RESPONSIVE BREAKPOINTS & REDUCED MOTION
+   ========================================================================== */
+@media (max-width: 768px) {
+    .track-page {
+        background-attachment: scroll;
     }
 }
 
@@ -619,7 +653,7 @@ DESCRIPTION: Style the track WashWise interface.
 
     .track-main {
         width: calc(100% - 28px);
-        padding-top: 43px;
+        padding-top: 42px;
     }
 
     .track-search-card,
@@ -630,7 +664,7 @@ DESCRIPTION: Style the track WashWise interface.
 
     .track-search-control {
         flex-wrap: wrap;
-        gap: 7px 10px;
+        gap: 8px 10px;
         padding: 10px;
     }
 
@@ -640,12 +674,12 @@ DESCRIPTION: Style the track WashWise interface.
 
     .track-search-button {
         width: 100%;
-        min-height: 43px;
+        min-height: 44px;
     }
 
     .track-details-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 17px 14px;
+        gap: 16px 14px;
     }
 }
 
@@ -669,13 +703,13 @@ DESCRIPTION: Style the track WashWise interface.
     }
 
     .track-intro p {
-        font-size: 12px;
+        font-size: 13px;
     }
 
     .track-result-top {
         flex-direction: column;
         gap: 12px;
-        margin-bottom: 21px;
+        margin-bottom: 20px;
     }
 
     .track-stepper {
@@ -684,7 +718,7 @@ DESCRIPTION: Style the track WashWise interface.
     }
 
     .track-step-label {
-        max-width: 110px;
+        max-width: 120px;
     }
 
     .track-details-grid {
