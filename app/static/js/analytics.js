@@ -722,10 +722,11 @@ DESCRIPTION: Orchestrate Owner Business Intelligence KPIs, floating custom date
                 const info = data.model_info || {};
                 const revR2 = info.revenue_metrics?.R2;
                 const ordR2 = info.orders_metrics?.R2;
+                const activeLocation = data.location || "Shop";
                 const weatherTag =
                     info.weather_source === "open-meteo-live"
-                        ? "Live Batangas Weather"
-                        : "Cached Weather";
+                        ? `Live ${activeLocation} Weather`
+                        : `Cached ${activeLocation} Weather`;
                 if (badgeEl) {
                     badgeEl.textContent =
                         revR2 != null && ordR2 != null
