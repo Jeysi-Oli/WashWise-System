@@ -103,5 +103,5 @@ WashWise-System/
 
 ## System & Analytics Documentation
 
-* **AI Sales Forecasting & API Docs (BAT 402):** [`docs/README.md`](docs/README.md) - Full ML pipeline, dataset cleaning steps, model benchmarking (`Seasonal Naive` vs. `Multiple Linear Regression` vs. `Tuned Random Forest`), Colab reproducibility guide, and `/api/analytics/forecast` Pydantic REST API contract.
-* **High-Resolution System Diagrams (Figures 1-6):** [Google Drive Folder](https://drive.google.com/drive/folders/1IN7TDW6SSO00WuU0sQAHndvRc5deX0GV?usp=sharing) - Conceptual Framework (IPO), Agile SDLC, Context Diagram, DFD Level 1, MySQL ERD, and 12-Week Gantt Chart.
+* **AI Sales Forecasting & API Docs (BAT-402):** [`docs/README.md`](docs/README.md) - Full ML pipeline, dataset cleaning steps, model benchmarking (`Seasonal Naive` vs. `Multiple Linear Regression` vs. `Tuned Random Forest`), Colab reproducibility guide, and `/api/analytics/forecast` Pydantic REST API contract.
+* **System Documentation (IT-313):** [Google Drive Folder](https://drive.google.com/drive/folders/1gDEDRvNX-up0U68vHqrZBXChEPXidrza?usp=sharing) - Complete project proposal, methodology, system screenshots, and functional testing results.
