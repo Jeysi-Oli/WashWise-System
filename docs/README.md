@@ -1,17 +1,22 @@
 # WashWise - Daily Sales and Order Volume Forecasting Model
 
-**Client:** BM's Laundry Shop (Banaybanay II, San Jose, Batangas)  
-**Course:** BAT 402 - Fundamentals of Analytics Modeling  
-**Instructor:** Prof. Dioneces Alimoren  
-**Program & Section:** BSIT - Business Analytics (BSIT-BA-3101)  
-**School:** Batangas State University - The National Engineering University (Lipa Campus)  
-**Group Members:** John Clarence M. Oli, Angle Mia L. Vargas, Ronalyn M. Silva  
+> **Dual-Target Machine Learning Forecasting Pipeline & Flask REST API Integration**
+
+| Project Information | Details |
+| :--- | :--- |
+| **Client** | BM's Laundry Shop (Brgy. Banaybanay II, San Jose, Batangas) |
+| **Course** | BAT 402 - Fundamentals of Analytics Modeling |
+| **Instructor** | Prof. Dioneces Alimoren |
+| **Program & Section** | Bachelor of Science in Information Technology - Business Analytics (`BSIT-BA-3101`) |
+| **Institution** | Batangas State University - The National Engineering University (Lipa Campus) |
+| **Group Members** | John Clarence M. Oli, Angle Mia L. Vargas, Ronalyn M. Silva |
 
 ## Quick Links
-* **Live Web Application (Render):** [WashWise Live App](https://washwise-system.onrender.com/) *(Note: Free-tier hosting may take 30-50 seconds to wake up on first visit)*
-* **Source Code Repository:** [WashWise GitHub Repository](https://github.com/Jeysi-Oli/WashWise-System)
-* **Google Colab Notebook (View Only):** [WashWise Sales Forecasting Notebook](https://colab.research.google.com/drive/1Pgu-Hv3-zrrgRmvcf6e6L6R72fRJXtYu?usp=sharing)
-* **Live Weather Data Source:** [Open-Meteo Weather Forecast API Docs](https://open-meteo.com/en/docs)
+
+- **Live Web Application (Render):** [WashWise Live App](https://washwise-system.onrender.com/) *(Free-tier hosting may take 30-50 seconds to wake up on first visit)*
+- **Source Code Repository:** [WashWise GitHub Repository](https://github.com/Jeysi-Oli/WashWise-System)
+- **Google Colab Notebook (View Only):** [WashWise Sales Forecasting Notebook](https://colab.research.google.com/drive/1Pgu-Hv3-zrrgRmvcf6e6L6R72fRJXtYu?usp=sharing)
+- **Live Weather Data Source:** [Open-Meteo Weather Forecast API Docs](https://open-meteo.com/en/docs)
 
 ---
 
