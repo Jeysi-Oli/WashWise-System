@@ -1,11 +1,19 @@
 # WashWise
 
-**An Integrated Web-Based Laundry Order Management and Sales Analytics System**  
-Built for **BM's Laundry Shop** (Banaybanay II, San Jose, Batangas)  
-**Team:** John Clarence M. Oli, Angle Mia L. Vargas, Ronalyn M. Silva (`BSIT-BA-3101` - Batangas State University, Lipa Campus)
+> **An Integrated Web-Based Laundry Order Management and Sales Analytics System**
 
-**Live Demo:** [https://washwise-system.onrender.com/](https://washwise-system.onrender.com/) *(Free-tier Render hosting may take 30-50 seconds to wake up on first load)*  
-**AI Forecasting Docs (BAT 402):** [View ML Model & API Documentation](docs/README.md) | [Open Google Colab Notebook](https://colab.research.google.com/drive/1Pgu-Hv3-zrrgRmvcf6e6L6R72fRJXtYu?usp=sharing)
+| Project Information | Details |
+| :--- | :--- |
+| **Client** | BM's Laundry Shop (Brgy. Banaybanay II, San Jose, Batangas) |
+| **Program & Section** | Bachelor of Science in Information Technology - Business Analytics (`BSIT-BA-3101`) |
+| **Institution** | Batangas State University - The National Engineering University (Lipa Campus) |
+| **Project Team** | John Clarence M. Oli, Angle Mia L. Vargas, Ronalyn M. Silva |
+
+## Quick Links
+
+- **Live Web Application (Render):** [WashWise Live App](https://washwise-system.onrender.com/) *(Free-tier hosting may take 30-50 seconds to wake up on first load)*
+- **AI Forecasting Docs (BAT 402):** [View ML Model & API Documentation](docs/README.md)
+- **Google Colab Notebook (View Only):** [WashWise Sales Forecasting Notebook](https://colab.research.google.com/drive/1Pgu-Hv3-zrrgRmvcf6e6L6R72fRJXtYu?usp=sharing)
 
 ---
 
@@ -103,5 +111,5 @@ WashWise-System/
 
 ## System & Analytics Documentation
 
-* **AI Sales Forecasting & API Docs (BAT-402):** [`docs/README.md`](docs/README.md) - Full ML pipeline, dataset cleaning steps, model benchmarking (`Seasonal Naive` vs. `Multiple Linear Regression` vs. `Tuned Random Forest`), Colab reproducibility guide, and `/api/analytics/forecast` Pydantic REST API contract.
-* **System Documentation (IT-313):** [Google Drive Folder](https://drive.google.com/drive/folders/1gDEDRvNX-up0U68vHqrZBXChEPXidrza?usp=sharing) - Complete project proposal, methodology, system screenshots, and functional testing results.
+* **AI Sales Forecasting & API Docs (BAT 402):** [`docs/README.md`](docs/README.md) - Full ML pipeline, dataset cleaning steps, model benchmarking (`Seasonal Naive` vs. `Multiple Linear Regression` vs. `Tuned Random Forest`), Colab reproducibility guide, and `/api/analytics/forecast` Pydantic REST API contract.
+* **System Documentation (IT 313):** [Google Drive Folder](https://drive.google.com/drive/folders/1gDEDRvNX-up0U68vHqrZBXChEPXidrza?usp=sharing) - Complete project proposal, methodology, system screenshots, and functional testing results.
