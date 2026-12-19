@@ -15,7 +15,7 @@
 
 - **Live Web Application (Render):** [WashWise Live App](https://washwise-system.onrender.com/) *(Free-tier hosting may take 30-50 seconds to wake up on first visit)*
 - **Source Code Repository:** [WashWise GitHub Repository](https://github.com/Jeysi-Oli/WashWise-System)
-- **Google Colab Notebook (View Only):** [WashWise Sales Forecasting Notebook](https://colab.research.google.com/drive/1Pgu-Hv3-zrrgRmvcf6e6L6R72fRJXtYu?usp=sharing)
+- **Google Colab Notebook (View Only):** [WashWise Sales Forecasting Notebook](https://colab.research.google.com/drive/1QLPVNE8XflOZzDppBWpR9U7WAEJWI5a1?usp=sharing)
 - **Live Weather Data Source:** [Open-Meteo Weather Forecast API Docs](https://open-meteo.com/en/docs)
 
 ---
