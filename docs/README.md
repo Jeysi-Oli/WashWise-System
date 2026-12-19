@@ -22,20 +22,20 @@
 
 ## 1. Project Overview
 
-Daily laundry demand at BM's Laundry Shop fluctuates depending on weekends, Philippine payday dates (15th and 30th), and rainy weather (since customers have a harder time air-drying clothes at home). Without a way to estimate upcoming demand, the shop can run low on detergent and fabric conditioner on busy days or schedule more staff than needed on slow weekdays.
+Daily laundry demand at BM's Laundry Shop changes depending on weekends, Philippine payday dates (15th and 30th), and rainy weather (since customers have a harder time air-drying clothes at home). Without a way to estimate upcoming demand, the shop can run low on detergent and fabric conditioner on busy days or schedule more staff than needed on slow weekdays.
 
 To solve this, we built a **Dual-Target Machine Learning Forecasting Model** and integrated it into our **WashWise** web application (Python Flask + MySQL/TiDB Cloud, hosted on Render). The system generates 7-day (up to 14-day) daily forecasts for:
 
 1. **Daily Revenue (PHP)** with `± PHP 506.48` MAE range
 2. **Daily Order Volume** with `± 1.20` orders MAE range
 
-Each predicted day combines live rain probability from Open-Meteo with recent shop history and outputs a **`HIGH`**, **`NORMAL`**, or **`LOW`** demand advisory for staffing and inventory planning.
+Each predicted day combines live rain probability from Open-Meteo with recent shop history and outputs a **`HIGH`**, **`NORMAL`**, or **`LOW`** demand advisory for staffing and supplies planning.
 
 ---
 
-## 2. Project Structure & System Integration Flow
+## 2. System Integration Architecture
 
-### End-to-End Integration Architecture
+### Request & Inference Flow
 ```text
 [Browser: analytics.html + Chart.js (analytics.js)]
         |
@@ -47,23 +47,13 @@ Each predicted day combines live rain probability from Open-Meteo with recent sh
         |
         v
 [ML Service: app/services/ml_forecast.py]
-   - Loads app/models/washwise_sales_model.pkl (cached in RAM, ~48.1 ms once)
+   - Loads app/models/washwise_sales_model.pkl (cached in RAM, ~51.2 ms once)
    - Fetches 14-day rain forecast via Open-Meteo (15-min cache + DB fallback)
    - Reads trailing 7-day sales/orders from MySQL/TiDB (baseline fallback if < 3 days)
-   - Runs recursive 7-day pure-NumPy inference (~129.6 ms warm, no pandas)
+   - Runs recursive 7-day pure-NumPy inference (~150.5 ms warm, no pandas)
         |
         v
 [JSON Response -> Chart.js Forecast Bands (+-MAE) & Demand Advisories]
-```
-
-### Analytics Modeling Submission Files
-```text
-WashWise_Analytics_Modeling_Submission/
-├── WashWise_Sales_Forecasting_Notebook.ipynb   # Google Colab notebook (Steps 1 to 10)
-├── bm_laundry_orders_raw.csv                   # Raw 2-year order transactions (12,176 rows x 20 cols)
-├── bm_laundry_daily_clean.csv                  # Cleaned daily PHT dataset (730 days)
-├── washwise_sales_model.pkl                    # Exported v2.0.0 Random Forest bundle (328.7 KB)
-└── README.md                                   # Model summary, setup guide, and API contract
 ```
 
 ### Integrated Files Inside the WashWise Web App
@@ -81,7 +71,7 @@ WashWise-System/
 │   └── templates/dashboard/
 │       └── analytics.html                      # Analytics & AI Forecast dashboard page
 ├── docs/
-│   └── README.md                               # Project documentation
+│   └── README.md                               # Model pipeline and REST API documentation
 ├── .env.example                                # Sample environment variables template
 ├── requirements.txt                            # Pinned library versions (UTF-8, no pandas on Render)
 └── run.py                                      # Flask entry point
@@ -91,11 +81,11 @@ WashWise-System/
 
 ## 3. Dataset & Data Cleaning Steps
 
-* **Dataset Source & Scope (`bm_laundry_orders_raw.csv`):** A 2-year domain-calibrated transaction dataset (`12,176` rows x `20` columns, `2024-11-30 23:04:43` to `2026-11-30 10:32:57` UTC) modeled on BM's Laundry Shop's actual pricing (`Wash, Dry, & Fold (kg)` and `(piece)` at PHP 30 per unit, PHP 180 minimum charge per item) and the WashWise MySQL order schema, with 0 missing values and 0 duplicate rows or order IDs. Because it matches the live schema, the same pipeline can be retrained directly as live TiDB Cloud transaction history grows.
+* **Dataset Source & Scope (`bm_laundry_orders_raw.csv`):** A 2-year transaction dataset (`12,176` rows x `20` columns, `2024-11-30 23:04:43` to `2026-11-30 10:32:57` UTC) based on BM's Laundry Shop's actual pricing (`Wash, Dry, & Fold (kg)` and `(piece)` at PHP 30 per unit, PHP 180 minimum charge per item) and the WashWise MySQL order schema, with 0 missing values and 0 duplicate rows or order IDs. Because it follows the live schema, the same pipeline can be retrained directly as live TiDB Cloud transaction history grows.
 * **Cleaning Pipeline (`bm_laundry_daily_clean.csv`):**
-  1. **Timezone Conversion:** Converted `created_at_utc` to Philippine Time (`Asia/Manila`, UTC+8) so early-morning orders fall on the correct shop day.
+  1. **Timezone Conversion:** Converted `created_at_utc` to Philippine Time (`Asia/Manila`, UTC+8) so early-morning orders fall on the right business day.
   2. **Status Filtering:** Removed 575 `cancelled` (452) and `voided` (123) orders totaling PHP 219,732.00, keeping 11,601 valid orders (PHP 3,216,318.00 net revenue).
-  3. **Complete Daily Calendar:** Reindexed across all 730 calendar days (`2024-12-01` to `2026-11-30`). Filled 11 closed holiday dates with `0` revenue/orders and linearly interpolated closed-day weather so `lag_1` and `lag_7` stay chronologically aligned.
+  3. **Complete Daily Calendar:** Reindexed across all 730 calendar days (`2024-12-01` to `2026-11-30`). Filled 11 closed holiday dates with `0` revenue/orders and linearly interpolated closed-day weather so `lag_1` and `lag_7` stay aligned.
 * **Main EDA Findings (719 Open Days):**
   * **Weekends:** Saturday (PHP 6,503.62 / 22.12 orders) and Sunday (PHP 6,650.22 / 22.85 orders) average more than double Wednesday (PHP 3,090.30 / 11.54 orders).
   * **Paydays (15th/30th window):** PHP 5,590.52 vs. PHP 4,235.94 on regular days (**+32.0%**).
@@ -142,7 +132,7 @@ All 10 features passed the multicollinearity check (`max VIF = 5.26`, below the 
   * Revenue: `RandomForestRegressor(n_estimators=100, max_depth=6, min_samples_leaf=5, max_features=1.0, random_state=42, n_jobs=1)`
   * Orders: `RandomForestRegressor(n_estimators=100, max_depth=6, min_samples_leaf=3, max_features=1.0, random_state=42, n_jobs=1)`
 * **Why Random Forest Won:** Compared to Seasonal Naive, it lowered Revenue MAE by **56.8%** and Orders MAE by **64.8%**. Compared to Multiple Linear Regression, it lowered Revenue MAE by **19.1%** and Orders MAE by **26.8%**, while keeping the Train-Test `R²` gap small (`0.0534` for Revenue, `0.0268` for Orders).
-* **Known Limitation:** Residual checks showed that the model slightly under-predicts rare PHP 10,000+ peak days (when Weekend, Payday, and heavy rain overlap) because Random Forests average leaf values. In WashWise, we address this by displaying **`± MAE` ranges** and flagging **`HIGH`** demand days once predicted orders reach `19.0` or higher.
+* **Known Limitation:** Residual checks showed that the model slightly under-predicts rare PHP 10,000+ peak days (when Weekend, Payday, and heavy rain overlap) because Random Forests average leaf values. In WashWise, we handle this by displaying **`± MAE` ranges** and flagging **`HIGH`** demand days once predicted orders reach `19.0` or higher.
 
 ---
 
@@ -151,7 +141,7 @@ All 10 features passed the multicollinearity check (`max VIF = 5.26`, below the 
 ### A. Reproducing Training in Google Colab
 1. Open `WashWise_Sales_Forecasting_Notebook.ipynb` in Google Colab (or use the Colab Quick Link above).
 2. Upload `bm_laundry_orders_raw.csv` to the Colab Files panel (`/content/`).
-3. Run **Cell 1** to install the exact library versions pinned in Render:
+3. Run **Cell 1** to install the exact library versions pinned on Render:
    ```python
    %pip install -q --upgrade scikit-learn==1.9.1 joblib==1.6.0 numpy==2.5.4 scipy==1.18.1
    ```
@@ -184,9 +174,9 @@ Fill in your local MySQL/TiDB credentials inside `.env` (using `.env.example` as
 * **URL:** `GET` or `POST /api/analytics/forecast`
 * **Access Control:** Authenticated Owner session (`@login_required`, `@role_required("Owner")`). Unauthenticated or non-Owner requests are blocked/redirected before reaching the ML service.
 * **Backend Service:** `app/services/ml_forecast.py`
-  * Loads `washwise_sales_model.pkl` once into RAM (~48.1 ms) and runs 7-day pure-NumPy inference (~129.6 ms warm).
+  * Loads `washwise_sales_model.pkl` once into RAM (`~51.2 ms`) and runs 7-day pure-NumPy inference (`~150.5 ms` warm).
   * `weather_source` values: `"open-meteo-live"` (default live API, cached for 15 minutes per shop location), `"db-cache-fallback"` (if Open-Meteo is offline), or `"custom-request-payload"` (when `rain_probs` is sent via `POST`).
-  * `history_source` values: `"live_db_history"` (trailing 7-day SQL history) or `"calibrated_baseline_fallback"` (cold-start guardrail when fewer than 3 active order days exist in the database).
+  * `history_source` values: `"live_db_history"` (trailing 7-day SQL history) or `"calibrated_baseline_fallback"` (when fewer than 3 active order days exist in the database).
 
 ### Input Parameters (`ForecastRequestSchema` via Pydantic v2)
 
@@ -252,7 +242,7 @@ GET /api/analytics/forecast?days=7
     "bundle_version": "2.0.0",
     "weather_source": "open-meteo-live",
     "history_source": "live_db_history",
-    "inference_ms": 129.6
+    "inference_ms": 150.5
   }
 }
 ```
